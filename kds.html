@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patel Hotel — Kitchen Display System (KDS)</title>
+  <link rel="icon" href="logo.png" type="image/png">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #121212; color: #FFFFFF; min-height: 100vh; padding: 16px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 2px solid #333; margin-bottom: 20px; }
+    .brand { font-size: 24px; font-weight: 900; color: #FF9800; display: flex; align-items: center; gap: 10px; }
+    .kds-badge { background: #E65100; color: #FFF; padding: 4px 12px; border-radius: 20px; font-size: 13px; text-transform: uppercase; }
+    .clock { font-size: 20px; font-weight: 700; color: #AAA; }
+    
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .card { background: #1E1E1E; border: 2px solid #333; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .card.preparing { border-color: #FF9800; }
+    .card.ready { border-color: #4CAF50; opacity: 0.8; }
+
+    .card-header { padding: 12px 16px; background: #2A2A2A; display: flex; justify-content: space-between; align-items: center; }
+    .table-no { font-size: 22px; font-weight: 900; color: #FFC107; }
+    .timer { font-size: 14px; font-weight: 700; color: #FF5722; background: rgba(255,87,34,0.15); padding: 4px 8px; border-radius: 6px; }
+
+    .card-body { padding: 16px; flex: 1; }
+    .waiter-info { font-size: 13px; color: #888; margin-bottom: 12px; }
+    .item-list { list-style: none; }
+    .item-row { display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; padding: 8px 0; border-bottom: 1px solid #2C2C2C; }
+    .item-qty { color: #FF9800; font-size: 20px; }
+
+    .card-actions { padding: 12px 16px; background: #252525; display: flex; gap: 8px; }
+    .btn-action { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: 800; font-size: 16px; cursor: pointer; transition: 0.2s; }
+    .btn-ready { background: #2E7D32; color: #FFF; }
+    .btn-ready:hover { background: #388E3C; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      👨‍🍳 PATEL HOTEL <span class="kds-badge">Kitchen KDS</span>
+    </div>
+    <div class="clock" id="kdsClock">--:--:--</div>
+  </header>
+
+  <main class="grid" id="kdsGrid">
+    <!-- KDS Cards rendered dynamically -->
+  </main>
+
+  <script src="order-system.js"></script>
+  <script>
+    function updateClock() {
+      document.getElementById('kdsClock').textContent = new Date().toLocaleTimeString();
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    async function loadKdsOrders() {
+      try {
+        const res = await fetch('/api/orders');
+        const orders = await res.json();
+        renderKdsGrid(orders);
+      } catch(e) {}
+    }
+
+    function renderKdsGrid(orders) {
+      const grid = document.getElementById('kdsGrid');
+      grid.innerHTML = '';
+
+      const activeKeys = Object.keys(orders).filter(k => {
+        const o = orders[k];
+        return o && (o.status === 'preparing' || o.status === 'ready');
+      });
+
+      if (activeKeys.length === 0) {
+        grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 60px; color:#666; font-size: 20px;">No Active Kitchen Orders</div>';
+        return;
+      }
+
+      activeKeys.forEach(key => {
+        const order = orders[key];
+        const card = document.createElement('div');
+        card.className = `card ${order.status}`;
+        
+        const elapsedMins = order.placedAt ? Math.floor((Date.now() - order.placedAt) / 60000) : 0;
+        
+        const itemsHtml = (order.items || []).map(it => `
+          <li class="item-row">
+            <span>${it.name}</span>
+            <span class="item-qty">x${it.quantity || it.qty || 1}</span>
+          </li>
+        `).join('');
+
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="table-no">Table ${order.tableId}</span>
+            <span class="timer">⏱️ ${elapsedMins}m ago</span>
+          </div>
+          <div class="card-body">
+            <div class="waiter-info">Waiter: ${order.assignedWaiter || 'Staff'}</div>
+            <ul class="item-list">${itemsHtml}</ul>
+          </div>
+          <div class="card-actions">
+            <button class="btn-action btn-ready" onclick="markReady('${order.tableId}')">
+              ${order.status === 'ready' ? '✅ Food Ready' : 'Mark Food Ready'}
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    async function markReady(tableId) {
+      try {
+        await fetch(`/api/orders/${tableId}/status`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'ready' })
+        });
+        loadKdsOrders();
+      } catch(e) {}
+    }
+
+    setInterval(loadKdsOrders, 3000);
+    loadKdsOrders();
+  </script>
+</body>
+</html>

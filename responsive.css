@@ -1,0 +1,231 @@
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE — Phone · Tablet · Desktop
+   Breakpoints: 360px | 480px | 768px | 1024px
+═══════════════════════════════════════════════════════════════ */
+
+/* Small Desktop / Laptop (1024px) */
+@media (max-width: 1024px) {
+  .about-grid { gap: 48px; }
+  .admin-tables-grid { grid-template-columns: repeat(3, 1fr); }
+  .qr-cards-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Tablet (768px) */
+@media (max-width: 768px) {
+  /* Navbar */
+  .nav-links { display: none; }
+  .hamburger { display: flex; }
+  .nav-links.open {
+    display: flex; flex-direction: column;
+    position: absolute; top: 100%; left: 0; right: 0;
+    background: rgba(26,10,0,0.98);
+    padding: 12px 16px 20px; gap: 4px; z-index: 999;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .nav-links.open a { padding: 10px 16px; border-radius: 8px; display: block; }
+  .nav-logo { width: 40px; height: 40px; }
+  .nav-name span { display: none; }
+
+  /* Hero */
+  .scroll-indicator { display: none !important; }
+  .hero { min-height: auto !important; padding: 85px 0 40px !important; overflow: hidden; }
+  .hero-content { flex-direction: column; text-align: center; gap: 24px; padding: 0; }
+  .hero-text { order: 2; }
+  .hero-image { order: 1; }
+  .hero-logo-wrap { width: 180px; height: 180px; }
+  .ring-1 { width: 180px; height: 180px; }
+  .ring-2 { width: 140px; height: 140px; }
+  .hero-logo-img { width: 110px; height: 110px; }
+  .hero-cta { justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .hero-stats { 
+    justify-content: center; gap: 20px; 
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(201, 168, 76, 0.25);
+    padding: 12px 20px;
+    border-radius: 12px;
+    display: inline-flex;
+    margin: 0 auto;
+  }
+
+  /* About */
+  .about-grid { grid-template-columns: 1fr; gap: 32px; }
+  .about-features { grid-template-columns: 1fr 1fr; }
+  .about-badge-float { display: none; }
+  .about-section, .seating-section, .menu-section, .contact-section { padding: 60px 0; }
+
+  /* Tables */
+  .tables-grid { grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .table-card { padding: 14px 8px; }
+  .seating-features { gap: 10px; justify-content: center; }
+  .seating-feature-item { font-size: 0.78rem; padding: 6px 10px; }
+
+  /* Menu */
+  .menu-grid { grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* Contact */
+  .contact-grid { grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  /* Order */
+  .order-layout { grid-template-columns: 1fr !important; gap: 20px; }
+  .order-cart { position: relative !important; top: 0 !important; width: 100% !important; }
+
+  /* Admin */
+  .admin-tables-grid { grid-template-columns: repeat(3, 1fr); }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .admin-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    border-radius: 16px !important;
+    padding: 6px !important;
+    gap: 8px !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 20px !important;
+  }
+  .admin-tabs::-webkit-scrollbar { display: none; }
+  .admin-tab {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    padding: 8px 16px !important;
+    font-size: 0.82rem !important;
+  }
+
+  /* QR codes */
+  .qr-cards-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+  /* Modal */
+  .modal { max-width: 95vw; max-height: 90vh; }
+  .modal-actions { flex-wrap: wrap; gap: 10px; }
+
+  /* Toast / Bill */
+  .toast-container { bottom: 16px; right: 12px; left: 12px; }
+  .toast { max-width: 100%; }
+  .bill-wrapper { max-width: 100%; margin: 0 12px; }
+}
+
+/* Large Phone (480px) */
+@media (max-width: 480px) {
+  .navbar { padding: 10px 0; }
+  .nav-logo { width: 36px; height: 36px; }
+  .nav-name { font-size: 1rem; }
+
+  .hero { padding: 70px 0 48px; }
+  .hero-logo-wrap { width: 160px; height: 160px; }
+  .ring-1 { width: 160px; height: 160px; }
+  .ring-2 { width: 130px; height: 130px; }
+  .hero-logo-img { width: 100px; height: 100px; }
+  .hero-stats { gap: 16px; flex-wrap: wrap; }
+  .hero-stat .num { font-size: 1.5rem; }
+  .hero-stat .lbl { font-size: 0.65rem; }
+  .hero-title { font-size: clamp(2.2rem, 10vw, 3rem); }
+  .hero-subtitle { font-size: 1rem; }
+  .hero-desc {
+    font-size: clamp(0.85rem, 3.5vw, 0.98rem);
+    line-height: 1.65;
+    margin: 0 auto 24px auto;
+    max-width: 95%;
+    text-align: center;
+  }
+  .btn { padding: 10px 20px; font-size: 0.88rem; }
+
+  .about-features { grid-template-columns: 1fr; gap: 12px; }
+  .about-feature { padding: 14px; }
+  .about-section, .seating-section, .menu-section, .contact-section { padding: 48px 0; }
+  .section-title { font-size: clamp(1.4rem, 7vw, 2rem); }
+  .section-subtitle { font-size: 0.88rem; margin-bottom: 28px; }
+
+  .tables-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .table-card { padding: 12px 8px; }
+  .table-icon { font-size: 1.6rem; }
+  .seating-features { flex-wrap: wrap; }
+
+  .menu-tabs {
+    gap: 6px; justify-content: flex-start;
+    overflow-x: auto; flex-wrap: nowrap;
+    padding-bottom: 4px; scrollbar-width: none;
+  }
+  .menu-tabs::-webkit-scrollbar { display: none; }
+  .menu-tab { white-space: nowrap; flex-shrink: 0; padding: 8px 12px; font-size: 0.78rem; }
+  .menu-grid { grid-template-columns: 1fr; gap: 12px; }
+  .menu-card { padding: 14px; gap: 10px; }
+  .menu-card-name { font-size: 0.9rem; }
+  .menu-card-price { font-size: 1rem; }
+  .menu-filter-btns { gap: 8px; flex-wrap: wrap; }
+  .filter-btn { padding: 7px 16px; font-size: 0.82rem; }
+
+  .contact-grid { grid-template-columns: 1fr; gap: 14px; }
+  .contact-card { padding: 20px 16px; }
+
+  .order-layout { grid-template-columns: 1fr !important; gap: 16px; }
+  .order-cart { position: relative !important; top: 0 !important; }
+  .cart-items { max-height: none !important; height: auto !important; overflow-y: visible !important; }
+
+  .admin-tables-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .admin-table-card { padding: 14px; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .stat-card { padding: 14px; }
+  .stat-card .stat-num { font-size: 1.8rem; }
+  .admin-tab { padding: 8px 14px; font-size: 0.82rem; }
+
+  .modal { max-width: 100vw; max-height: 92vh; border-radius: 16px 16px 0 0; align-self: flex-end; }
+  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal-header { padding: 18px 20px; }
+  .modal-body { padding: 18px 20px; }
+  .modal-actions { padding: 0 20px 20px; flex-direction: column; gap: 10px; }
+  .modal-actions .btn { width: 100%; justify-content: center; }
+
+  .bill-wrapper { margin: 0; border-radius: 0; box-shadow: none; }
+  .bill-header { padding: 24px 20px; }
+  .bill-header h1 { font-size: 1.4rem; }
+  .bill-info, .bill-items, .bill-totals, .bill-footer { padding: 14px 18px; }
+  .bill-total-row.grand { font-size: 1.1rem; }
+  .bill-print-actions { flex-direction: column; gap: 10px; padding: 16px 18px; }
+  .bill-print-actions .btn { width: 100%; justify-content: center; }
+
+  .qr-cards-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .qr-card-item { padding: 14px 10px 12px; }
+  .qr-table-id { font-size: 0.9rem; }
+
+  .footer { padding: 28px 0 16px; }
+  .footer p { font-size: 0.78rem; }
+  .ornament { font-size: 1rem; letter-spacing: 4px; }
+}
+
+/* Small Phone (360px and below) */
+@media (max-width: 360px) {
+  .container { padding: 0 10px; }
+  .hero-title { font-size: 2rem; }
+  .tables-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .admin-tables-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stats-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .qr-cards-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .hero-cta { flex-direction: column; align-items: center; }
+  .hero-cta .btn { width: 100%; text-align: center; justify-content: center; }
+  .nav-name { font-size: 0.88rem; }
+  .nav-logo { width: 30px; height: 30px; }
+}
+
+/* Touch Device Tap Optimizations */
+@media (hover: none) and (pointer: coarse) {
+  .btn, .menu-tab, .cat-pill, .table-card,
+  .admin-table-card, .menu-card, .order-item-card,
+  .contact-card, .about-feature {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .qty-btn { width: 36px; height: 36px; }
+  .add-btn { width: 40px; height: 40px; font-size: 1.5rem; }
+}
+
+/* Print */
+@media print {
+  .navbar, .hero, .about-section, .seating-section,
+  .menu-section, .contact-section, .footer,
+  .toast-container, .qr-no-print,
+  .bill-print-actions, .bill-actions-bar { display: none !important; }
+  .bill-wrapper { max-width: 100%; margin: 0; border-radius: 0; box-shadow: none; }
+  .qr-card-item { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
+  body { background: #fff; }
+}

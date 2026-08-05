@@ -1,0 +1,99 @@
+{
+  "version": 2,
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/index.js"
+    },
+    {
+      "src": "/F9A82E4B6C1D0F82E4B6C1D07F8A2E(.*)",
+      "headers": { "Location": "/" },
+      "status": 301
+    },
+    {
+      "src": "/P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F",
+      "dest": "/admin.html"
+    },
+    {
+      "src": "/B4C1D6E3F7F8A2E9B4C1D6E3F7F89B",
+      "dest": "/bill.html"
+    },
+    {
+      "src": "/A2E9B4C1D6E3F8A2E9B4C1D6E3F71D",
+      "dest": "/order.html"
+    },
+    {
+      "src": "/E9B4C1D6E7F8A2E9B4C1D6E3F7F83F",
+      "dest": "/waiter.html"
+    },
+    {
+      "src": "/order\\.html(?:\\?(.*))?$",
+      "headers": { "Location": "/A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?$1" },
+      "status": 301
+    },
+    {
+      "src": "/bill\\.html(?:\\?(.*))?$",
+      "headers": { "Location": "/B4C1D6E3F7F8A2E9B4C1D6E3F7F89B?$1" },
+      "status": 301
+    },
+    {
+      "src": "/(admin|waiter)(\\.html)?$",
+      "headers": { "Location": "/" },
+      "status": 301
+    },
+    {
+      "src": "/[A-Za-z0-9]{30}",
+      "dest": "/order.html"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com https://jsonblob.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src 'self' https://accounts.google.com;"
+        },
+        {
+          "key": "X-XSS-Protection",
+          "value": "1; mode=block"
+        },
+        {
+          "key": "X-Powered-By",
+          "value": "Patel-Hotel-Secure-Core/2.0"
+        },
+        {
+          "key": "Last-Modified",
+          "value": "Wed, 22 Jul 2026 18:30:00 GMT"
+        }
+      ]
+    }
+  ]
+}

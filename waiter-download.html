@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#4A0808"/>
+  <title>Patel Hotel Family — Android App Info</title>
+  <link rel="icon" href="logo.png" type="image/png"/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #FFF8F0;
+      color: #2C1400;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(201,168,76,0.1), transparent),
+        radial-gradient(ellipse 60% 30% at 100% 100%, rgba(232,97,10,0.08), transparent);
+      pointer-events: none;
+    }
+
+    .card {
+      position: relative; z-index: 1;
+      max-width: 480px; width: 100%;
+      background: #ffffff;
+      border: 1px solid rgba(201,168,76,0.3);
+      border-radius: 28px;
+      padding: 32px 24px;
+      box-shadow: 0 16px 50px rgba(74,8,8,0.12);
+    }
+    .card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, #4A0808, #E8610A, #C9A84C, #4A0808);
+      border-radius: 28px 28px 0 0;
+    }
+
+    .header { text-align: center; margin-bottom: 24px; }
+    .logo-img {
+      width: 80px; height: 80px; border-radius: 50%;
+      border: 3px solid #C9A84C;
+      box-shadow: 0 8px 24px rgba(74,8,8,0.2);
+      margin-bottom: 12px;
+    }
+    .title {
+      font-size: 1.4rem; font-weight: 900; color: #4A0808; margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 0.85rem; color: #7A5C3C; font-weight: 600;
+    }
+
+    /* Workflow Box */
+    .workflow-box {
+      background: linear-gradient(135deg, rgba(74,8,8,0.04), rgba(201,168,76,0.08));
+      border: 1px solid rgba(201,168,76,0.3);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+    .workflow-title {
+      font-size: 0.85rem; font-weight: 800; color: #4A0808; text-transform: uppercase;
+      letter-spacing: 0.5px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .flow-step {
+      display: flex; align-items: flex-start; gap: 10px;
+      margin-bottom: 10px; font-size: 0.8rem; color: #2C1400; line-height: 1.4;
+    }
+    .flow-step:last-child { margin-bottom: 0; }
+    .flow-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #4A0808; color: #F0D080;
+      font-size: 0.7rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+
+    /* Option Card */
+    .option-card {
+      background: #ffffff;
+      border: 1.5px solid rgba(74,8,8,0.12);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .option-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .option-title { font-size: 1rem; font-weight: 800; color: #4A0808; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.65rem; font-weight: 800; padding: 3px 10px; border-radius: 20px;
+      text-transform: uppercase;
+    }
+    .badge-apk { background: rgba(232,97,10,0.15); color: #E8610A; border: 1px solid rgba(232,97,10,0.3); }
+    .option-desc { font-size: 0.82rem; color: #7A5C3C; line-height: 1.5; margin-bottom: 12px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 13px; border-radius: 12px; border: none;
+      font-size: 0.9rem; font-weight: 800; cursor: pointer; text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .btn-maroon {
+      background: linear-gradient(135deg, #4A0808, #7A1414);
+      color: #F0D080;
+      box-shadow: 0 4px 16px rgba(74,8,8,0.25);
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+    .back-btn {
+      display: block; text-align: center; margin-top: 16px;
+      color: #7A5C3C; font-weight: 700; font-size: 0.82rem; text-decoration: none;
+    }
+    .back-btn:hover { color: #4A0808; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <!-- Header -->
+  <div class="header">
+    <img src="logo.png" alt="Patel Hotel Logo" class="logo-img" />
+    <h1 class="title">Patel Hotel Family</h1>
+    <div class="subtitle">Official Android Native Staff Application</div>
+  </div>
+
+  <!-- How App & Admin Connect -->
+  <div class="workflow-box">
+    <div class="workflow-title">⚡ Live App &amp; Admin Sync</div>
+    
+    <div class="flow-step">
+      <div class="flow-num">1</div>
+      <div><strong>🔒 One-Time Permanent Profile Save:</strong> Staff profile &amp; role enter karke 1-Time Permanent Save kar sakte hain.</div>
+    </div>
+    
+    <div class="flow-step">
+      <div class="flow-num">2</div>
+      <div><strong>🧾 Admin Direct POS Billing:</strong> Phone se hi table ka bill generate karke Cash ya UPI payment finalize &amp; thermal print kar sakte hain.</div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-num">3</div>
+      <div><strong>🔔 Live Kitchen Ready Alerts:</strong> Order kitchen se Ready hote hi phone par instant vibration aur audio chime alert milta hai.</div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-num">4</div>
+      <div><strong>⚡ Real-Time Auto Sync:</strong> Har 5 second mein Active Tables, KOT, aur Status automatically sync hote hain.</div>
+    </div>
+  </div>
+
+  <!-- Native Android APK -->
+  <div class="option-card">
+    <div class="option-top">
+      <div class="option-title">📱 Android Native APK (v1.1 Latest)</div>
+      <span class="badge badge-apk">Native Android App</span>
+    </div>
+    <div class="option-desc">
+      Patel Hotel Family official Android Native App (`PatelHotel_Waiter_v4.apk`). Fast, secure, with Admin POS Billing &amp; Permanent Profile Lock.
+    </div>
+    <a href="PatelHotel_Waiter_v4.apk" class="btn btn-maroon" download>
+      ⬇️ Download Updated Waiter APK (v1.1)
+    </a>
+  </div>
+
+  <!-- Direct Web Staff App -->
+  <div class="option-card">
+    <div class="option-top">
+      <div class="option-title">🌐 Web Waiter App (Encrypted Route)</div>
+      <span class="badge badge-apk" style="background:rgba(74,8,8,0.1);color:#4A0808;border-color:rgba(74,8,8,0.2);">Web App</span>
+    </div>
+    <div class="option-desc">
+      Open the Waiter Web Application directly with the new 30-character Encrypted Route URL.
+    </div>
+    <a href="E9B4C1D6E7F8A2E9B4C1D6E3F7F83F" class="btn btn-maroon" style="background:linear-gradient(135deg, #C9A84C, #E8610A);color:#fff;">
+      🚀 Open Encrypted Waiter App
+    </a>
+  </div>
+
+  <a href="P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F" class="back-btn">← Return to Admin Dashboard</a>
+</div>
+
+</body>
+</html>

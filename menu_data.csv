@@ -1,0 +1,90 @@
+ID,Category,Name,Price_NonAC,Price_AC,Type,Description
+101,starters,Rosted Papad,20,25,veg,Crispy roasted papad
+102,starters,Fry Papad,30,30,veg,Deep fried crispy papad
+103,starters,Masala Papad,40,40,veg,Papad topped with spiced onion tomato mixture
+104,starters,Rosted Masala Papad,35,35,veg,Roasted papad with spicy masala salad
+105,starters,Cheese Masala Papad,60,60,veg,Masala papad generously loaded with grated cheese
+106,starters,Green Salad,70,70,veg,Fresh cucumber carrot & garden greens
+107,starters,Tomato Salad,60,60,veg,Fresh juicy sliced tomatoes with seasoning
+108,starters,Kachumber Salad,60,80,veg,Diced onions tomatoes cucumber with lemon dressing
+109,starters,Veg. Rayta,100,100,veg,Chilled curd blended with cucumber & mild spices
+110,starters,Butter Milk (Chaas),20,25,veg,Refreshingly spiced Gujarati Chaas
+111,starters,Sp. Patel Lassi,80,100,veg,Rich & thick sweet creamy Special Patel Lassi
+201,paneer,Paneer Tikka,180,190,veg,Tandoor grilled cottage cheese cubes
+202,paneer,Sp. Patel Paneer,210,220,veg,Chef's special rich paneer gravy creation
+203,paneer,Malai Kofta,180,190,veg,Soft cottage cheese balls in rich gravy
+204,paneer,Paneer Bhurji,190,200,veg,Scrambled paneer cooked with onion tomato & spices
+205,paneer,Palak Paneer,150,160,veg,Paneer cubes cooked in healthy spinach gravy
+206,paneer,Matar Paneer,160,170,veg,Paneer & green peas in aromatic tomato gravy
+207,paneer,Chana Paneer,150,160,veg,Spiced chickpeas cooked with soft paneer
+208,paneer,Paneer Angara,190,200,veg,Smoky spiced paneer in fiery Red Angara gravy
+209,paneer,Paneer Tufani,190,200,veg,Spicy & flavorful storm of paneer masala
+210,paneer,Paneer Handi,190,200,veg,Paneer cooked in traditional clay pot style gravy
+211,paneer,Paneer Kadhai,190,200,veg,Paneer cooked with bell peppers in wok kadhai spices
+212,paneer,Paneer Cheese Masala,200,210,veg,Paneer gravy loaded with melted cheese
+213,paneer,Paneer Butter Masala,190,200,veg,Classic paneer in smooth tomato butter sauce
+214,paneer,Cheese Butter Masala,200,210,veg,Rich cheese cubes in makhani butter gravy
+215,paneer,Paneer Pasanda,180,190,veg,Stuffed paneer sandwiches in royal gravy
+216,paneer,Paneer Chingari,200,210,veg,Spicy sizzling paneer delicacy
+217,paneer,Paneer Rajwadi,180,190,veg,Royal Rajasthani style rich paneer curry
+218,paneer,Paneer Tava Masala,190,200,veg,Semi-dry paneer cooked on iron tava
+219,paneer,Paneer Hydrabadi,190,200,veg,Hyderabadi spiced green & yellow paneer gravy
+220,paneer,Paneer Kaju Badam Masala,220,230,veg,Ultra rich paneer cooked with cashews & almonds
+221,paneer,Paneer Mashroom Masala,210,220,veg,Button mushrooms & paneer in rich spicy gravy
+222,paneer,Paneer Silsila,200,210,veg,Exotic multi-layered paneer special
+223,paneer,Shahi Paneer,180,190,veg,Mughlai style sweet & creamy royal paneer
+224,paneer,Paneer Chatpata,180,190,veg,Tangy spiced mouth-watering paneer curry
+225,paneer,Paneer Divani Handi,190,200,veg,Creamy mixed vegetable & paneer handi gravy
+301,kaju,Kaju Curry,190,200,veg,Roasted cashews cooked in rich gravy
+302,kaju,Kaju Butter Masala,200,210,veg,Cashews in rich creamy tomato butter sauce
+303,kaju,Kaju Paneer Masala,200,210,veg,Whole cashews & paneer cubes in rich gravy
+304,kaju,Kaju Draksh,190,200,veg,Sweet & savory cashews with raisins
+305,kaju,Kaju Khoya (Sweet),200,210,veg,Cashews cooked in rich sweet khoya gravy
+306,kaju,Kaju Ganthiya,180,190,veg,Kathiyawadi special cashew & sev ganthiya curry
+307,kaju,Sp. Patel Kaju Masala,220,230,veg,Chef's signature spicy cashew delicacy
+401,patel_veg,Sp. Patel Veg. Sabji,200,210,veg,Signature mixed vegetable special
+402,patel_veg,Veg. Jaipuri,170,180,veg,Mixed veggies topped with crispy papad & cheese
+403,patel_veg,Veg. Makhanwala,170,180,veg,Fresh vegetables in creamy rich butter gravy
+404,patel_veg,Veg. Kolhapuri,170,180,veg,Fiery spicy Maharashtrian style mixed veg
+405,patel_veg,Veg. Kadhai,170,180,veg,Diced vegetables cooked with bell peppers
+406,patel_veg,Veg. Handi,170,180,veg,Slow cooked mixed vegetables in handi spices
+407,patel_veg,Veg. Toofan,180,190,veg,Spicy storm of mixed fresh garden vegetables
+408,patel_veg,Dum Aloo,160,170,veg,Stuffed potatoes in rich gravy
+409,patel_veg,Navratan Korma,190,200,veg,9-gem royal sweet creamy vegetable curry
+501,veg_sabji,Sev Tomato Sabji,120,130,veg,Classic Gujarati spicy tangy tomato & crisp sev
+502,veg_sabji,Sev Dungri (Onion),120,130,veg,Spiced onion curry topped with crispy sev
+503,veg_sabji,Lasaniya Bataka,130,140,veg,Fiery garlic potato Kathiyawadi curry
+504,veg_sabji,Ringan Bharta,130,140,veg,Smoky roasted eggplant mash Kathiyawadi style
+505,veg_sabji,Bhindi Masala,130,140,veg,Spiced okra stir fry with onions & spices
+506,veg_sabji,Aloo Matar,120,130,veg,Potatoes & green peas in home style curry
+507,veg_sabji,Chana Masala,130,140,veg,Spiced North Indian chickpeas curry
+508,veg_sabji,Mix Veg,140,150,veg,Assorted fresh seasonal garden vegetables
+601,dal,Dal Fry,110,120,veg,Yellow lentils cooked with aromatic tempering
+602,dal,Dal Tadka,130,140,veg,Yellow lentils with double ghee garlic tadka
+603,dal,Sp. Patel Dal Tadka,150,160,veg,Rich creamy spiced double-tempered special dal
+604,dal,Gujarati Dal,100,110,veg,Authentic sweet & sour Gujarati lentil curry
+605,dal,Dal Makhani,160,170,veg,Slow cooked black lentils with rich butter & cream
+701,rice,Plain Rice,90,100,veg,Steamed fragrant basmati rice
+702,rice,Jeera Rice,110,120,veg,Basmati rice tempered with cumin seeds & ghee
+703,rice,Veg. Pulao,140,150,veg,Basmati rice cooked with fresh veggies & spices
+704,rice,Veg. Biryani,160,170,veg,Layered aromatic vegetable biryani
+705,rice,Sp. Patel Veg. Hyderabadi Biryani,190,200,veg,Rich spicy Hyderabadi style biryani with raita
+706,rice,Dal Khichdi,140,150,veg,Comforting blend of rice lentils & ghee
+707,rice,Sp. Patel Cheese Butter Khichdi,180,190,veg,Rich khichdi topped with butter & melted cheese
+801,roti,Roti (Plain),15,20,veg,Whole wheat tandoori roti
+802,roti,Butter Roti,20,25,veg,Tandoori roti brushed with fresh butter
+803,roti,Butter Naan,40,45,veg,Leavened tandoori naan with butter
+804,roti,Garlic Naan,55,60,veg,Tandoori naan topped with fresh chopped garlic
+805,roti,Cheese Garlic Naan,75,80,veg,Naan stuffed with cheese & topped with garlic
+806,roti,Missi Roti,30,35,veg,Spiced gram flour & wheat tandoori roti
+807,roti,Bajra Rotla,30,35,veg,Traditional Gujarati millet rotla
+901,paratha,Plain Paratha,30,35,veg,Layered shallow fried wheat paratha
+902,paratha,Butter Paratha,35,40,veg,Shallow fried paratha topped with butter
+903,paratha,Aloo Paratha,70,80,veg,Stuffed potato paratha served with curd
+904,paratha,Paneer Paratha,90,100,veg,Stuffed paneer paratha served with curd
+1001,icecream,Vanilla Ice Cream,40,50,veg,Classic vanilla bean ice cream
+1002,icecream,Chocolate Ice Cream,50,60,veg,Rich chocolate fudge ice cream
+1003,icecream,Kaju Draksh Ice Cream,60,70,veg,Cashew & raisin creamy ice cream
+1004,icecream,American Nuts Ice Cream,70,80,veg,Exotic nut loaded ice cream
+1101,thali,Gujarati Fix Thali,160,180,veg,2 Sabji 4 Roti Dal Rice Chaas Papad Sweet
+1102,thali,Punjabi Fix Thali,200,220,veg,Paneer Sabji Veg Sabji 3 Butter Roti Dal Fry Jeera Rice Chaas Sweet Papad
