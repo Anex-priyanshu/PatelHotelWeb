@@ -1075,6 +1075,31 @@
       return false;
     }
 
+    let _gAuthErrTimeout = null;
+
+    function handleGAuthCodeInput(el) {
+      if (!el) return;
+      // Strictly enforce numbers only and maximum 6 digits
+      el.value = el.value.replace(/\D/g, '').slice(0, 6);
+
+      // Instantly clear error message and restore blue border when typing
+      const err = document.getElementById('inlineGAuthErr') || document.getElementById('gAuthModalErr');
+      if (err) {
+        err.style.display = 'none';
+        err.innerText = '';
+      }
+      el.style.borderColor = '#1565C0';
+      if (_gAuthErrTimeout) {
+        clearTimeout(_gAuthErrTimeout);
+        _gAuthErrTimeout = null;
+      }
+
+      // Auto-trigger verification when 6 digits are entered
+      if (el.value.length === 6) {
+        verifyInlineGoogleAuthCode();
+      }
+    }
+
     async function verifyInlineGoogleAuthCode() {
       const codeInp = document.getElementById('inlineGAuthCodeInput');
       const err = document.getElementById('inlineGAuthErr');
@@ -1086,6 +1111,10 @@
           err.style.display = 'block';
           err.innerText = '⚠️ Please enter the 6-digit Google Authenticator code!';
         }
+        if (_gAuthErrTimeout) clearTimeout(_gAuthErrTimeout);
+        _gAuthErrTimeout = setTimeout(() => {
+          if (err) err.style.display = 'none';
+        }, 3500);
         return;
       }
 
@@ -1102,6 +1131,12 @@
           codeInp.style.borderColor = '#D32F2F';
           codeInp.focus();
         }
+        // Auto-dismiss warning after 3.5 seconds
+        if (_gAuthErrTimeout) clearTimeout(_gAuthErrTimeout);
+        _gAuthErrTimeout = setTimeout(() => {
+          if (err) err.style.display = 'none';
+          if (codeInp) codeInp.style.borderColor = '#1565C0';
+        }, 3500);
         return;
       }
 
@@ -1119,6 +1154,10 @@
           err.style.display = 'block';
           err.innerText = '⚠️ Please enter the 6-digit Google Authenticator code!';
         }
+        if (_gAuthErrTimeout) clearTimeout(_gAuthErrTimeout);
+        _gAuthErrTimeout = setTimeout(() => {
+          if (err) err.style.display = 'none';
+        }, 3500);
         return;
       }
 
@@ -1135,6 +1174,12 @@
           codeInp.style.borderColor = '#D32F2F';
           codeInp.focus();
         }
+        // Auto-dismiss warning after 3.5 seconds
+        if (_gAuthErrTimeout) clearTimeout(_gAuthErrTimeout);
+        _gAuthErrTimeout = setTimeout(() => {
+          if (err) err.style.display = 'none';
+          if (codeInp) codeInp.style.borderColor = '#1565C0';
+        }, 3500);
         return;
       }
 
@@ -1307,10 +1352,12 @@
         </p>
 
         <div style="margin-bottom:16px;">
-          <input type="text" id="inlineGAuthCodeInput" placeholder="Enter 6-Digit Code (e.g. 123456)" maxlength="8"
-            style="width:100%;padding:14px;border-radius:12px;border:2px solid #1565C0;font-size:1.15rem;font-weight:900;letter-spacing:4px;text-align:center;box-sizing:border-box;outline:none;"
+          <input type="text" id="inlineGAuthCodeInput" placeholder="● ● ● ● ● ●" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code"
+            style="width:100%;padding:14px;border-radius:12px;border:2px solid #1565C0;font-size:1.4rem;font-weight:900;letter-spacing:8px;text-align:center;box-sizing:border-box;outline:none;"
+            oninput="handleGAuthCodeInput(this)"
+            onfocus="this.style.borderColor='#1565C0'"
             onkeyup="if(event.key==='Enter')verifyInlineGoogleAuthCode()" />
-          <div id="inlineGAuthErr" style="display:none;color:#D32F2F;font-size:0.82rem;margin-top:6px;font-weight:700;"></div>
+          <div id="inlineGAuthErr" style="display:none;color:#D32F2F;font-size:0.84rem;margin-top:8px;font-weight:700;line-height:1.4;"></div>
         </div>
 
         <button type="button" onclick="verifyInlineGoogleAuthCode()" class="btn"
@@ -1346,10 +1393,12 @@
         confirm saving master profile credentials.
       </p>
       <div style="margin-bottom:18px;">
-        <input type="text" id="gAuthModalCodeInput" placeholder="Enter 6-Digit Code (e.g. 123456)" maxlength="8"
-          style="width:100%;padding:14px;border-radius:12px;border:2px solid #1565C0;font-size:1.1rem;font-weight:900;letter-spacing:4px;text-align:center;box-sizing:border-box;outline:none;"
+        <input type="text" id="gAuthModalCodeInput" placeholder="● ● ● ● ● ●" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code"
+          style="width:100%;padding:14px;border-radius:12px;border:2px solid #1565C0;font-size:1.4rem;font-weight:900;letter-spacing:8px;text-align:center;box-sizing:border-box;outline:none;"
+          oninput="handleGAuthCodeInput(this)"
+          onfocus="this.style.borderColor='#1565C0'"
           onkeyup="if(event.key==='Enter')confirmGoogleAuthVerification()" />
-        <div id="gAuthModalErr" style="display:none;color:#D32F2F;font-size:0.82rem;margin-top:6px;font-weight:700;">
+        <div id="gAuthModalErr" style="display:none;color:#D32F2F;font-size:0.84rem;margin-top:8px;font-weight:700;line-height:1.4;">
         </div>
       </div>
       <button onclick="confirmGoogleAuthVerification()" class="btn"
@@ -1961,8 +2010,9 @@
                           <strong>PATELHOTEL2FAKEY</strong>)
                         </div>
                         <div style="display:flex;gap:8px;align-items:center;">
-                          <input type="text" id="gAuthSetupCodeInput" placeholder="Enter 6-digit code" maxlength="6"
-                            style="width:145px;padding:9px 12px;border-radius:8px;border:1.5px solid #1565C0;font-weight:800;letter-spacing:3px;text-align:center;font-size:1rem;outline:none;"
+                          <input type="text" id="gAuthSetupCodeInput" placeholder="● ● ● ● ● ●" maxlength="6" inputmode="numeric" pattern="[0-9]*"
+                            style="width:145px;padding:9px 12px;border-radius:8px;border:1.5px solid #1565C0;font-weight:900;letter-spacing:4px;text-align:center;font-size:1.1rem;outline:none;"
+                            oninput="this.value=this.value.replace(/\D/g, '').slice(0,6)"
                             onkeyup="if(event.key==='Enter')connectGoogleAuthenticator()" />
                           <button type="button" class="btn"
                             style="padding:9px 18px;background:linear-gradient(135deg,#1565C0,#0D47A1);color:#fff;font-weight:800;font-size:0.85rem;border-radius:8px;border:none;cursor:pointer;box-shadow:0 3px 10px rgba(21,101,192,0.3);"
