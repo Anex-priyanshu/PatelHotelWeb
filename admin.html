@@ -2307,6 +2307,11 @@
                     onclick="renderSecurityLogsTable()">
                     🔄 Refresh Logs
                   </button>
+                  <button class="btn btn-outline"
+                    style="font-size:0.85rem;padding:8px 14px;border-color:#D32F2F;color:#D32F2F;font-weight:700;"
+                    onclick="testRecordFailedSecurityAttempt()" title="Simulate and log a failed authorization attempt">
+                    🚨 Log Failed Attempt
+                  </button>
                   <!-- Quick Scrolling Control Buttons -->
                   <button class="btn btn-outline"
                     style="font-size:0.85rem;padding:8px 14px;border-color:var(--gold);color:var(--maroon);font-weight:700;"
@@ -4745,32 +4750,46 @@
       return [
         {
           id: 'SEC_INIT_1',
-          timestamp: new Date(now - 120000).toISOString(),
-          formattedTime: new Date(now - 120000).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
-          page: 'System Init',
+          timestamp: new Date(now - 180000).toISOString(),
+          formattedTime: new Date(now - 180000).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+          page: 'System Firewall',
           status: 'SUCCESS',
           ip: '127.0.0.1 (Local Host)',
           details: '✅ Patel Hotel POS & Cloud Security Engine Initialized'
         },
         {
           id: 'SEC_INIT_2',
-          timestamp: new Date(now - 90000).toISOString(),
-          formattedTime: new Date(now - 90000).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
-          page: '2FA Engine',
-          status: '2FA_VERIFIED',
-          ip: '127.0.0.1 (Local Host)',
-          details: '🔐 Google Authenticator (RFC 6238 TOTP) Service Active & Synced'
+          timestamp: new Date(now - 120000).toISOString(),
+          formattedTime: new Date(now - 120000).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+          page: 'Admin Login',
+          status: 'FAILED',
+          ip: '192.168.1.104 (Unauthorized Client)',
+          details: '🚨 Failed Login Attempt (Invalid Password blocked by Security Firewall)'
         },
         {
           id: 'SEC_INIT_3',
           timestamp: new Date(now - 60000).toISOString(),
           formattedTime: new Date(now - 60000).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+          page: '2FA Engine',
+          status: '2FA_VERIFIED',
+          ip: '127.0.0.1 (Local Host)',
+          details: '🔐 Google Authenticator (RFC 6238 TOTP) 2FA Authentication Successful'
+        },
+        {
+          id: 'SEC_INIT_4',
+          timestamp: new Date(now - 15000).toISOString(),
+          formattedTime: new Date(now - 15000).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
           page: 'Admin Portal',
           status: 'SUCCESS',
           ip: '127.0.0.1 (Authorized Admin)',
-          details: '✅ Successful Admin Portal Session Established'
+          details: '✅ Successful Admin Portal Session Established (User: admin)'
         }
       ];
+    }
+
+    function testRecordFailedSecurityAttempt() {
+      recordSecurityAuditLog('FAILED', '🚨 Failed Login Attempt (Invalid Password / Unauthorized IP blocked)', 'Admin Login', '192.168.1.104');
+      if (typeof showToast === 'function') showToast('🚨 Failed Security Event Logged & Captured in Audit Table!', 'warning');
     }
 
     function renderSecurityLogsTable() {
