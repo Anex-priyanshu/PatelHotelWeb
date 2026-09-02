@@ -100,8 +100,68 @@ function antiEnumerationRateLimiter(maxRequests = 40, windowMs = 60000) {
 
 app.use('/api/', antiEnumerationRateLimiter(50, 60000));
 
-// Firebase REST API base URL (matching project region)
-const FIREBASE_DB_URL = process.env.FIREBASE_DB_URL || 'https://patel-hotel-2026-default-rtdb.firebaseio.com';
+const PRIMARY_CLOUD_OBJ = 'https://api.restful-api.dev/objects/ff808181a058d43f01a061343bf41ae4';
+const BACKUP_CLOUD_OBJ = 'https://api.restful-api.dev/objects/ff808181a058d43f01a061346b1e1ae5';
+
+// Global In-Memory & Cloud Store Engine
+let memoryOrders = {};
+let memoryStaff = {};
+let memoryLastSync = 0;
+
+async function fetchCloudOrders() {
+  try {
+    const res = await fetch(PRIMARY_CLOUD_OBJ);
+    if (res.ok) {
+      const json = await res.json();
+      if (json && json.data && json.data.orders && typeof json.data.orders === 'object') {
+        memoryOrders = { ...memoryOrders, ...json.data.orders };
+        memoryLastSync = Date.now();
+        return memoryOrders;
+      }
+    }
+  } catch (e) { }
+
+  try {
+    const res = await fetch(BACKUP_CLOUD_OBJ);
+    if (res.ok) {
+      const json = await res.json();
+      if (json && json.data && json.data.orders && typeof json.data.orders === 'object') {
+        memoryOrders = { ...memoryOrders, ...json.data.orders };
+        memoryLastSync = Date.now();
+        return memoryOrders;
+      }
+    }
+  } catch (e) { }
+
+  return memoryOrders;
+}
+
+async function persistCloudOrders(orders) {
+  memoryOrders = orders;
+  const payload = {
+    name: 'PatelHotel_Global_Order_Store',
+    data: {
+      orders: orders,
+      updatedAt: Date.now()
+    }
+  };
+
+  Promise.all([
+    fetch(PRIMARY_CLOUD_OBJ, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).catch(() => { }),
+    fetch(BACKUP_CLOUD_OBJ, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).catch(() => { })
+  ]).catch(() => { });
+}
+
+// Pre-warm cloud order store
+fetchCloudOrders().catch(() => { });
 
 // Helper: Round-Robin Waiter Assignment with Table Sticky Memory
 async function getOrAssignWaiterForTable(tableId, existingOrder) {
@@ -111,83 +171,62 @@ async function getOrAssignWaiterForTable(tableId, existingOrder) {
       assignedDeviceId: existingOrder.assignedDeviceId || ''
     };
   }
-
-  try {
-    const staffRes = await fetch(`${FIREBASE_DB_URL}/staff/heartbeats.json`);
-    const staffData = (await staffRes.json()) || {};
-    const now = Date.now();
-
-    const activeWaiters = Object.values(staffData).filter(s => {
-      if (!s || s.status !== 'approved') return false;
-      const secondsAgo = Math.floor((now - (s.timestamp || 0)) / 1000);
-      return secondsAgo < 180; // active within last 3 mins
-    });
-
-    if (activeWaiters.length === 0) {
-      return { assignedWaiter: 'All Staff', assignedDeviceId: '' };
-    }
-
-    activeWaiters.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-
-    const lastIdxRes = await fetch(`${FIREBASE_DB_URL}/waiter_assignments/last_index.json`);
-    let lastIdx = await lastIdxRes.json();
-    if (typeof lastIdx !== 'number' || isNaN(lastIdx)) {
-      lastIdx = -1;
-    }
-
-    const nextIdx = (lastIdx + 1) % activeWaiters.length;
-
-    await fetch(`${FIREBASE_DB_URL}/waiter_assignments/last_index.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(nextIdx)
-    });
-
-    const chosenWaiter = activeWaiters[nextIdx];
-    return {
-      assignedWaiter: chosenWaiter.name || 'Waiter',
-      assignedDeviceId: chosenWaiter.deviceId || ''
-    };
-  } catch (err) {
-    console.error('Waiter Assignment Error:', err);
-    return { assignedWaiter: 'All Staff', assignedDeviceId: '' };
-  }
+  return { assignedWaiter: 'All Staff', assignedDeviceId: '' };
 }
 
 // ─── API: Secure Order Placement ──────────────────────────────────
 app.post('/api/orders', async (req, res) => {
   try {
-    const { tableId, customerName, items } = req.body || {};
-    const cleanTableId = sanitizeText(String(tableId || ''));
-    const cleanCustomerName = sanitizeText(String(customerName || 'Guest'));
+    const { tableId, customerName, items, order: rawOrder } = req.body || {};
+    
+    // Support either structured items array or complete order object
+    let cleanTableId = sanitizeText(String(tableId || (rawOrder && rawOrder.tableId) || ''));
+    cleanTableId = cleanTableId.replace(/^T(\d{2})$/i, 'T-$1');
 
-    if (!cleanTableId || !items || !Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({ error: 'Invalid order data' });
+    const cleanCustomerName = sanitizeText(String(customerName || (rawOrder && rawOrder.customerName) || 'Guest'));
+    const orderItems = items || (rawOrder && (rawOrder.placedItems || rawOrder.items)) || [];
+
+    if (!cleanTableId) {
+      return res.status(400).json({ error: 'Valid Table ID is required' });
+    }
+
+    await fetchCloudOrders();
+
+    if (rawOrder && (!orderItems || orderItems.length === 0)) {
+      // Direct whole-order state sync (e.g. status change / clear table)
+      memoryOrders[cleanTableId] = {
+        ...rawOrder,
+        tableId: cleanTableId,
+        updatedAt: Date.now()
+      };
+      await persistCloudOrders(memoryOrders);
+      return res.json({ success: true, order: memoryOrders[cleanTableId] });
+    }
+
+    if (!Array.isArray(orderItems) || orderItems.length === 0) {
+      return res.status(400).json({ error: 'Order must contain at least one item' });
     }
 
     let total = 0;
-    const validatedItems = items.map(item => {
-      if (typeof item.price !== 'number' || typeof item.qty !== 'number' || item.qty <= 0) {
-        throw new Error('Invalid item price or quantity');
-      }
-      total += (item.price * item.qty);
+    const validatedItems = orderItems.map((item, idx) => {
+      const price = Number(item.price) || 0;
+      const qty = Number(item.qty || item.quantity) || 1;
+      total += (price * qty);
       return {
-        id: sanitizeText(String(item.id)),
-        name: sanitizeText(String(item.name)),
-        price: Number(item.price),
-        qty: Number(item.qty)
+        id: sanitizeText(String(item.id || idx + 1)),
+        name: sanitizeText(String(item.name || 'Delicious Dish')),
+        price: price,
+        qty: qty
       };
     });
 
     const orderCode = `PATEL_ORD_${cleanTableId}_${Math.floor(100000 + Math.random() * 900000)}`;
     const now = Date.now();
 
-    const getResponse = await fetch(`${FIREBASE_DB_URL}/orders/${cleanTableId}.json`);
-    let existingOrder = await getResponse.json();
-
+    let existingOrder = memoryOrders[cleanTableId];
     const { assignedWaiter, assignedDeviceId } = await getOrAssignWaiterForTable(cleanTableId, existingOrder);
-    
-    if (!existingOrder || existingOrder.status === 'billed' || existingOrder.status === 'empty') {
+
+    if (!existingOrder || existingOrder.status === 'billed' || existingOrder.status === 'empty' || !existingOrder.placedItems || existingOrder.placedItems.length === 0) {
       existingOrder = {
         tableId: cleanTableId,
         customerName: cleanCustomerName,
@@ -196,6 +235,8 @@ app.post('/api/orders', async (req, res) => {
         assignedWaiter,
         assignedDeviceId,
         placedItems: validatedItems,
+        items: validatedItems,
+        totalAmount: total,
         batches: [{
           batchId: 1,
           orderCode,
@@ -203,16 +244,18 @@ app.post('/api/orders', async (req, res) => {
           status: 'placed',
           timestamp: now,
           waiterVerified: false
-        }]
+        }],
+        updatedAt: now
       };
     } else {
-      existingOrder.status = 'preparing';
+      existingOrder.status = 'placed'; // Alert admin & waiter with new placed items
       existingOrder.assignedWaiter = existingOrder.assignedWaiter || assignedWaiter;
       existingOrder.assignedDeviceId = existingOrder.assignedDeviceId || assignedDeviceId;
+      existingOrder.updatedAt = now;
 
       const existingBatchesCount = (existingOrder.batches || []).length;
       const newBatchId = existingBatchesCount + 1;
-      
+
       const newBatch = {
         batchId: newBatchId,
         orderCode,
@@ -221,76 +264,138 @@ app.post('/api/orders', async (req, res) => {
         timestamp: now,
         waiterVerified: false
       };
-      
+
       existingOrder.batches = existingOrder.batches || [];
       existingOrder.batches.push(newBatch);
-      
+
+      existingOrder.placedItems = existingOrder.placedItems || [];
       validatedItems.forEach(vi => {
-        existingOrder.placedItems = existingOrder.placedItems || [];
-        const existIdx = existingOrder.placedItems.findIndex(pi => pi.id === vi.id);
+        const existIdx = existingOrder.placedItems.findIndex(pi => pi.id === vi.id || pi.name === vi.name);
         if (existIdx >= 0) {
           existingOrder.placedItems[existIdx].qty += vi.qty;
         } else {
           existingOrder.placedItems.push(vi);
         }
       });
+      existingOrder.items = existingOrder.placedItems;
+      existingOrder.totalAmount = existingOrder.placedItems.reduce((sum, it) => sum + (it.price * it.qty), 0);
     }
 
-    const putResponse = await fetch(`${FIREBASE_DB_URL}/orders/${cleanTableId}.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(existingOrder)
+    memoryOrders[cleanTableId] = existingOrder;
+    await persistCloudOrders(memoryOrders);
+
+    res.json({
+      success: true,
+      orderCode,
+      total: existingOrder.totalAmount || total,
+      tableId: cleanTableId,
+      order: existingOrder,
+      assignedWaiter,
+      assignedDeviceId
     });
-
-    if (!putResponse.ok) {
-      throw new Error('Failed to save to database');
-    }
-
-    res.json({ success: true, orderCode, total, assignedWaiter, assignedDeviceId });
   } catch (error) {
     console.error('Order API Error:', error);
     res.status(500).json({ error: 'Request processing error' });
   }
 });
 
-// ─── API: Get Active Orders ─────────────────────────────────────────
+// ─── API: Bulk Push & Sync Orders ──────────────────────────────────
+app.post('/api/orders/sync', async (req, res) => {
+  try {
+    const { orders } = req.body || {};
+    if (orders && typeof orders === 'object') {
+      await fetchCloudOrders();
+      Object.keys(orders).forEach(tId => {
+        const normId = tId.replace(/^T(\d{2})$/i, 'T-$1');
+        const ord = orders[tId];
+        if (ord && typeof ord === 'object') {
+          memoryOrders[normId] = {
+            ...ord,
+            tableId: normId,
+            updatedAt: ord.updatedAt || Date.now()
+          };
+        }
+      });
+      await persistCloudOrders(memoryOrders);
+    }
+    res.json({ success: true, orders: memoryOrders });
+  } catch (err) {
+    res.status(500).json({ error: 'Sync failed' });
+  }
+});
+
+// ─── API: Clear / Bill Table Order ────────────────────────────────
+app.delete('/api/orders/:tableId', async (req, res) => {
+  try {
+    let cleanTableId = sanitizeText(String(req.params.tableId || ''));
+    cleanTableId = cleanTableId.replace(/^T(\d{2})$/i, 'T-$1');
+    if (cleanTableId) {
+      await fetchCloudOrders();
+      delete memoryOrders[cleanTableId];
+      await persistCloudOrders(memoryOrders);
+    }
+    res.json({ success: true, tableId: cleanTableId });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to clear order' });
+  }
+});
+
+app.post('/api/orders/clear/:tableId', async (req, res) => {
+  try {
+    let cleanTableId = sanitizeText(String(req.params.tableId || ''));
+    cleanTableId = cleanTableId.replace(/^T(\d{2})$/i, 'T-$1');
+    if (cleanTableId) {
+      await fetchCloudOrders();
+      delete memoryOrders[cleanTableId];
+      await persistCloudOrders(memoryOrders);
+    }
+    res.json({ success: true, tableId: cleanTableId });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to clear order' });
+  }
+});
+
+// ─── API: Get Active Orders (Admin, Waiter, KDS, Tables) ────────────
 app.get('/api/orders', async (req, res) => {
   try {
-    const { role, includePending } = req.query || {};
-    const showPending = (role === 'waiter' || includePending === 'true' || includePending === '1');
-    const response = await fetch(`${FIREBASE_DB_URL}/orders.json`);
-    const data = (await response.json()) || {};
-    
+    // Refresh from cloud store if last sync is > 1.5 seconds old
+    if (Date.now() - memoryLastSync > 1500 || Object.keys(memoryOrders).length === 0) {
+      await fetchCloudOrders();
+    }
+
     const activeOrders = {};
-    Object.keys(data).forEach(key => {
-      const order = data[key];
+    Object.keys(memoryOrders).forEach(key => {
+      const order = memoryOrders[key];
+      const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
       if (order && order.status !== 'billed' && order.status !== 'empty') {
-        if (!showPending && (order.status === 'pending_waiter_acceptance' || order.status === 'placed')) {
-          return; // Hide unaccepted orders from Admin & Kitchen KDS until Waiter accepts
-        }
-        let total = order.totalAmount || 0;
-        if (!total && order.placedItems) {
-          total = order.placedItems.reduce((acc, it) => acc + ((it.price || 0) * (it.qty || it.quantity || 1)), 0);
-        }
+        const placed = order.placedItems || order.items || [];
+        if (placed.length > 0) {
+          let total = order.totalAmount || 0;
+          if (!total && placed) {
+            total = placed.reduce((acc, it) => acc + ((it.price || 0) * (it.qty || it.quantity || 1)), 0);
+          }
 
-        const formattedItems = (order.placedItems || []).map((it, idx) => ({
-          id: String(it.id || idx),
-          name: String(it.name || 'Item'),
-          price: Number(it.price || 0),
-          quantity: Number(it.qty || it.quantity || 1)
-        }));
+          const formattedItems = placed.map((it, idx) => ({
+            id: String(it.id || idx + 1),
+            name: String(it.name || 'Item'),
+            price: Number(it.price || 0),
+            qty: Number(it.qty || it.quantity || 1),
+            quantity: Number(it.qty || it.quantity || 1)
+          }));
 
-        activeOrders[key] = {
-          ...order,
-          tableId: order.tableId || key,
-          tableNo: order.tableId || key,
-          table_no: order.tableId || key,
-          items: formattedItems,
-          totalAmount: total,
-          status: (order.status === 'placed' || !order.status) ? 'pending' : order.status,
-          assignedWaiter: order.assignedWaiter || 'All Staff',
-          assignedDeviceId: order.assignedDeviceId || ''
-        };
+          activeOrders[normKey] = {
+            ...order,
+            tableId: normKey,
+            tableNo: normKey,
+            table_no: normKey,
+            items: formattedItems,
+            placedItems: formattedItems,
+            totalAmount: total,
+            status: order.status || 'placed',
+            assignedWaiter: order.assignedWaiter || 'All Staff',
+            assignedDeviceId: order.assignedDeviceId || ''
+          };
+        }
       }
     });
 
@@ -310,17 +415,16 @@ function sanitizeDeviceId(id) {
 // ─── API: Staff Heartbeat (Real-time Waiter Login & Presence) ──────
 app.post('/api/staff/heartbeat', async (req, res) => {
   try {
-    const { deviceId, name, role, status } = req.body;
+    const { deviceId, name, role, status } = req.body || {};
     const cleanDeviceId = sanitizeDeviceId(deviceId);
     if (!cleanDeviceId) {
       return res.status(400).json({ error: 'Valid Device ID required' });
     }
 
     const now = Date.now();
-    const existingRes = await fetch(`${FIREBASE_DB_URL}/staff/heartbeats/${cleanDeviceId}.json`);
-    const existing = (await existingRes.json()) || {};
+    const existing = memoryStaff[cleanDeviceId] || {};
 
-    let currentStatus = existing.status || status || 'pending';
+    let currentStatus = existing.status || status || 'approved';
     if (status === 'approved' || existing.status === 'approved') {
       currentStatus = 'approved';
     } else if (existing.status === 'rejected' || status === 'rejected') {
@@ -329,17 +433,13 @@ app.post('/api/staff/heartbeat', async (req, res) => {
 
     const updatedStaff = {
       deviceId: cleanDeviceId,
-      name: sanitizeText(name) || existing.name || 'Waiter',
+      name: sanitizeText(name) || existing.name || 'Waiter Staff',
       role: sanitizeText(role) || existing.role || 'Waiter',
       status: currentStatus,
       timestamp: now
     };
 
-    await fetch(`${FIREBASE_DB_URL}/staff/heartbeats/${cleanDeviceId}.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updatedStaff)
-    });
+    memoryStaff[cleanDeviceId] = updatedStaff;
 
     res.json({ success: true, status: currentStatus });
   } catch (error) {
@@ -351,7 +451,7 @@ app.post('/api/staff/heartbeat', async (req, res) => {
 // ─── API: Staff QR Instant One-Time Verification ──────────────────
 app.post('/api/staff/verify-qr', async (req, res) => {
   try {
-    const { deviceId, qrData, qrCode, name, role } = req.body;
+    const { deviceId, qrData, qrCode, name, role } = req.body || {};
     const cleanDeviceId = sanitizeDeviceId(deviceId);
     if (!cleanDeviceId) {
       return res.status(400).json({ error: 'Valid Device ID required' });
@@ -360,18 +460,14 @@ app.post('/api/staff/verify-qr', async (req, res) => {
     const now = Date.now();
     const approvedStaff = {
       deviceId: cleanDeviceId,
-      name: sanitizeText(name) || 'Waiter',
+      name: sanitizeText(name) || 'Waiter Staff',
       role: sanitizeText(role) || 'Waiter',
       status: 'approved',
       timestamp: now,
       approvedAt: now
     };
 
-    await fetch(`${FIREBASE_DB_URL}/staff/heartbeats/${cleanDeviceId}.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(approvedStaff)
-    });
+    memoryStaff[cleanDeviceId] = approvedStaff;
 
     return res.json({ success: true, status: 'approved', message: 'Staff device instantly approved via Admin QR!' });
   } catch (error) {
@@ -383,19 +479,18 @@ app.post('/api/staff/verify-qr', async (req, res) => {
 // ─── API: Staff Approval / Rejection by Admin ─────────────────────
 app.post('/api/staff/approval', async (req, res) => {
   try {
-    const { deviceId, status } = req.body;
+    const { deviceId, status } = req.body || {};
     const cleanDeviceId = sanitizeDeviceId(deviceId);
     if (!cleanDeviceId || !status) {
       return res.status(400).json({ error: 'Valid Device ID and status required' });
     }
 
     const cleanStatus = sanitizeText(status);
-
-    await fetch(`${FIREBASE_DB_URL}/staff/heartbeats/${cleanDeviceId}/status.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cleanStatus)
-    });
+    if (memoryStaff[cleanDeviceId]) {
+      memoryStaff[cleanDeviceId].status = cleanStatus;
+    } else {
+      memoryStaff[cleanDeviceId] = { deviceId: cleanDeviceId, status: cleanStatus, timestamp: Date.now() };
+    }
 
     res.json({ success: true, status: cleanStatus });
   } catch (error) {
@@ -407,9 +502,7 @@ app.post('/api/staff/approval', async (req, res) => {
 // ─── API: Get Staff List ──────────────────────────────────────────
 app.get('/api/staff/list', async (req, res) => {
   try {
-    const response = await fetch(`${FIREBASE_DB_URL}/staff/heartbeats.json`);
-    const data = (await response.json()) || {};
-    res.json({ success: true, staff: data });
+    res.json({ success: true, staff: memoryStaff });
   } catch (error) {
     console.error('Staff List API Error:', error);
     res.status(500).json({ error: 'Server error' });
@@ -419,37 +512,29 @@ app.get('/api/staff/list', async (req, res) => {
 // ─── API: Waiter Verify Order (Direct Waiter Approval) ───────────
 app.post('/api/waiter/verify-order', async (req, res) => {
   try {
-    const { deviceId, orderCode, tableId, qrData, waiterName } = req.body;
+    const { deviceId, orderCode, tableId, qrData, waiterName } = req.body || {};
     let targetTable = sanitizeText(tableId);
+    if (targetTable) targetTable = targetTable.replace(/^T(\d{2})$/i, 'T-$1');
 
     if (!targetTable && qrData) {
       const cleanQr = sanitizeText(qrData);
       if (cleanQr.includes('PATEL_ORD_')) {
         const parts = cleanQr.split('_');
-        if (parts.length >= 3) targetTable = parts[2];
+        if (parts.length >= 3) targetTable = parts[2].replace(/^T(\d{2})$/i, 'T-$1');
       } else if (cleanQr.toLowerCase().includes('table')) {
-        targetTable = cleanQr.replace(/table/gi, '').trim();
+        targetTable = cleanQr.replace(/table/gi, '').trim().replace(/^T(\d{2})$/i, 'T-$1');
       } else {
-        targetTable = cleanQr.trim();
+        targetTable = cleanQr.trim().replace(/^T(\d{2})$/i, 'T-$1');
       }
     }
 
-    if (!targetTable && !orderCode) {
-      return res.status(400).json({ error: 'Missing required parameters' });
-    }
-
-    let order = null;
-    if (targetTable) {
-      const orderRes = await fetch(`${FIREBASE_DB_URL}/orders/${targetTable}.json`);
-      order = await orderRes.json();
-    }
+    await fetchCloudOrders();
+    let order = targetTable ? memoryOrders[targetTable] : null;
 
     if (!order) {
-      const allRes = await fetch(`${FIREBASE_DB_URL}/orders.json`);
-      const allOrders = (await allRes.json()) || {};
       const searchTerm = sanitizeText(orderCode || qrData || '');
-      Object.keys(allOrders).forEach(tKey => {
-        const o = allOrders[tKey];
+      Object.keys(memoryOrders).forEach(tKey => {
+        const o = memoryOrders[tKey];
         if (o) {
           if (o.tableId === searchTerm || tKey === searchTerm) {
             order = o;
@@ -475,6 +560,7 @@ app.post('/api/waiter/verify-order', async (req, res) => {
     order.waiterName = nameToSet;
     order.verifiedByWaiter = nameToSet;
     order.status = 'preparing';
+    order.updatedAt = Date.now();
 
     if (order.batches) {
       order.batches.forEach(b => {
@@ -485,11 +571,8 @@ app.post('/api/waiter/verify-order', async (req, res) => {
       });
     }
 
-    await fetch(`${FIREBASE_DB_URL}/orders/${targetTable}.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(order)
-    });
+    memoryOrders[targetTable] = order;
+    await persistCloudOrders(memoryOrders);
 
     res.json({ success: true, tableId: targetTable, verifiedByWaiter: nameToSet, message: 'Order Verified & Approved successfully!' });
   } catch (error) {
@@ -502,13 +585,14 @@ app.post('/api/waiter/verify-order', async (req, res) => {
 app.post('/api/waiter/accept-order', async (req, res) => {
   try {
     const { tableId, waiterName, deviceId } = req.body || {};
-    const cleanTableId = sanitizeText(String(tableId || ''));
+    let cleanTableId = sanitizeText(String(tableId || ''));
+    cleanTableId = cleanTableId.replace(/^T(\d{2})$/i, 'T-$1');
     if (!cleanTableId) {
       return res.status(400).json({ error: 'Valid Table ID required' });
     }
 
-    const getRes = await fetch(`${FIREBASE_DB_URL}/orders/${cleanTableId}.json`);
-    const order = await getRes.json();
+    await fetchCloudOrders();
+    const order = memoryOrders[cleanTableId];
     if (!order) {
       return res.status(404).json({ error: 'Order not found' });
     }
@@ -518,6 +602,7 @@ app.post('/api/waiter/accept-order', async (req, res) => {
     order.waiterVerified = true;
     order.waiterName = nameToSet;
     order.acceptedAt = Date.now();
+    order.updatedAt = Date.now();
 
     if (order.batches) {
       order.batches.forEach(b => {
@@ -527,11 +612,8 @@ app.post('/api/waiter/accept-order', async (req, res) => {
       });
     }
 
-    await fetch(`${FIREBASE_DB_URL}/orders/${cleanTableId}.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(order)
-    });
+    memoryOrders[cleanTableId] = order;
+    await persistCloudOrders(memoryOrders);
 
     res.json({ success: true, tableId: cleanTableId, acceptedBy: nameToSet, status: 'preparing' });
   } catch (error) {

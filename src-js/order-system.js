@@ -499,44 +499,17 @@ function _obfUrl(b64) {
   try { return atob(b64); } catch(e) { return b64; }
 }
 
-// ─── Cloud Realtime Database Engine (50ms Instant Sync) ───────
-FIREBASE_DB_URL = FIREBASE_DB_URL || _obfUrl("aHR0cHM6Ly9wYXRlbC1ob3RlbC0yMDI2LWRlZmF1bHQtcnRkYi5maXJlYmFzZWlvLmNvbQ==");
-const JSONBLOB_STORE_URL = _obfUrl("aHR0cHM6Ly9qc29uYmxvYi5jb20vYXBpL2pzb25CbG9iLzAxOWY4YTk5LTYwMGUtNzQ2OC05NGU5LWNhYzliMzJjOGU2NQ==");
-
-
-async function pushOrderToJsonBlob(tableId, order) {
-  try {
-    const getRes = await fetch(JSONBLOB_STORE_URL);
-    let currentData = {};
-    if (getRes.ok) {
-      currentData = await getRes.json().catch(() => ({}));
-    }
-    // Clean copy for cloud sync (no unplaced draft items)
-    currentData[tableId] = buildCloudPayload(tableId, order);
-    await fetch(JSONBLOB_STORE_URL, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(currentData)
-    });
-  } catch(e) {}
-}
-
-async function fetchOrdersFromJsonBlob() {
-  try {
-    const res = await fetch(JSONBLOB_STORE_URL);
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch(e) {}
-  return null;
-}
+// ─── Cloud Realtime Database Engine (Multi-Tier Failover Sync) ───────
+const PRIMARY_CLOUD_STORE_URL = "https://api.restful-api.dev/objects/ff808181a058d43f01a061343bf41ae4";
+const BACKUP_CLOUD_STORE_URL = "https://api.restful-api.dev/objects/ff808181a058d43f01a061346b1e1ae5";
 
 // Build a clean cloud payload with ALL critical fields (batches, verification, codes)
 function buildCloudPayload(tableId, order) {
+  const placed = order.placedItems || order.items || [];
   return {
     tableId: tableId,
-    items: order.placedItems || [],
-    placedItems: order.placedItems || [],
+    items: placed,
+    placedItems: placed,
     draftItems: [],
     batches: order.batches || [],
     orderCode: order.orderCode || '',
@@ -545,45 +518,99 @@ function buildCloudPayload(tableId, order) {
     waiterName: order.waiterName || '',
     waiterVerifiedAt: order.waiterVerifiedAt || '',
     customerName: order.customerName || 'Guest',
-    placedAt: order.placedAt || '',
-    lastPlacedAt: order.lastPlacedAt || '',
+    placedAt: order.placedAt || new Date().toISOString(),
+    lastPlacedAt: order.lastPlacedAt || new Date().toISOString(),
+    totalAmount: order.totalAmount || placed.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0),
     updatedAt: Date.now()
   };
 }
 
-async function syncOrderToFirebase(tableId, order) {
+async function syncOrderToCloud(tableId, order) {
+  const cleanId = (tableId || 'AC1').replace(/^T(\d{2})$/i, 'T-$1');
+  const payload = buildCloudPayload(cleanId, order);
+
+  // 1. Push to local backend /api/orders
   try {
-    const url = `${FIREBASE_DB_URL}/orders/${tableId}.json`;
-    await fetch(url, {
-      method: 'PUT',
+    fetch('/api/orders', {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildCloudPayload(tableId, order))
+      body: JSON.stringify({ tableId: cleanId, order: payload })
+    }).catch(() => { });
+  } catch (e) { }
+
+  // 2. Push to Primary & Backup Persistent Cloud Object Stores
+  try {
+    const all = getAllOrders();
+    all[cleanId] = payload;
+    const cloudBody = JSON.stringify({
+      name: 'PatelHotel_Global_Order_Store',
+      data: { orders: all, updatedAt: Date.now() }
     });
-  } catch(e) {}
+
+    Promise.all([
+      fetch(PRIMARY_CLOUD_STORE_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: cloudBody
+      }).catch(() => { }),
+      fetch(BACKUP_CLOUD_STORE_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: cloudBody
+      }).catch(() => { })
+    ]).catch(() => { });
+  } catch (e) { }
 }
 
-
-
-async function fetchOrdersFromFirebase() {
+async function fetchOrdersFromCloud() {
+  // 1. Try Backend API first
   try {
-    const url = `${FIREBASE_DB_URL}/orders.json?_t=${Date.now()}`;
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await fetch('/api/orders?_t=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
-      if (data && typeof data === 'object') {
+      if (data && typeof data === 'object' && !data.error) {
         const normalized = {};
         for (const key of Object.keys(data)) {
           const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
           normalized[normKey] = data[key];
-          if (normKey !== key) {
-            fetch(`${FIREBASE_DB_URL}/orders/${key}.json`, { method: 'DELETE' }).catch(() => {});
-          }
+        }
+        if (Object.keys(normalized).length > 0) return normalized;
+      }
+    }
+  } catch (e) { }
+
+  // 2. Try Primary Cloud Object Store
+  try {
+    const res = await fetch(PRIMARY_CLOUD_STORE_URL + '?_t=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) {
+      const json = await res.json();
+      if (json && json.data && json.data.orders && typeof json.data.orders === 'object') {
+        const normalized = {};
+        for (const key of Object.keys(json.data.orders)) {
+          const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
+          normalized[normKey] = json.data.orders[key];
         }
         return normalized;
       }
-      return data || {};
     }
-  } catch(e) {}
+  } catch (e) { }
+
+  // 3. Try Backup Cloud Object Store
+  try {
+    const res = await fetch(BACKUP_CLOUD_STORE_URL + '?_t=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) {
+      const json = await res.json();
+      if (json && json.data && json.data.orders && typeof json.data.orders === 'object') {
+        const normalized = {};
+        for (const key of Object.keys(json.data.orders)) {
+          const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
+          normalized[normKey] = json.data.orders[key];
+        }
+        return normalized;
+      }
+    }
+  } catch (e) { }
+
   return null;
 }
 
@@ -604,40 +631,25 @@ async function setTableOrder(tableId, order) {
   saveAllOrders(all);
 
   if (typeof dbSaveOrder === 'function') {
-    dbSaveOrder(order).catch(() => {});
+    dbSaveOrder(order).catch(() => { });
   }
 
-  // Only push to cloud for actual orders (not draft/ordering browsing)
+  // Only push to cloud for actual placed orders
   if (order.status && order.status !== 'ordering') {
-    Promise.all([
-      syncOrderToFirebase(normTableId, order),
-      pushOrderToJsonBlob(normTableId, order)
-    ]).catch(() => {});
+    syncOrderToCloud(normTableId, order).catch(() => { });
   }
 }
 
-
 async function syncOrdersFromServer() {
   try {
-    // Fetch from Firebase first, fallback to JSONBlob
-    const fbOrders = await fetchOrdersFromFirebase().catch(() => null);
-    let cloudOrders = (fbOrders && typeof fbOrders === 'object' && !fbOrders.error) ? fbOrders : null;
-
-    if (!cloudOrders) {
-      const blobOrders = await fetchOrdersFromJsonBlob().catch(() => null);
-      if (blobOrders && typeof blobOrders === 'object' && !blobOrders.error) {
-        cloudOrders = blobOrders;
-      }
-    }
-
-    // IMPORTANT: Fetch local state AFTER the async network calls so we don't overwrite
-    // changes (like adding a draft item) the user made while we were waiting for the network!
+    const cloudOrders = await fetchOrdersFromCloud();
     const local = getAllOrders();
     let updated = false;
 
     if (cloudOrders && typeof cloudOrders === 'object') {
       const allTableIds = typeof ALL_TABLES !== 'undefined' ? ALL_TABLES.map(t => t.id) : [
-        'AC1','AC2','AC3','AC4','AC5','AC6','AC7','AC8','AC9','AC10'
+        'AC1', 'AC2', 'AC3', 'AC4', 'AC5', 'AC6', 'AC7', 'AC8', 'AC9', 'AC10',
+        'T-01', 'T-02', 'T-03', 'T-04', 'T-05', 'T-06', 'T-07', 'T-08', 'T-09', 'T-10'
       ];
 
       allTableIds.forEach(tId => {
@@ -646,7 +658,7 @@ async function syncOrdersFromServer() {
 
         const serverItemsToCheck = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
         const hasActiveCloudOrder = sOrd && Array.isArray(serverItemsToCheck) && serverItemsToCheck.length > 0 &&
-                                    ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status);
+          ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status);
 
         if (hasActiveCloudOrder) {
           const newStatus = sOrd.status === 'active' ? 'placed' : sOrd.status;
@@ -667,16 +679,15 @@ async function syncOrdersFromServer() {
               placedItems: serverPlaced,
               draftItems: localDrafts,
               status: newStatus,
-              customerName: sOrd.customerName || (currentLocal ? currentLocal.customerName : ''),
+              customerName: sOrd.customerName || (currentLocal ? currentLocal.customerName : 'Guest'),
               updatedAt: sOrd.updatedAt || new Date().toISOString()
             };
             updated = true;
           }
         } else if (sOrd && (sOrd.status === 'empty' || sOrd.status === 'billed')) {
-          // Table was explicitly cleared/billed on the server
           if (currentLocal) {
             const localDrafts = Array.isArray(currentLocal.draftItems) ? currentLocal.draftItems : [];
-            if (localDrafts.length > 0 && currentLocal.placedItems && currentLocal.placedItems.length > 0) {
+            if (localDrafts.length > 0) {
               local[tId] = {
                 ...currentLocal,
                 placedItems: [],
@@ -687,7 +698,7 @@ async function syncOrdersFromServer() {
                 waiterName: ''
               };
               updated = true;
-            } else if (!localDrafts || localDrafts.length === 0) {
+            } else {
               delete local[tId];
               updated = true;
             }
@@ -700,7 +711,7 @@ async function syncOrdersFromServer() {
       saveAllOrders(local);
     }
     return updated;
-  } catch(e) {
+  } catch (e) {
     return false;
   }
 }

@@ -4948,25 +4948,35 @@
     // ─── Render Table Grid ────────────────────────────────────────
     function renderTableGrid(tables, containerId) {
       const container = document.getElementById(containerId);
+      if (!container) return;
       container.innerHTML = '';
-      const orders = getAllOrders();
+      const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
 
       tables.forEach(t => {
-        const order = orders[t.id] || { status: 'empty', items: [] };
-        const effectiveStatus = (order.status === 'ordering' || order.status === 'billed') ? 'empty' : order.status;
-        const hasOrder = effectiveStatus !== 'empty';
-        const subtotal = order.placedItems ? order.placedItems.reduce((s, i) => s + (i.price * i.qty), 0) : 0;
-        const total = subtotal;
+        // Robust ID lookup across AC1, T-01, T01, etc.
+        const order = orders[t.id] ||
+          orders[t.id.replace('-', '')] ||
+          orders[t.id.replace('T-', 'T')] ||
+          orders[t.id.replace(/^T-?0?/, '')] ||
+          { status: 'empty', items: [] };
 
-        const displayItemCount = hasOrder ? `${order.placedItems ? order.placedItems.length : 0} items` : '';
-        const displayAmount = hasOrder ? `<div class="amount">₹${total.toFixed(2)}</div>` : '<div style="color:var(--text-light);font-size:0.85rem;margin-top:8px;">Available</div>';
+        const placed = order.placedItems || order.items || [];
+        const isBilledOrEmpty = (order.status === 'empty' || order.status === 'billed' || order.status === 'ordering');
+        const effectiveStatus = (isBilledOrEmpty || placed.length === 0) ? 'empty' : (order.status || 'placed');
+        const hasOrder = effectiveStatus !== 'empty';
+
+        const subtotal = placed.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
+        const total = (typeof order.totalAmount === 'number' && order.totalAmount > 0) ? order.totalAmount : subtotal;
+
+        const displayItemCount = hasOrder ? `${placed.length} item${placed.length > 1 ? 's' : ''}` : '';
+        const displayAmount = hasOrder ? `<div class="amount" style="font-weight:900;color:var(--maroon);font-size:1.05rem;margin-top:4px;">₹${total.toFixed(0)}</div>` : '<div style="color:var(--text-light);font-size:0.85rem;margin-top:8px;">Available</div>';
 
         const card = document.createElement('div');
         card.className = 'admin-table-card' + (hasOrder ? ' has-order' : '');
         card.innerHTML = `
       <div class="status-badge" style="background:${getStatusColor(effectiveStatus)};">${getStatusLabel(effectiveStatus)}</div>
       <h3>${t.label}</h3>
-      <div class="item-count">${displayItemCount}</div>
+      <div class="item-count" style="font-size:0.8rem;color:#666;font-weight:700;">${displayItemCount}</div>
       ${displayAmount}
     `;
         card.onclick = () => openTableModal(t.id);
