@@ -6,45 +6,28 @@
       "dest": "/api/index.js"
     },
     {
-      "src": "/F9A82E4B6C1D0F82E4B6C1D07F8A2E(.*)",
-      "headers": { "Location": "/" },
-      "status": 301
+      "src": "/P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F",
+      "dest": "/admin.html"
     },
     {
       "src": "/admin",
       "dest": "/admin.html"
     },
     {
-      "src": "/P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F",
+      "src": "/admin.html",
       "dest": "/admin.html"
-    },
-    {
-      "src": "/bill",
-      "dest": "/bill.html"
     },
     {
       "src": "/B4C1D6E3F7F8A2E9B4C1D6E3F7F89B",
       "dest": "/bill.html"
     },
     {
-      "src": "/order",
-      "dest": "/order.html"
-    },
-    {
       "src": "/A2E9B4C1D6E3F8A2E9B4C1D6E3F71D",
       "dest": "/order.html"
     },
     {
-      "src": "/waiter",
-      "dest": "/waiter.html"
-    },
-    {
       "src": "/E9B4C1D6E7F8A2E9B4C1D6E3F7F83F",
       "dest": "/waiter.html"
-    },
-    {
-      "src": "/[A-Za-z0-9]{30}",
-      "dest": "/order.html"
     },
     {
       "handle": "filesystem"
@@ -80,7 +63,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com https://jsonblob.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src 'self' https://accounts.google.com;"
+          "value": "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com https://jsonblob.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src 'self' https://accounts.google.com;"
         },
         {
           "key": "X-XSS-Protection",
@@ -89,10 +72,6 @@
         {
           "key": "X-Powered-By",
           "value": "Patel-Hotel-Secure-Core/2.0"
-        },
-        {
-          "key": "Last-Modified",
-          "value": "Wed, 22 Jul 2026 18:30:00 GMT"
         }
       ]
     }

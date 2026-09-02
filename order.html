@@ -4,13 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#4A0808" />
+  <meta name="color-scheme" content="light" />
   <title>Order — Patel Hotel</title>
   <meta name="description" content="Place your order at Patel Hotel. Scan the QR code on your table to start ordering." />
   <link rel="icon" href="logo.png" type="image/png" />
   <link rel="stylesheet" href="style.css" />
   <script src="menu-data.js"></script>
   <style>
-    body { background: var(--cream); min-height: 100vh; overflow-x: hidden; }
+    :root { color-scheme: light; }
+    body { background: #FFF8F0 !important; color: #1A0A00 !important; min-height: 100vh; overflow-x: hidden; }
+    .order-item-card { background: #ffffff !important; color: #1A0A00 !important; }
+    .order-item-name { color: #1A0A00 !important; }
+    .order-item-desc { color: #555555 !important; }
+    .order-item-price { color: #E8610A !important; }
     .order-page-header {
       background: linear-gradient(135deg, var(--maroon-dk), var(--dark));
       padding: 20px 0;
@@ -25,7 +31,7 @@
     }
     .order-brand { display: flex; align-items: center; gap: 10px; }
     .order-brand img { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--gold); }
-    .order-brand span { font-family: var(--font-title); color: var(--gold-lt); font-size: 1.1rem; }
+    .order-brand span { font-family: var(--font-title), sans-serif; color: #F8D888; font-size: 1.4rem; font-weight: 500; letter-spacing: 1px; text-shadow: 0 1px 3px rgba(0,0,0,0.4); }
     .order-table-badge {
       background: rgba(201,168,76,0.2);
       border: 1px solid rgba(201,168,76,0.4);
@@ -474,7 +480,7 @@
         white-space: nowrap;
         padding: 4px 0;
       }
-      .cart-items { max-height: 280px; }
+      .cart-items { max-height: none !important; height: auto !important; overflow-y: visible !important; padding: 14px; }
       .menu-filter-btns { flex-wrap: wrap; }
       .cat-scroll-btn { display: none; }
       .cat-bar-wrapper { gap: 6px; }
@@ -622,35 +628,6 @@
 
 
 
-<!-- ═══ CAMERA QR SCANNER MODAL ════════════════════════════════ -->
-<div class="modal-overlay" id="qrScannerModal" style="display:none;" onclick="closeQrScannerOutside(event)">
-  <div class="modal" style="max-width:440px;">
-    <div class="modal-header" style="text-align:center;">
-      <h2 style="justify-content:center;display:flex;align-items:center;gap:8px;">📷 Scan Table QR Code</h2>
-      <div style="font-size:0.82rem;opacity:0.8;margin-top:4px;">Point camera at Table QR code to auto-select table</div>
-      <button class="close-btn" onclick="closeQrScannerModal()">✕</button>
-    </div>
-    <div class="modal-body" style="padding:20px;text-align:center;">
-      <div class="qr-scanner-wrap">
-        <video id="qrScannerVideo" playsinline muted></video>
-        <div class="qr-scanner-box">
-          <div class="qr-scan-line"></div>
-        </div>
-        <div id="qrScannerStatus" class="qr-status-badge">
-          <span>🎥 Starting camera...</span>
-        </div>
-      </div>
-      <canvas id="qrCanvas" style="display:none;"></canvas>
-
-      <div class="qr-scanner-actions" style="justify-content:center;">
-        <button class="btn btn-outline" style="font-size:0.9rem;padding:10px 24px;border-radius:30px;background:var(--saffron);color:#fff;border-color:var(--saffron);box-shadow:0 4px 15px rgba(232,97,10,0.3);" onclick="switchCameraFacing()">
-          🔄 Flip Camera
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ═══ TABLE PICKER MODAL ═════════════════════════════════════ -->
 <div class="modal-overlay" id="orderTableModal" style="display:none;" onclick="closeOrderTableModalOutside(event)">
   <div class="modal" style="max-width:540px;">
@@ -660,10 +637,6 @@
       <button class="close-btn" onclick="closeOrderTableModal()">✕</button>
     </div>
     <div class="modal-body" style="padding:20px;">
-      <button class="btn btn-gold" style="width:100%;margin-bottom:16px;font-size:0.95rem;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="closeOrderTableModal(); openQrScannerModal();">
-        📷 Scan Table QR Code with Camera
-      </button>
-
       <div style="font-weight:700;color:#1565C0;margin-bottom:10px;font-size:0.95rem;">❄️ AC Dining Hall</div>
       <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;" id="orderPickerAcGrid"></div>
 
@@ -680,10 +653,7 @@
       🔴 This table currently has an active order being served. Until the bill is cleared by Admin, new orders cannot be placed.
     </div>
     <div style="display:flex;flex-direction:column;gap:10px;">
-      <a id="occViewBillBtn" href="bill.html?table=AC1" class="btn btn-primary" style="background:var(--maroon);border-color:var(--maroon);width:100%;justify-content:center;font-size:0.95rem;padding:12px;">
-        🧾 View Current Table Bill
-      </a>
-      <button class="btn btn-outline" style="width:100%;justify-content:center;font-size:0.95rem;padding:12px;" onclick="closeTableOccupiedModal(); openOrderTableModal();">
+      <button class="btn btn-primary" style="background:var(--maroon);border-color:var(--maroon);width:100%;justify-content:center;font-size:0.95rem;padding:12px;" onclick="closeTableOccupiedModal(); openOrderTableModal();">
         🪑 Choose Another Available Table
       </button>
     </div>
@@ -705,18 +675,193 @@
   </div>
 </div>
 
-<script src="jsQR.min.js"></script>
+<!-- ═══ SAVED TAB HISTORY SECURITY MODAL ═══════════════════════ -->
+<div id="savedHistorySecurityModal" class="modal-overlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(12,6,6,0.95);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);align-items:center;justify-content:center;padding:20px;">
+  <div style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border:2px solid var(--gold);border-radius:24px;padding:36px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.85);color:#fff;">
+    <div style="width:72px;height:72px;margin:0 auto 16px;background:rgba(201,168,76,0.15);border:2px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;box-shadow:0 0 20px rgba(201,168,76,0.3);">
+      📱
+    </div>
+    <div style="display:inline-block;padding:4px 14px;background:rgba(232,97,10,0.25);border:1px solid #E8610A;border-radius:50px;font-size:0.75rem;font-weight:800;color:#FFB74D;letter-spacing:1px;margin-bottom:12px;text-transform:uppercase;">
+      SAVED BROWSER TAB DETECTED
+    </div>
+    <h2 style="font-family:var(--font-title);color:var(--gold-lt);font-size:1.55rem;margin:0 0 10px 0;">Patel Hotel Session Warning</h2>
+    <p style="font-size:0.88rem;color:rgba(255,255,255,0.8);margin-bottom:20px;line-height:1.45;">
+      You are reopening a previously saved table session from your browser history. For dining security &amp; accurate order tracking, please confirm table access:
+    </p>
+
+    <div style="background:rgba(201,168,76,0.1);border:1px dashed rgba(201,168,76,0.3);padding:12px 16px;border-radius:12px;font-size:0.82rem;color:var(--gold-lt);margin-bottom:24px;text-align:left;">
+      📌 <strong>Current Table Context:</strong> Table <span id="savedTabTableName">AC1</span><br/>
+      🔒 Unverified or stale sessions will be locked to prevent unauthorized ordering.
+    </div>
+
+    <div style="display:flex;gap:12px;justify-content:center;">
+      <button type="button" class="btn btn-outline" style="flex:1;border-color:rgba(255,255,255,0.35);color:#fff;padding:13px;font-weight:700;border-radius:12px;" onclick="cancelSavedTabHistory()">
+        ← Back to Home
+      </button>
+      <button type="button" class="btn btn-gold" style="flex:1.3;padding:13px;font-weight:800;border-radius:12px;background:linear-gradient(135deg,#E8610A,#7A1414);color:#fff;border:none;box-shadow:0 4px 16px rgba(232,97,10,0.4);" onclick="continueSavedTabHistory()">
+        🔑 Continue &amp; Unlock
+      </button>
+</div>
+
+<!-- ═══ SESSION EXPIRED / TABLE CLEARED BY ADMIN MODAL ══════ -->
+<div id="tableSessionExpiredModal" class="modal-overlay" style="display:none;position:fixed;inset:0;z-index:999999;background:rgba(12,6,6,0.96);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);align-items:center;justify-content:center;padding:20px;">
+  <div style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border:2px solid #D32F2F;border-radius:24px;padding:36px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.9);color:#fff;">
+    <div style="width:76px;height:76px;margin:0 auto 16px;background:rgba(211,47,47,0.18);border:2px solid #D32F2F;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.4rem;box-shadow:0 0 25px rgba(211,47,47,0.4);">
+      🧾
+    </div>
+    <div style="display:inline-block;padding:4px 14px;background:rgba(211,47,47,0.25);border:1px solid #D32F2F;border-radius:50px;font-size:0.75rem;font-weight:800;color:#FF8A80;letter-spacing:1px;margin-bottom:12px;text-transform:uppercase;">
+      🔴 BILLING DONE &amp; SESSION EXPIRED
+    </div>
+    <h2 style="font-family:var(--font-title);color:var(--gold-lt);font-size:1.55rem;margin:0 0 10px 0;">Aapka Session Expire Ho Gaya Hai</h2>
+    <p style="font-size:0.9rem;color:rgba(255,255,255,0.9);margin-bottom:20px;line-height:1.5;">
+      Hotel Staff ne Table <strong style="color:var(--gold);"><span id="expModalTableId">AC1</span></strong> ki billing complete kar di hai aur session closed kar diya hai.
+    </p>
+
+    <div style="background:rgba(211,47,47,0.12);border:1px dashed rgba(211,47,47,0.4);padding:14px;border-radius:14px;font-size:0.85rem;color:#FF8A80;margin-bottom:24px;text-align:center;line-height:1.5;">
+      📲 <strong>Naye order ke liye firse Table QR Code scan karein.</strong>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button type="button" class="btn btn-gold" style="width:100%;padding:14px;font-weight:800;border-radius:12px;background:linear-gradient(135deg,#E8610A,#7A1414);color:#fff;border:none;box-shadow:0 4px 16px rgba(232,97,10,0.4);font-size:0.95rem;" onclick="document.getElementById('tableSessionExpiredModal').style.display='none'; openOrderTableModal();">
+        🪑 Select Table
+      </button>
+      <button type="button" class="btn btn-outline" style="width:100%;padding:12px;border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.8);border-radius:12px;font-size:0.88rem;" onclick="window.location.href='index.html'">
+        🏠 Return to Patel Hotel Home
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LIVE CAMERA & FILE QR SCANNER MODAL ════════════════════ -->
+<div id="qrScannerModal" class="modal-overlay" style="display:none;position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);align-items:center;justify-content:center;padding:16px;box-sizing:border-box;" onclick="closeQrScannerOutside(event)">
+  <div style="background:#ffffff;border-radius:28px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.6);overflow:hidden;position:relative;border:2px solid var(--gold);">
+    
+    <!-- Dark Maroon Header Banner (Exact Match to Screenshot 1) -->
+    <div style="background:linear-gradient(135deg, #4A0808, #2D0B0B);padding:24px 20px 18px;text-align:center;position:relative;color:#fff;">
+      <button type="button" onclick="closeQrScannerModal()" style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.2);color:#ffffff;border:none;width:36px;height:36px;border-radius:50%;font-size:1.1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+        ✕
+      </button>
+
+      <div style="font-family:var(--font-title);font-size:1.45rem;font-weight:800;color:#ffffff;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:8px;">
+        📷 Scan Table QR Code
+      </div>
+      <div style="font-size:0.84rem;color:rgba(255,255,255,0.8);">
+        Point camera at Table QR code to auto-select table
+      </div>
+    </div>
+
+    <!-- White Card Body Container -->
+    <div style="padding:20px;text-align:center;background:#ffffff;">
+      <!-- Live Video Viewfinder Box -->
+      <div style="position:relative;width:100%;height:260px;background:#000000;border-radius:20px;overflow:hidden;border:3px solid var(--gold);margin-bottom:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+        <video id="qrScannerVideo" playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;"></video>
+        <canvas id="qrCanvas" style="display:none;"></canvas>
+
+        <!-- Laser Scanner Viewfinder Overlay (Golden Box with Dashed Border & Up-Down Moving Laser) -->
+        <div id="orderLaserFrame" style="position:absolute;width:185px;height:185px;border:3px solid #FFD700;border-radius:24px;box-shadow:0 0 20px rgba(255,215,0,0.5);pointer-events:none;overflow:hidden;display:block;">
+          <div style="width:100%;height:100%;border:1.5px dashed rgba(255,255,255,0.6);border-radius:18px;box-sizing:border-box;"></div>
+          <div style="position:absolute;left:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,#FFD700,#FF5722,#FFD700,transparent);box-shadow:0 0 12px #FFD700, 0 0 4px #FF5722;animation:scanLaser 2.2s infinite ease-in-out;"></div>
+        </div>
+
+        <!-- In-Box Status Overlay Pill (Cleanly Centered in Box when no camera) -->
+        <div id="orderInBoxStatus" style="position:absolute;background:rgba(20,5,5,0.9);color:#FF5252;border:1.5px solid rgba(255,82,82,0.5);padding:10px 20px;border-radius:50px;font-size:0.85rem;font-weight:700;display:none;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 16px rgba(0,0,0,0.6);z-index:10;">
+          📷 No Camera Found on this device!
+        </div>
+      </div>
+
+      <!-- External Status / Error Alert Box (Permission Blocked Alert) -->
+      <div id="qrScannerStatus" style="font-size:0.85rem;font-weight:700;padding:10px 14px;border-radius:12px;background:#FFF8F0;color:var(--maroon);margin-bottom:16px;border:1px solid rgba(201,168,76,0.3);line-height:1.4;">
+        ⌛ Align printed Table QR code inside scanner frame...
+      </div>
+
+      <!-- Action Buttons Row (Orange/Gold Flip Camera Pill Button with Click Animation) -->
+      <style>
+        @keyframes scanLaser {
+          0% {
+            top: 4%;
+            opacity: 0.8;
+          }
+          50% {
+            top: 92%;
+            opacity: 1;
+          }
+          100% {
+            top: 4%;
+            opacity: 0.8;
+          }
+        }
+        .btn-flip-cam {
+          width: 100%;
+          padding: 13px 24px;
+          font-weight: 800;
+          font-size: 0.95rem;
+          border-radius: 50px;
+          background: linear-gradient(135deg, #E8610A, #C9A84C);
+          color: #ffffff;
+          border: none;
+          box-shadow: 0 6px 20px rgba(232, 97, 10, 0.35);
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          user-select: none;
+          -webkit-tap-highlight-color: transparent;
+        }
+        .btn-flip-cam:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 10px 25px rgba(232, 97, 10, 0.45);
+          filter: brightness(1.08);
+        }
+        .btn-flip-cam:active {
+          transform: scale(0.93);
+          box-shadow: 0 2px 8px rgba(232, 97, 10, 0.5);
+          filter: brightness(0.92);
+        }
+        .btn-flip-cam .spin-icon {
+          display: inline-block;
+          transition: transform 0.4s ease-in-out;
+        }
+        .btn-flip-cam:active .spin-icon {
+          transform: rotate(180deg);
+        }
+      </style>
+
+      <div style="display:flex;flex-direction:column;gap:10px;align-items:center;">
+        <button type="button" class="btn-flip-cam" onclick="switchCameraFacing(this)">
+          <span class="spin-icon">🔄</span> Flip Camera
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
 <script src="system-db.js"></script>
 <script src="order-system.js"></script>
 <script>
-// ─── Camera QR Scanner Engine ────────────────────────────────
+// ─── Camera & File QR Scanner Engine ────────────────────────────────
 let qrStream = null;
 let qrScanAnimFrame = null;
 let currentFacingMode = 'environment';
 let isScanningActive = false;
 
 function openQrScannerModal() {
-  document.getElementById('qrScannerModal').style.display = 'flex';
+  const modal = document.getElementById('qrScannerModal');
+  const statusEl = document.getElementById('qrScannerStatus');
+  const inBoxStatus = document.getElementById('orderInBoxStatus');
+  if (modal) modal.style.display = 'flex';
+  if (inBoxStatus) inBoxStatus.style.display = 'none';
+
+  if (statusEl) {
+    statusEl.className = '';
+    statusEl.style.background = '#FFF8F0';
+    statusEl.style.color = 'var(--maroon)';
+    statusEl.style.borderColor = 'rgba(201,168,76,0.3)';
+    statusEl.innerHTML = '⌛ Starting camera...';
+  }
+
   startCameraStream();
 }
 
@@ -729,80 +874,168 @@ function closeQrScannerModal() {
   }
   const video = document.getElementById('qrScannerVideo');
   if (video) video.srcObject = null;
-  document.getElementById('qrScannerModal').style.display = 'none';
+  const modal = document.getElementById('qrScannerModal');
+  if (modal) modal.style.display = 'none';
 }
 
 function closeQrScannerOutside(e) {
   if (e.target.id === 'qrScannerModal') closeQrScannerModal();
 }
 
-function switchCameraFacing() {
-  currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
-  startCameraStream();
+async function switchCameraFacing(btn) {
+  if (btn) {
+    btn.style.opacity = '0.7';
+    btn.style.pointerEvents = 'none';
+  }
+
+  // 1. Stop all active camera tracks & release hardware lock
+  isScanningActive = false;
+  if (qrScanAnimFrame) cancelAnimationFrame(qrScanAnimFrame);
+  if (qrStream) {
+    qrStream.getTracks().forEach(track => {
+      try { track.stop(); } catch(e) {}
+    });
+    qrStream = null;
+  }
+  const video = document.getElementById('qrScannerVideo');
+  if (video) video.srcObject = null;
+
+  // 2. Toggle target camera facing mode
+  currentFacingMode = (currentFacingMode === 'environment') ? 'user' : 'environment';
+
+  // 3. Small delay (120ms) for hardware camera driver to release
+  await new Promise(r => setTimeout(r, 120));
+
+  // 4. Start new camera stream
+  await startCameraStream();
+
+  if (btn) {
+    btn.style.opacity = '1';
+    btn.style.pointerEvents = 'auto';
+  }
 }
 
 async function startCameraStream() {
   const video = document.getElementById('qrScannerVideo');
   const statusEl = document.getElementById('qrScannerStatus');
-  statusEl.innerHTML = '<span>🎥 Starting camera...</span>';
+  const inBoxStatus = document.getElementById('orderInBoxStatus');
+  if (statusEl) statusEl.innerHTML = '<span>🎥 Starting camera...</span>';
+  if (inBoxStatus) inBoxStatus.style.display = 'none';
 
+  // Always stop existing stream & clear srcObject first
   if (qrStream) {
-    qrStream.getTracks().forEach(t => t.stop());
+    qrStream.getTracks().forEach(t => { try { t.stop(); } catch(e) {} });
     qrStream = null;
   }
+  if (video) video.srcObject = null;
 
-  try {
-    qrStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: currentFacingMode },
-        width: { ideal: 1280, max: 1920 },
-        height: { ideal: 720, max: 1080 },
-        frameRate: { ideal: 60, max: 60 }
+  // Robust Multi-Stage Camera Fallback Strategy (Exact Mode -> Ideal Mode -> Alternate -> Generic)
+  const cameraConfigs = [
+    { video: { facingMode: { exact: currentFacingMode } } },
+    { video: { facingMode: { ideal: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+    { video: { facingMode: currentFacingMode } },
+    { video: true }
+  ];
+
+  let streamAcquired = null;
+  let lastErr = null;
+  for (const config of cameraConfigs) {
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        streamAcquired = await navigator.mediaDevices.getUserMedia(config);
+        if (streamAcquired) break;
       }
-    });
+    } catch(e) {
+      lastErr = e;
+      console.warn("Camera config attempt skipped:", e);
+    }
+  }
+
+  const laserFrame = document.getElementById('orderLaserFrame');
+
+  if (streamAcquired && video) {
+    qrStream = streamAcquired;
+    if (laserFrame) laserFrame.style.display = 'block';
     video.srcObject = qrStream;
     video.setAttribute('playsinline', 'true');
-    await video.play();
+    try {
+      await video.play();
+    } catch(e) {}
     isScanningActive = true;
-    statusEl.innerHTML = '<span>🔍 Align Table QR code inside box</span>';
+    if (statusEl) statusEl.innerHTML = '<span>🔍 Align Table QR code inside scanner frame...</span>';
     requestAnimationFrame(scanQrFrame);
-  } catch (err) {
-    console.error("Camera access error:", err);
-    let errMsg = '⚠️ Camera Not Found or Permission Denied';
-    let isDenied = false;
+  } else {
+    // Show Warning & In-Box Pill Badge when Camera is Blocked or Not Found (Matches Screenshot 1)
+    if (laserFrame) laserFrame.style.display = 'none';
+    const isDenied = lastErr && (lastErr.name === 'NotAllowedError' || lastErr.name === 'PermissionDeniedError');
 
-    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-      errMsg = '🚫 Camera Permission Denied!';
-      isDenied = true;
-    } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-      errMsg = '📷 No Camera Found on this device!';
-    } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
-      errMsg = '📷 Camera is currently in use by another application!';
+    if (inBoxStatus) {
+      inBoxStatus.style.display = 'inline-flex';
+      if (isDenied) {
+        inBoxStatus.innerHTML = '🚫 Camera Permission Blocked!';
+      } else {
+        inBoxStatus.innerHTML = '📷 No Camera Found on this device!';
+      }
     }
 
     if (statusEl) {
       if (isDenied) {
+        statusEl.style.background = '#FFEBEE';
+        statusEl.style.color = '#C62828';
+        statusEl.style.borderColor = '#EF5350';
         statusEl.innerHTML = `
-          <div style="background:#FFEBEE;border:2px dashed #EF5350;border-radius:18px;padding:18px 14px;margin:10px 0;text-align:center;">
-            <div style="font-size:2.4rem;margin-bottom:4px;">🚫</div>
-            <div style="font-weight:900;color:#C62828;font-size:1rem;margin-bottom:4px;">Camera Permission Denied!</div>
-            <div style="font-size:0.82rem;color:#5D4037;margin-bottom:12px;line-height:1.4;">
-              Camera access was denied. Tap below to grant permission.
-            </div>
-            <button onclick="startQrCamera()" style="background:linear-gradient(135deg,#D32F2F,#9A0007);color:#fff;border:none;padding:12px 22px;border-radius:30px;font-weight:800;font-size:0.88rem;cursor:pointer;box-shadow:0 6px 18px rgba(211,47,47,0.35);">
-              🔄 Grant Camera Permission Again
-            </button>
-            <div style="font-size:0.75rem;color:#795548;margin-top:8px;">
-              💡 If blocked, tap 🔒 near address bar -> Site settings -> Allow Camera.
-            </div>
-          </div>
+          <div style="font-weight:800;margin-bottom:4px;">🚫 Camera Permission Denied!</div>
+          <div style="font-size:0.82rem;color:#5D4037;margin-bottom:8px;">Camera access was blocked. Please allow camera in address bar settings.</div>
+          <button onclick="startCameraStream()" style="background:#D32F2F;color:#fff;border:none;padding:6px 16px;border-radius:20px;font-weight:800;font-size:0.8rem;cursor:pointer;">
+            🔄 Grant Permission / Try Again
+          </button>
         `;
       } else {
-        statusEl.innerHTML = `<span style="color:#FF5252;font-weight:700;">${errMsg}</span>`;
+        statusEl.style.background = '#FFF8F0';
+        statusEl.style.color = 'var(--maroon)';
+        statusEl.style.borderColor = 'rgba(201,168,76,0.3)';
+        statusEl.innerHTML = '📷 Camera not detected or permission denied on this device.';
       }
     }
-    showToast(errMsg, 'error');
   }
+}
+
+function handleQrFileUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      
+      if (typeof jsQR !== 'undefined') {
+        const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: "attemptBoth" });
+        if (code && code.data) {
+          const payload = parseQrPayload(code.data);
+          if (payload.tableId) {
+            closeQrScannerModal();
+            setOrderTableAndReload(payload.tableId, payload.token);
+            showToast(`✅ Table ${payload.tableId} auto-selected from uploaded QR photo!`, 'success');
+            return;
+          }
+        }
+      }
+      showToast('❌ No valid Patel Hotel Table QR code found in uploaded image!', 'error');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function startQrCamera() {
+  openInAppQrScanner();
 }
 
 function playBeepSound() {
@@ -823,25 +1056,50 @@ function playBeepSound() {
 
 function parseQrPayload(qrText) {
   if (!qrText) return { tableId: null, token: null };
-  qrText = String(qrText).trim();
+  const str = String(qrText).trim();
 
-  const mV4 = qrText.match(/(?:PATEL_QR_SECURE|PATEL_SECURE_QR|PHQR)[-_:v0-9]*([A-Z0-9_-]+):?([A-Za-z0-9_-]*)/i);
+  // 1. URL search parameter (e.g. https://.../A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=AC1)
+  try {
+    const url = new URL(str);
+    const tbl = url.searchParams.get('table');
+    if (tbl) return { tableId: cleanTableId(tbl), token: tbl };
+  } catch(e) {}
+
+  // 2. Query param style string
+  const mParam = str.match(/[?&]?table=([A-Za-z0-9_-]+)/i);
+  if (mParam && mParam[1]) return { tableId: cleanTableId(mParam[1]), token: mParam[1] };
+
+  // 3. Particular Non-URL Table Security Payload
+  const mKey = str.match(/PATEL_TABLE_KEY_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)/i);
+  if (mKey && mKey[1]) {
+    const cleaned = cleanTableId(mKey[1]);
+    return { tableId: cleaned, token: mKey[2] };
+  }
+
+  // 4. Secure Payload
+  const mV4 = str.match(/(?:PATEL_QR_SECURE|PATEL_SECURE_QR|PHQR)[-_:v0-9]*([A-Z0-9_-]+):?([A-Za-z0-9_-]*)/i);
   if (mV4 && mV4[1]) {
     const cleaned = cleanTableId(mV4[1]);
     const token = mV4[2] || null;
     if (cleaned) return { tableId: cleaned, token: token };
   }
 
-  const tableId = parseTableIdFromQr(qrText);
+  const tableId = parseTableIdFromQr(str);
   return { tableId, token: null };
 }
 
 function parseTableIdFromQr(qrText) {
   if (!qrText) return null;
-  qrText = String(qrText).trim();
+  const str = String(qrText).trim();
 
-  // 0. Secure In-App Token (Google Lens Blocked payload format: PATEL_QR_SECURE_v3:AC1:...)
-  const mSecure = qrText.match(/(?:PATEL_QR_SECURE|PATEL_SECURE_QR|PHQR)[-_:v0-9]*([A-Z0-9_-]+)/i);
+  // 0. Secure In-App Token (PATEL_TABLE_KEY_AC1_...)
+  const mKey = str.match(/PATEL_TABLE_KEY_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)/i);
+  if (mKey && mKey[1]) {
+    const cleaned = cleanTableId(mKey[1]);
+    if (cleaned) return cleaned;
+  }
+
+  const mSecure = str.match(/(?:PATEL_QR_SECURE|PATEL_SECURE_QR|PHQR)[-_:v0-9]*([A-Z0-9_-]+)/i);
   if (mSecure && mSecure[1]) {
     const cleaned = cleanTableId(mSecure[1]);
     if (cleaned) return cleaned;
@@ -885,32 +1143,50 @@ function cleanTableId(raw) {
     const num = parseInt(raw.replace(/[^0-9]/g, ''));
     if (!isNaN(num)) return 'T-' + String(num).padStart(2, '0');
   }
-  return raw;
+  if (raw.length <= 12 && /^[A-Z0-9_-]+$/.test(raw)) {
+    return raw;
+  }
+  return null;
 }
 
 function verifyScannedQrToken(tableId, token) {
-  if (!token) return true;
+  if (!tableId || !token) return true;
+  const cleanId = (tableId || 'AC1').trim().toUpperCase().replace(/^T(\d{2})$/, 'T-$1');
   try {
     const stored = localStorage.getItem('patelhotel_table_qr_tokens');
     if (stored) {
       const parsed = JSON.parse(stored);
-      if (parsed && parsed[tableId]) {
-        return parsed[tableId] === token;
+      if (parsed && parsed[cleanId]) {
+        const activeToken = parsed[cleanId];
+        // Match active rotated token exactly
+        return (token === activeToken || token.endsWith(activeToken));
       }
     }
   } catch(e) {}
   return true;
 }
 
-async function scanQrFrame() {
+let lastOrderScanTime = 0;
+
+async function scanQrFrame(timestamp) {
   if (!isScanningActive) return;
+
+  // Schedule next frame immediately for silky-smooth 60fps video preview
+  qrScanAnimFrame = requestAnimationFrame(scanQrFrame);
+
+  // Throttle heavy QR decoding to ~15fps (every 70ms) for 0% CPU lag
+  if (timestamp && lastOrderScanTime && (timestamp - lastOrderScanTime < 70)) {
+    return;
+  }
+  lastOrderScanTime = timestamp || performance.now();
+
   const video = document.getElementById('qrScannerVideo');
   const canvas = document.getElementById('qrCanvas');
 
   if (video && video.readyState === video.HAVE_ENOUGH_DATA) {
     let detectedText = null;
 
-    // ⚡ 1. Native Hardware BarcodeDetector
+    // ⚡ 1. Native Hardware BarcodeDetector (GPU Accelerated)
     if (nativeBarcodeDetectorOrder) {
       try {
         const barcodes = await nativeBarcodeDetectorOrder.detect(video);
@@ -920,20 +1196,27 @@ async function scanQrFrame() {
       } catch(e) {}
     }
 
-    // ⚡ 2. 60 FPS Scaled Canvas Fallback for jsQR
-    if (!detectedText && typeof jsQR !== 'undefined') {
+    // ⚡ 2. Ultra-Fast High-Precision jsQR Engine (640px attemptBoth)
+    if (!detectedText && typeof jsQR !== 'undefined' && canvas) {
       const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
-      const scale = Math.min(1, 480 / video.videoWidth);
-      canvas.width = Math.floor(video.videoWidth * scale);
-      canvas.height = Math.floor(video.videoHeight * scale);
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const code = jsQR(imageData.data, imageData.width, imageData.height, {
-        inversionAttempts: "dontInvert",
-      });
-      if (code && code.data) {
-        detectedText = code.data;
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      if (w && h) {
+        const scale = Math.min(1, 640 / Math.max(w, h));
+        const sw = Math.floor(w * scale);
+        const sh = Math.floor(h * scale);
+        if (canvas.width !== sw || canvas.height !== sh) {
+          canvas.width = sw;
+          canvas.height = sh;
+        }
+        ctx.drawImage(video, 0, 0, sw, sh);
+        const imageData = ctx.getImageData(0, 0, sw, sh);
+        const code = jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: "attemptBoth",
+        });
+        if (code && code.data) {
+          detectedText = code.data;
+        }
       }
     }
 
@@ -943,6 +1226,14 @@ async function scanQrFrame() {
       const scannedToken = payload.token;
 
       if (scannedTableId) {
+        const currentSelectedTable = (TABLE_ID || 'AC1').toUpperCase();
+        const scannedTableUpper = scannedTableId.toUpperCase();
+
+        // ⚡ Seamless Table Switch on Physical QR Scan
+        if (scannedTableUpper !== currentSelectedTable) {
+          TABLE_ID = scannedTableUpper;
+        }
+
         if (scannedToken && !verifyScannedQrToken(scannedTableId, scannedToken)) {
           isScanningActive = false;
           playBeepSound();
@@ -958,15 +1249,16 @@ async function scanQrFrame() {
 
         isScanningActive = false;
         sessionStorage.setItem('patelhotel_inapp_scan_verified', 'true');
+        sessionStorage.setItem('patelhotel_bound_scanned_table', scannedTableUpper);
         playBeepSound();
         const statusEl = document.getElementById('qrScannerStatus');
-        if (statusEl) statusEl.innerHTML = `<span style="color:#4CAF50;font-weight:700;">✅ Table ${scannedTableId} Scanned!</span>`;
-        showToast(`🎉 Switched to Table ${scannedTableId}!`, 'success');
+        if (statusEl) statusEl.innerHTML = `<span style="color:#4CAF50;font-weight:800;font-size:1.05rem;">✅ Physical Table ${scannedTableUpper} Verified Successfully!</span>`;
+        showToast(`🎉 Physical Table ${scannedTableUpper} Verified Successfully!`, 'success');
 
         setTimeout(() => {
           closeQrScannerModal();
           hideInappRequiredOverlay();
-          TABLE_ID = scannedTableId;
+          TABLE_ID = scannedTableUpper;
           const existingOrd = getTableOrder(TABLE_ID);
           if (!existingOrd || !['placed', 'preparing', 'ready', 'served'].includes(existingOrd.status)) {
             setTableOrder(TABLE_ID, { tableId: TABLE_ID, items: [], status: 'empty', customerName: '' });
@@ -974,7 +1266,7 @@ async function scanQrFrame() {
           updateTableDisplay();
           renderItems();
           renderCart();
-        }, 300);
+        }, 500);
         return;
       }
     }
@@ -985,38 +1277,37 @@ async function scanQrFrame() {
   }
 }
 const urlParams = new URLSearchParams(window.location.search);
-let TABLE_ID = (urlParams.get('table') || '').replace(/[^a-zA-Z0-9_-]/g, '').trim();
-const isParamProvided = !!TABLE_ID;
+let rawTableParam = (urlParams.get('table') || '').trim();
 
-// ─── QR Code Security Token Revocation Check ──────────────────
-const scannedVersion = urlParams.get('v');
-const activeQrToken = localStorage.getItem('patelhotel_qr_security_token');
-
-if (isParamProvided && scannedVersion && activeQrToken && scannedVersion !== activeQrToken) {
+// Hard block old admin token / route F9A82E4B6C1D0F82E4B6C1D07F8A2E
+if (rawTableParam.toUpperCase() === 'F9A82E4B6C1D0F82E4B6C1D07F8A2E' || window.location.href.toUpperCase().includes('F9A82E4B6C1D0F82E4B6C1D07F8A2E')) {
   document.write(`
     <!DOCTYPE html>
     <html>
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>QR Code Expired — Patel Hotel</title>
+      <title>404 Link Blocked — Patel Hotel</title>
       <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #FFF8F0; color: #333; margin: 0; padding: 20px; }
-        .card { max-width: 480px; margin: 60px auto; background: #ffffff; padding: 36px 24px; border-radius: 20px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.12); border-top: 6px solid #D32F2F; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0F0505; color: #fff; margin: 0; padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+        .card { max-width: 480px; width: 100%; background: linear-gradient(145deg, #2D0B0B, #1A0505); padding: 40px 28px; border-radius: 24px; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.85); border: 2px solid #D32F2F; }
         .icon { font-size: 4rem; margin-bottom: 12px; }
-        h1 { color: #D32F2F; font-size: 1.5rem; margin: 0 0 12px; font-weight: 700; }
-        p { color: #555; font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px; }
-        .alert-box { background: rgba(211,47,47,0.08); border: 1.5px dashed rgba(211,47,47,0.3); color: #B71C1C; padding: 14px 16px; border-radius: 12px; font-size: 0.88rem; font-weight: 600; margin-bottom: 24px; }
-        .btn { display: inline-block; background: linear-gradient(135deg, #7A1414, #4A0808); color: #fff; padding: 12px 28px; border-radius: 30px; text-decoration: none; font-weight: 700; font-size: 0.95rem; box-shadow: 0 4px 14px rgba(122,20,20,0.3); }
+        .badge { display: inline-block; padding: 4px 14px; background: rgba(211,47,47,0.3); border: 1px solid #D32F2F; border-radius: 50px; font-size: 0.75rem; font-weight: 800; color: #FF8A80; letter-spacing: 1px; margin-bottom: 14px; text-transform: uppercase; }
+        h1 { color: #FF8A80; font-size: 1.6rem; margin: 0 0 12px; font-weight: 800; }
+        p { color: rgba(255,255,255,0.85); font-size: 0.92rem; line-height: 1.6; margin-bottom: 20px; }
+        .alert-box { background: rgba(211,47,47,0.15); border: 1.5px dashed rgba(211,47,47,0.4); color: #FF8A80; padding: 16px; border-radius: 14px; font-size: 0.88rem; font-weight: 600; margin-bottom: 28px; text-align: left; line-height: 1.5; }
+        .btn { display: block; width: 100%; background: linear-gradient(135deg, #D32F2F, #7A1414); color: #fff; padding: 14px; border-radius: 12px; text-decoration: none; font-weight: 800; font-size: 0.95rem; box-shadow: 0 4px 16px rgba(211,47,47,0.4); box-sizing: border-box; }
       </style>
     </head>
     <body>
       <div class="card">
-        <div class="icon">⚠️</div>
-        <h1>QR Code Expired / Revoked</h1>
-        <p>This table QR code has been updated by Hotel Management. Older QR codes are invalidated for customer security.</p>
+        <div class="icon">🚫</div>
+        <div class="badge">404 NOT FOUND · PERMANENTLY BLOCKED</div>
+        <h1>Link Permanently Blocked</h1>
+        <p>The route/token <code>F9A82E4B6C1D0F82E4B6C1D07F8A2E</code> has been <strong>permanently blocked and disabled</strong>.</p>
         <div class="alert-box">
-          📲 Please scan the newly printed QR code on your table.
+          🛑 <strong>Security Block Active:</strong><br/>
+          This link is invalid and cannot be used to place orders or access admin features.
         </div>
         <a href="index.html" class="btn">🏠 Return to Patel Hotel Home</a>
       </div>
@@ -1024,20 +1315,105 @@ if (isParamProvided && scannedVersion && activeQrToken && scannedVersion !== act
     </html>
   `);
   document.close();
-  throw new Error('QR Token Expired');
+  throw new Error('Blocked old admin route F9A82E4B6C1D0F82E4B6C1D07F8A2E');
 }
 
-if (!TABLE_ID) TABLE_ID = 'AC1';
+function resolveTableIdFromCode(param) {
+  if (!param) return null;
+  const input = param.trim();
+  if (input.toUpperCase() === 'F9A82E4B6C1D0F82E4B6C1D07F8A2E') return null;
+
+  // 1. Check if token is explicitly EXPIRED in local memory
+  try {
+    const expiredMap = JSON.parse(localStorage.getItem('patelhotel_expired_qr_tokens')) || {};
+    if (expiredMap[input] || expiredMap[input.toUpperCase()]) {
+      return null; // Expired token!
+    }
+  } catch(e) {}
+
+  // 2. Check stored active dynamic tokens map
+  try {
+    const tokens = JSON.parse(localStorage.getItem('patelhotel_table_qr_tokens')) || {};
+    for (const [tid, tok] of Object.entries(tokens)) {
+      if (tok.toLowerCase() === input.toLowerCase()) {
+        return tid;
+      }
+    }
+  } catch(e) {}
+
+  // 3. Predefined Tables Seed Map Reverse Match
+  if (typeof TABLE_TOKEN_SEED_MAP !== 'undefined') {
+    for (const [tid, code] of Object.entries(TABLE_TOKEN_SEED_MAP)) {
+      if (code.toLowerCase() === input.toLowerCase()) {
+        return tid;
+      }
+    }
+  }
+
+  // 4. Dynamic Custom Section Tables Reverse Hash Match
+  try {
+    const customSecs = JSON.parse(localStorage.getItem('patelhotel_custom_dining_sections')) || [];
+    for (const sec of customSecs) {
+      const prefix = sec.prefix || 'T';
+      for (let i = 1; i <= sec.tableCount; i++) {
+        const tId = `${prefix}${i < 10 ? '0' + i : i}`;
+        if (getTableUniqueCode(tId).toLowerCase() === input.toLowerCase()) {
+          return tId;
+        }
+      }
+    }
+  } catch(e) {}
+
+  // 5. Clean human-readable IDs pass through directly (AC1, T-01, RT-01, etc.)
+  const upperInput = input.toUpperCase().replace(/^T(\d{2})$/i, 'T-$1');
+  if (/^[A-Z0-9_-]{2,12}$/.test(upperInput)) {
+    return upperInput;
+  }
+
+  return null;
+}
+
+let TABLE_ID = resolveTableIdFromCode(rawTableParam) || cleanTableId(rawTableParam) || 'AC1';
+const isParamProvided = !!rawTableParam;
+
+if (TABLE_ID) {
+  sessionStorage.setItem('patelhotel_bound_scanned_table', TABLE_ID.toUpperCase());
+}
+
+// ─── Automatic Address Bar URL Rewrite ───
+try {
+  if (typeof getTableUniqueCode === 'function' && TABLE_ID) {
+    const unreadableCode = getTableUniqueCode(TABLE_ID);
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', 'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=' + unreadableCode);
+    }
+  }
+} catch(e) {}
+
+if (TABLE_ID) {
+  sessionStorage.setItem('patelhotel_bound_scanned_table', TABLE_ID.toUpperCase());
+} else {
+  TABLE_ID = 'AC1';
+}
 
 function updateTableDisplay() {
   try {
-    const tid = TABLE_ID || 'AC1';
-    const isAC = tid.startsWith('AC');
+    let tid = TABLE_ID;
+    if (tid && typeof resolveTableIdFromCode === 'function') {
+      const res = resolveTableIdFromCode(tid);
+      if (res) tid = res;
+    }
+    if (!tid || tid.length > 12) {
+      tid = cleanTableId(rawTableParam) || 'AC1';
+    }
+    TABLE_ID = tid.toUpperCase().replace(/^T(\d{2})$/i, 'T-$1');
+
+    const isAC = TABLE_ID.startsWith('AC');
     const sectionLabel = isAC ? '❄️ AC Section' : '🌿 Non-AC Section';
     const tb = document.getElementById('tableBadge');
-    if (tb) tb.innerHTML = `📍 ${tid} · ${sectionLabel} <span style="font-size:0.7rem;opacity:0.7;margin-left:4px;">✏️</span>`;
+    if (tb) tb.innerHTML = `📍 Table ${TABLE_ID} · ${sectionLabel} <span style="font-size:0.7rem;opacity:0.7;margin-left:4px;">✏️</span>`;
     const ctl = document.getElementById('cartTableLabel');
-    if (ctl) ctl.textContent = `Table: ${tid}`;
+    if (ctl) ctl.textContent = `Table ${TABLE_ID}`;
   } catch(e) {}
 }
 updateTableDisplay();
@@ -1054,6 +1430,207 @@ if (isParamProvided) {
     showToast(`✅ Table ${TABLE_ID} detected via QR scan!`, 'success');
   }, 400);
 }
+
+// ─── Real-Time Table Session Expiration & Auto-Redirect Monitor Engine ───
+(function startRealtimeTableSessionMonitor() {
+  if (!TABLE_ID) return;
+  const currentTableUpper = TABLE_ID.toUpperCase();
+  const sessionStartTime = Date.now();
+  const initialToken = (typeof rawTableParam !== 'undefined' ? rawTableParam : '').trim();
+  const firebaseBase = 'https://patel-hotel-2026-default-rtdb.firebaseio.com';
+  let isSessionExpiredTriggered = false;
+
+  async function checkSessionStatusInCloud() {
+    if (isSessionExpiredTriggered) return;
+    try {
+      // 1. Check cleared_sessions in Firebase RTDB (must be cleared AFTER sessionStartTime)
+      const clearedRes = await fetch(`${firebaseBase}/cleared_sessions/${currentTableUpper}.json?_t=${Date.now()}`, { cache: 'no-store' });
+      if (clearedRes.ok) {
+        const clearedData = await clearedRes.json();
+        if (clearedData && clearedData.clearedAt && clearedData.clearedAt > sessionStartTime) {
+          triggerSessionExpirationAndExit('Admin cleared table / completed billing');
+          return;
+        }
+      }
+
+      // 2. Check if the initial token has been marked EXPIRED AFTER sessionStartTime
+      if (initialToken) {
+        const expTokenRes = await fetch(`${firebaseBase}/expired_tokens/${initialToken}.json?_t=${Date.now()}`, { cache: 'no-store' });
+        if (expTokenRes.ok) {
+          const expData = await expTokenRes.json();
+          if (expData && expData.expiredAt && expData.expiredAt > sessionStartTime) {
+            triggerSessionExpirationAndExit('Table security QR token expired');
+            return;
+          }
+        }
+      }
+
+      // 3. Check if cloud order status changed to billed/completed AFTER sessionStartTime
+      const orderRes = await fetch(`${firebaseBase}/orders/${currentTableUpper}.json?_t=${Date.now()}`, { cache: 'no-store' });
+      if (orderRes.ok) {
+        const cloudOrder = await orderRes.json();
+        if (cloudOrder && (cloudOrder.status === 'billed' || cloudOrder.status === 'completed')) {
+          const updateTime = cloudOrder.billedAtTimestamp || cloudOrder.clearedAt || 0;
+          if (updateTime > sessionStartTime) {
+            triggerSessionExpirationAndExit('Order billing completed');
+            return;
+          }
+        }
+      }
+    } catch(e) {}
+  }
+
+  function triggerSessionExpirationAndExit(reason) {
+    if (isSessionExpiredTriggered) return;
+    isSessionExpiredTriggered = true;
+
+    // Purge local storage & session storage for this table session
+    try {
+      const allOrders = JSON.parse(localStorage.getItem('patelhotel_orders')) || {};
+      delete allOrders[currentTableUpper];
+      delete allOrders[currentTableUpper.toLowerCase()];
+      localStorage.setItem('patelhotel_orders', JSON.stringify(allOrders));
+
+      sessionStorage.removeItem('patelhotel_history_verified_' + currentTableUpper);
+      sessionStorage.removeItem('patelhotel_bound_scanned_table');
+      sessionStorage.removeItem('patelhotel_inapp_scan_verified');
+    } catch(e) {}
+
+    // Inject instant notification overlay
+    const overlay = document.createElement('div');
+    overlay.id = 'sessionExpiredRealtimeOverlay';
+    overlay.style.cssText = `
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(12, 4, 4, 0.97); backdrop-filter: blur(12px);
+      z-index: 9999999; display: flex; align-items: center; justify-content: center;
+      padding: 24px; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    `;
+    overlay.innerHTML = `
+      <div style="max-width:440px;width:100%;background:linear-gradient(145deg, #2D0B0B, #1A0505);padding:36px 24px;border-radius:24px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.9);border:2px solid #D32F2F;">
+        <div style="font-size:3.8rem;margin-bottom:10px;">⚡</div>
+        <div style="display:inline-block;padding:4px 16px;background:rgba(211,47,47,0.3);border:1px solid #D32F2F;border-radius:50px;font-size:0.75rem;font-weight:800;color:#FF8A80;letter-spacing:1px;margin-bottom:14px;text-transform:uppercase;">
+          BILLING DONE / TABLE CLEARED
+        </div>
+        <h2 style="color:#FF8A80;font-size:1.5rem;margin:0 0 12px;font-weight:800;">Table Session Ended</h2>
+        <p style="color:rgba(255,255,255,0.85);font-size:0.92rem;line-height:1.6;margin-bottom:20px;">
+          Admin has completed billing or cleared <strong>Table ${currentTableUpper}</strong>. Exiting ordering page...
+        </p>
+        <div style="background:rgba(255,193,7,0.15);border:1px dashed #FFC107;color:#FFD54F;padding:12px;border-radius:12px;font-size:0.85rem;font-weight:700;">
+          ↩️ Redirecting back to home page...
+        </div>
+      </div>
+    `;
+    if (document.body) {
+      document.body.appendChild(overlay);
+    } else {
+      document.addEventListener('DOMContentLoaded', () => document.body.appendChild(overlay));
+    }
+
+    // Instantly redirect customer BACK to index.html (Home Page)
+    setTimeout(() => {
+      window.location.href = 'index.html?session_cleared=1&table=' + encodeURIComponent(currentTableUpper);
+    }, 600);
+  }
+
+  // 1. Instant 0ms same-device Storage & Event Listeners
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'patelhotel_orders' || e.key === 'patelhotel_expired_qr_tokens') {
+      checkSessionStatusInCloud();
+    }
+  });
+
+  // 2. Fast TURANT 800ms Cloud Polling
+  setInterval(checkSessionStatusInCloud, 800);
+})();
+
+// ─── Saved Browser History & Direct Link Security Check ────────
+function checkSavedTabHistorySecurity() {
+  const isQrScan = urlParams.get('inapp') === '1' || urlParams.get('v') || urlParams.get('scan') === '1';
+
+  // 1. Official QR Scan -> Auto Bypass & Verify Session Immediately
+  if (isQrScan) {
+    sessionStorage.setItem('patelhotel_history_verified_' + TABLE_ID, 'true');
+    sessionStorage.setItem('patelhotel_inapp_scan_verified', 'true');
+    sessionStorage.setItem('patelhotel_bound_scanned_table', TABLE_ID.toUpperCase());
+    const modal = document.getElementById('savedHistorySecurityModal');
+    if (modal) modal.style.display = 'none';
+    return true;
+  }
+
+  const isPlainShortId = /^(AC\d{1,2}|T-?\d{1,2})$/i.test(rawTableParam);
+  const isHistoryNav = (window.performance && window.performance.navigation && window.performance.navigation.type === 2);
+  const isVerifiedInSession = sessionStorage.getItem('patelhotel_history_verified_' + TABLE_ID) === 'true';
+  const modal = document.getElementById('savedHistorySecurityModal');
+  const nameEl = document.getElementById('savedTabTableName');
+  if (nameEl) nameEl.textContent = TABLE_ID || 'AC1';
+
+  // 2. Plain Short Table URL (e.g. ?table=AC7) or Reopened History Tab -> Show Lockout Modal
+  if ((isPlainShortId || isHistoryNav || !isVerifiedInSession) && modal) {
+    modal.style.display = 'flex';
+    return false;
+  }
+  return true;
+}
+
+function continueSavedTabHistory() {
+  sessionStorage.setItem('patelhotel_history_verified_' + TABLE_ID, 'true');
+  const modal = document.getElementById('savedHistorySecurityModal');
+  if (modal) modal.style.display = 'none';
+  showToast(`✅ Table ${TABLE_ID} session confirmed!`, 'success');
+}
+
+function cancelSavedTabHistory() {
+  window.location.href = 'index.html';
+}
+
+setTimeout(checkSavedTabHistorySecurity, 200);
+
+// ─── Real-Time Table Clearing / Billing Expiry Engine ──────────
+if (!sessionStorage.getItem('patelhotel_session_start_time_' + TABLE_ID)) {
+  sessionStorage.setItem('patelhotel_session_start_time_' + TABLE_ID, String(Date.now()));
+}
+
+function listenForSessionExpiry() {
+  // Session expiry handled event-driven via syncOrdersFromServer when table is cleared
+  return;
+}
+
+function triggerCustomerSessionExpiry() {
+  sessionStorage.removeItem('patelhotel_history_verified_' + TABLE_ID);
+  sessionStorage.removeItem('patelhotel_inapp_scan_verified');
+  sessionStorage.removeItem('patelhotel_bound_scanned_table');
+  if (typeof unbindDeviceFromTable === 'function') {
+    unbindDeviceFromTable(TABLE_ID);
+  }
+  
+  try {
+    const all = getAllOrders();
+    delete all[TABLE_ID];
+    delete all[TABLE_ID.toLowerCase()];
+    delete all[TABLE_ID.toUpperCase()];
+    saveAllOrders(all);
+  } catch(e) {}
+
+  const placeBtn = document.getElementById('placeOrderBtn');
+  if (placeBtn) {
+    placeBtn.disabled = false;
+    placeBtn.style.opacity = '1';
+    placeBtn.innerHTML = '✅ Place Order';
+  }
+
+  const modal = document.getElementById('tableSessionExpiredModal');
+  if (modal) {
+    const tableSpan = document.getElementById('expModalTableId');
+    if (tableSpan) tableSpan.textContent = TABLE_ID || 'AC1';
+    modal.style.display = 'flex';
+  }
+
+  renderCart();
+  renderItems();
+  updateOrderStatusBanner();
+}
+
+setTimeout(listenForSessionExpiry, 1000);
 
 // ─── Security Verification: Require Website Camera Scanner ────────
 if (urlParams.get('inapp') === '1') {
@@ -1088,8 +1665,12 @@ setTimeout(checkInappScanSecurity, 100);
 setTimeout(() => {
   if (typeof isTableOccupied === 'function' && isTableOccupied(TABLE_ID)) {
     const existingOrder = getTableOrder(TABLE_ID);
-    if (existingOrder && ['placed','preparing','ready','served','billed'].includes(existingOrder.status)) {
-      checkAndShowTableOccupied(TABLE_ID);
+    if (existingOrder && ['placed','preparing','ready','served'].includes(existingOrder.status)) {
+      if (typeof canDeviceAccessTable === 'function' && canDeviceAccessTable(TABLE_ID)) {
+        showToast('👋 Welcome back! You can add extra items to your active order for Table ' + TABLE_ID, 'info');
+      } else {
+        checkAndShowTableOccupied(TABLE_ID);
+      }
     }
   }
 }, 450);
@@ -1109,7 +1690,7 @@ function closeOrderTableModalOutside(e) {
 function isTableOccupied(tableId) {
   if (typeof getTableOrder === 'function') {
     const order = getTableOrder(tableId);
-    if (order && order.items && order.items.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(order.status)) {
+    if (order && order.placedItems && order.placedItems.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(order.status)) {
       return true;
     }
   }
@@ -1118,9 +1699,10 @@ function isTableOccupied(tableId) {
 
 function checkAndShowTableOccupied(tableId) {
   if (isTableOccupied(tableId)) {
+    if (typeof canDeviceAccessTable === 'function' && canDeviceAccessTable(tableId)) {
+      return false;
+    }
     document.getElementById('occTableNum').textContent = tableId;
-    const btn = document.getElementById('occViewBillBtn');
-    if (btn) btn.href = `bill.html?table=${tableId}`;
     document.getElementById('tableOccupiedModal').style.display = 'flex';
     return true;
   }
@@ -1163,8 +1745,9 @@ function renderOrderPickerTables() {
         return;
       }
       closeOrderTableModal();
-      openQrScannerModal();
-      showToast(`📷 Please scan Table ${t.id} QR code to proceed!`, 'info');
+      const token = typeof getTableUniqueCode === 'function' ? getTableUniqueCode(t.id) : t.id;
+      const vParam = (token && token !== t.id) ? '&v=' + encodeURIComponent(token) : '';
+      window.location.href = 'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=' + encodeURIComponent(t.id) + vParam;
     };
     ac.appendChild(b);
   });
@@ -1194,14 +1777,18 @@ function renderOrderPickerTables() {
         return;
       }
       closeOrderTableModal();
-      openQrScannerModal();
-      showToast(`📷 Please scan Table ${t.id} QR code to proceed!`, 'info');
+      const token = typeof getTableUniqueCode === 'function' ? getTableUniqueCode(t.id) : t.id;
+      const vParam = (token && token !== t.id) ? '&v=' + encodeURIComponent(token) : '';
+      window.location.href = 'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=' + encodeURIComponent(t.id) + vParam;
     };
     nonac.appendChild(b);
   });
 }
 
 function getMenuData() {
+  if (typeof getActiveMenuData === 'function') {
+    return getActiveMenuData();
+  }
   if (typeof window !== 'undefined' && window.MENU_DATA && Array.isArray(window.MENU_DATA.categories) && window.MENU_DATA.categories.length > 0) {
     return window.MENU_DATA;
   }
@@ -1469,10 +2056,8 @@ function renderCart() {
   const tableLabel = document.getElementById('cartTableLabel');
 
   if (placed.length > 0) {
-    const code = order.orderCode || `PATEL_ORD_${TABLE_ID}_${Date.now().toString().slice(-5)}`;
-    const numOnly = code.split('_').pop();
     if (tableLabel) {
-      tableLabel.innerHTML = `Table: ${TABLE_ID} <span style="background:rgba(255,255,255,0.2);color:#fff;padding:2px 8px;border-radius:10px;font-size:0.7rem;font-weight:700;margin-left:6px;border:1px solid rgba(255,255,255,0.3);">ORD-${numOnly}</span>`;
+      tableLabel.innerHTML = `Table: ${TABLE_ID}`;
     }
     if (hBc) {
       hBc.style.display = 'none';
@@ -1549,7 +2134,6 @@ function renderCart() {
           orderCode: order.orderCode || `PATEL_ORD_${TABLE_ID}_${Date.now().toString().slice(-5)}`, 
           placedAt: order.placedAt || new Date().toISOString(), 
           items: placed,
-          status: order.status || 'placed',
           waiterVerified: order.waiterVerified || false,
           waiterName: order.waiterName || 'Waiter'
         }];
@@ -1557,8 +2141,8 @@ function renderCart() {
     // Render each batch in its own separate box
     batchesToRender.forEach(batch => {
       const batchTotal = batch.items.reduce((s, i) => s + (i.price * i.qty), 0);
-      const batchCode = batch.orderCode;
-      const batchNumOnly = batchCode.split('_').pop();
+      const batchCode = batch.orderCode || `PATEL_ORD_${TABLE_ID}_${Date.now().toString().slice(-5)}`;
+      const batchNumDisplay = batchCode.startsWith('ORD-') ? batchCode : `ORD-${batchCode.split('_').pop()}`;
       const bStatus = batch.status || order.status || 'placed';
       const bWaiterName = batch.waiterName || order.waiterName || 'Waiter';
 
@@ -1581,48 +2165,79 @@ function renderCart() {
       }
 
       const itemsHtml = batch.items.map(item => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed #FFE0B2;font-size:0.88rem;">
-          <div style="font-weight:700;color:#4A0808;">${item.name} <span style="background:#FFE0B2;color:#E65100;padding:2px 8px;border-radius:12px;font-size:0.75rem;font-weight:800;">×${item.qty}</span></div>
-          <div style="font-weight:800;color:#2E7D32;">₹${item.price * item.qty}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #EEEEEE;font-size:0.9rem;">
+          <div style="font-weight:700;color:#2C1400;display:flex;align-items:center;gap:6px;">
+            <span>${item.name}</span>
+            <span style="background:#FFE0B2;color:#E65100;padding:2px 8px;border-radius:12px;font-size:0.75rem;font-weight:900;">×${item.qty}</span>
+          </div>
+          <div style="font-weight:900;color:#2E7D32;">₹${(item.price * item.qty).toFixed(2)}</div>
         </div>
       `).join('');
 
       let qrCodeHtml = '';
       if (bStatus === 'placed') {
         qrCodeHtml = `
-          <div style="margin-top:12px;text-align:center;border-top:1.5px dashed #FFE0B2;padding-top:12px;">
-            <div style="font-size:0.75rem;font-weight:800;color:#E65100;margin-bottom:8px;letter-spacing:0.5px;">📲 WAITER SCAN BARCODE</div>
-            <div style="background:#fff;padding:10px;border-radius:14px;display:inline-block;border:1.5px solid #FFE0B2;box-shadow:0 4px 12px rgba(0,0,0,0.05);transition:transform 0.2s;cursor:pointer;" onclick="showSuccess('${batchCode}')" title="Click to Enlarge">
-              <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(batchCode)}" style="width:120px;height:120px;display:block;margin:0 auto;" />
+          <div style="margin-top:12px;text-align:center;border-top:2px dashed #E0E0E0;padding-top:14px;">
+            <div style="font-size:0.8rem;font-weight:900;color:#E65100;margin-bottom:8px;letter-spacing:0.8px;text-transform:uppercase;">
+              📲 SHOW BARCODE TO WAITER FOR KITCHEN KOT
             </div>
-            <div style="font-family:monospace;font-size:0.72rem;color:#E65100;font-weight:800;margin-top:6px;">ORD-${batchNumOnly}</div>
+            <div style="background:#fff;padding:12px;border-radius:16px;display:inline-block;border:2px solid #FFE0B2;box-shadow:0 6px 20px rgba(0,0,0,0.08);cursor:pointer;" onclick="showSuccess('${batchCode}')" title="Tap to Enlarge Barcode">
+              <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(batchCode)}" style="width:140px;height:140px;display:block;margin:0 auto;" alt="Order QR Code" />
+            </div>
+            <div style="font-family:monospace;font-size:0.82rem;color:#E65100;font-weight:900;margin-top:8px;letter-spacing:1px;">${batchNumDisplay}</div>
           </div>
         `;
       }
 
       const placedBox = document.createElement('div');
-      placedBox.style.cssText = 'background:linear-gradient(135deg, #FFF8F0, #FFF3E0);border:1.5px solid #FFE0B2;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 4px 15px rgba(0,0,0,0.05);';
+      placedBox.style.cssText = 'background:#ffffff;border:2px dashed #C9A84C;border-radius:18px;padding:18px 16px;margin-bottom:16px;box-shadow:0 8px 30px rgba(74,8,8,0.12);position:relative;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;';
       placedBox.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-          <div style="font-weight:800;font-size:0.95rem;color:#4A0808;display:flex;align-items:center;gap:6px;">
-            <span>🍽️</span> Your Order ${batch.batchId}
+        <!-- Receipt Header -->
+        <div style="text-align:center;border-bottom:2px dashed #E0E0E0;padding-bottom:12px;margin-bottom:12px;">
+          <div style="font-size:0.72rem;font-weight:900;letter-spacing:1.5px;color:#C9A84C;text-transform:uppercase;margin-bottom:2px;">
+            🧾 OFFICIAL DIGITAL RECEIPT
           </div>
-          <span style="font-family:monospace;font-size:0.75rem;background:#FFE0B2;color:#4A0808;padding:2px 8px;border-radius:10px;font-weight:800;cursor:pointer;" onclick="showSuccess('${batchCode}')" title="Tap to view barcode for this batch">ORD-${batchNumOnly} 📲</span>
+          <div style="font-size:1.3rem;font-weight:900;color:#4A0808;letter-spacing:0.5px;">
+            PATEL HOTEL
+          </div>
+          <div style="font-size:0.82rem;color:#666;font-weight:700;margin-top:2px;display:flex;align-items:center;justify-content:center;gap:6px;">
+            <span>Table <strong>${TABLE_ID}</strong></span>
+            <span>•</span>
+            <span>Order #${batch.batchId || 1}</span>
+          </div>
+          <div style="margin-top:6px;">
+            <span style="font-family:monospace;font-size:0.8rem;background:#FFF3E0;color:#E65100;border:1.5px solid #FFE0B2;padding:4px 12px;border-radius:14px;font-weight:800;cursor:pointer;display:inline-block;" onclick="showSuccess('${batchCode}')" title="Tap to view full screen barcode">
+              ${batchNumDisplay} 📲
+            </span>
+          </div>
         </div>
 
-        <div style="margin-bottom:8px;">
+        <!-- Itemized Food Items Table -->
+        <div style="margin-bottom:12px;">
+          <div style="font-size:0.72rem;font-weight:900;color:#888;text-transform:uppercase;letter-spacing:0.8px;display:flex;justify-content:space-between;padding-bottom:6px;border-bottom:1.5px solid #F0F0F0;margin-bottom:8px;">
+            <span>ITEM NAME &amp; QTY</span>
+            <span>AMOUNT</span>
+          </div>
           ${itemsHtml}
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:1rem;color:#4A0808;padding-top:6px;border-top:1.5px solid #FF9800;margin-bottom:10px;">
-          <span>Subtotal</span>
-          <span style="color:#C62828;">₹${batchTotal.toFixed(2)}</span>
+        <!-- Receipt Subtotal & Total Banner -->
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:linear-gradient(135deg, #FFF8F0, #FFF3E0);border-radius:14px;border:1.5px solid #FFE0B2;margin-bottom:14px;">
+          <div>
+            <div style="font-size:0.74rem;color:#666;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;">TOTAL AMOUNT</div>
+            <div style="font-size:1.25rem;font-weight:900;color:#C62828;">₹${batchTotal.toFixed(2)}</div>
+          </div>
+          <div style="font-size:0.75rem;background:#E8F5E9;color:#2E7D32;padding:5px 12px;border-radius:20px;font-weight:800;border:1.5px solid #A5D6A7;display:flex;align-items:center;gap:4px;">
+            <span>✅</span> Order Placed
+          </div>
         </div>
 
-        <div style="background:${statusBg};color:${statusColor};padding:8px 12px;border-radius:10px;font-size:0.82rem;font-weight:800;text-align:center;margin-bottom:0;">
+        <!-- Realtime Kitchen / Waiter Status Banner -->
+        <div style="background:${statusBg};color:${statusColor};padding:10px 14px;border-radius:12px;font-size:0.85rem;font-weight:800;text-align:center;margin-bottom:14px;border:1px solid rgba(0,0,0,0.05);line-height:1.4;">
           ${statusText}
         </div>
 
+        <!-- Waiter Verification Barcode Box -->
         ${qrCodeHtml}
       `;
       cartEl.appendChild(placedBox);
@@ -1653,21 +2268,28 @@ async function placeOrderAction() {
     btn.innerHTML = `<span style="display:inline-block;animation:spinFast 1s infinite linear;">⏳</span> Sending Order to Kitchen...`;
   }
 
-
   const nameInput = document.getElementById('custName');
   const name = nameInput ? nameInput.value.trim() : '';
 
-  await placeOrder(TABLE_ID, name);
-
+  const result = await placeOrder(TABLE_ID, name);
+  
   if (btn) {
     btn.disabled = false;
     btn.style.opacity = '1';
     btn.innerHTML = origText;
   }
 
+  if (result === false) return; // Stop if order placement failed
+
   renderItems(); // Un-highlights menu selection so customer has clean menu for extra ordering
   renderCart();  // Shows locked placed order box & tracking details
   updateOrderStatusBanner();
+
+  const cartHeader = document.getElementById('cartHeader');
+  if (cartHeader) {
+    cartHeader.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   showSuccess();
 }
 
@@ -1785,22 +2407,86 @@ window.addEventListener('load', initOrderPage);
   updateOrderStatusBanner();
 })();
 
+function checkAndWipeClearedTableCart() {
+  const currOrd = getTableOrder(TABLE_ID);
+  // If order was billed or table was cleared (order deleted from server), redirect old user
+  if (currOrd && currOrd.status === 'billed') {
+    if (typeof unbindDeviceFromTable === 'function') unbindDeviceFromTable(TABLE_ID);
+    try {
+      const allOrders = getAllOrders();
+      delete allOrders[TABLE_ID];
+      delete allOrders[TABLE_ID.toLowerCase()];
+      delete allOrders[TABLE_ID.toUpperCase()];
+      saveAllOrders(allOrders);
+    } catch(e) {}
+    // Force redirect old customer to home page
+    window.location.href = 'index.html';
+    return;
+  }
+}
+
+// Track if this device had an active placed order (to detect server-side clearing)
+let _hadActivePlacedOrder = false;
+(function() {
+  try {
+    const initOrd = getTableOrder(TABLE_ID);
+    if (initOrd && initOrd.placedItems && initOrd.placedItems.length > 0 && ['placed','preparing','ready','served'].includes(initOrd.status)) {
+      _hadActivePlacedOrder = true;
+    }
+  } catch(e) {}
+})();
+
 window.addEventListener('ordersUpdated', () => {
+  if (typeof getActiveMenuData === 'function') {
+    window.MENU_DATA = getActiveMenuData();
+  }
+  checkAndWipeClearedTableCart();
   renderCart();
-  renderItems();
   updateOrderStatusBanner();
   if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
 });
 
-// Real-Time Sync Loop (Auto-clears customer cart when Admin clears table or bills)
-setInterval(async () => {
-  try {
-    await syncOrdersFromServer(true);
-  } catch(e) {}
+window.addEventListener('storage', () => {
+  if (typeof getActiveMenuData === 'function') {
+    window.MENU_DATA = getActiveMenuData();
+  }
+  checkAndWipeClearedTableCart();
   renderCart();
   updateOrderStatusBanner();
   if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
-}, 1500);
+});
+
+// Real-Time Sync Loop — detects server-side table clearing and redirects old customer
+setInterval(async () => {
+  try {
+    const updated = await syncOrdersFromServer(true);
+    if (updated) {
+      checkAndWipeClearedTableCart();
+      renderCart();
+      updateOrderStatusBanner();
+      if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
+    }
+
+    // Detect if table was cleared on server (had active order before, now gone)
+    const currOrd = getTableOrder(TABLE_ID);
+    const hasActiveNow = currOrd && currOrd.placedItems && currOrd.placedItems.length > 0 && ['placed','preparing','ready','served'].includes(currOrd.status);
+
+    if (_hadActivePlacedOrder && !hasActiveNow) {
+      // Table was cleared/billed by Admin — force redirect old customer's browser
+      if (typeof unbindDeviceFromTable === 'function') unbindDeviceFromTable(TABLE_ID);
+      try {
+        const allOrders = getAllOrders();
+        delete allOrders[TABLE_ID];
+        saveAllOrders(allOrders);
+      } catch(e) {}
+      window.location.href = 'index.html';
+      return;
+    }
+
+    // Update tracking flag
+    if (hasActiveNow) _hadActivePlacedOrder = true;
+  } catch(e) {}
+}, 3000);
 </script>
 </body>
 </html>

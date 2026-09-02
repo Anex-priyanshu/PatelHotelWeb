@@ -14,7 +14,6 @@
   <link rel="manifest" href="waiter-manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" />
-  <script src="jsQR.min.js"></script>
 
 <style>
 /* ══════════════════════════════════════════════════
@@ -989,12 +988,6 @@ body::before {
         </div>
       </div>
 
-      <!-- Quick Scan -->
-      <button class="quick-scan-btn" onclick="openScanner()">
-        <span style="font-size:1.4rem">📷</span>
-        SCAN ORDER QR CODE
-      </button>
-
       <!-- Recent Activity -->
       <div class="glass-card">
         <div class="section-header" style="margin-bottom:14px;">
@@ -1036,9 +1029,6 @@ body::before {
 
       <div class="table-section-label">🧊 AC Section</div>
       <div class="tables-grid" id="acTablesMap"></div>
-
-      <div class="table-section-label">🌿 Non-AC Section</div>
-      <div class="tables-grid" id="nonacTablesMap"></div>
 
     </div>
 
@@ -1132,9 +1122,6 @@ body::before {
       <span class="tab-label">Orders</span>
       <span class="tab-badge" id="ordersBadge"></span>
     </button>
-    <button class="tab-btn scan-fab" onclick="openScanner()">
-      <span class="tab-icon">📷</span>
-    </button>
     <button class="tab-btn" id="tab-tables" onclick="switchTab('tables')">
       <span class="tab-icon">🪑</span>
       <span class="tab-label">Tables</span>
@@ -1146,34 +1133,6 @@ body::before {
   </div>
 
 </div><!-- /app-shell -->
-
-<!-- ═══ QR SCANNER OVERLAY ══════════════════════════ -->
-<div class="scanner-overlay" id="scannerOverlay">
-  <video id="scannerVideo" autoplay playsinline muted></video>
-  <canvas id="scannerCanvas"></canvas>
-
-  <div class="scanner-topbar">
-    <div class="scanner-title">📷 Scan Order QR</div>
-    <div class="scanner-close-btn" onclick="closeScanner()">✕</div>
-  </div>
-
-  <div class="scan-frame" id="scanFrame" style="pointer-events:none;">
-    <div class="scan-frame-inner"></div>
-    <div class="scan-laser" id="scanLaser"></div>
-  </div>
-
-  <div class="scanner-status-bar">
-    <div class="scanner-hint" id="scannerHint">Align the QR code inside the frame</div>
-    <button class="scanner-torch-btn" onclick="toggleTorch()">💡 Toggle Torch</button>
-  </div>
-
-  <!-- Success Overlay -->
-  <div class="scan-success-overlay" id="scanSuccessOverlay">
-    <div class="success-circle">✅</div>
-    <div class="success-msg" id="successMsg">Order Accepted!</div>
-    <div class="success-sub" id="successSub">Processing your order...</div>
-  </div>
-</div>
 
 <!-- ═══ TABLE BOTTOM SHEET ══════════════════════════ -->
 <div class="sheet-overlay" id="sheetOverlay" onclick="closeSheet(event)">
@@ -1251,7 +1210,6 @@ async function requestNotifPermission() {
 
 // ── Tab Navigation ────────────────────────────────
 function switchTab(name) {
-  if (name === 'scan') { openScanner(); return; }
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   const screen = document.getElementById('screen-' + name);
@@ -1429,12 +1387,6 @@ function setFilter(f, el) {
   renderOrders();
 }
 
-// ── Accept Order (opens scanner) ──────────────────
-function acceptOrder(tid, code) {
-  scanExpectedCode = code;
-  openScanner();
-}
-
 // ── Mark Ready ────────────────────────────────────
 async function markReadyBtn(tid, code) {
   await markReady(tid, code);
@@ -1459,146 +1411,27 @@ async function markServedBtn(tid, code) {
   addActivity('🍽️', `Served — Table ${tid}`, 'rgba(76,175,80,0.2)');
 }
 
-// ── Scanner ───────────────────────────────────────
-function openScanner() {
-  document.getElementById('scannerOverlay').classList.add('open');
-  document.getElementById('scanSuccessOverlay').classList.remove('show');
-  document.getElementById('scannerHint').textContent = 'Align the QR code inside the frame';
-  startScannerCamera();
-}
-
-function closeScanner() {
-  isScanning = false;
-  scanExpectedCode = '';
-  if (scannerAnimFrame) cancelAnimationFrame(scannerAnimFrame);
-  if (scannerStream) {
-    scannerStream.getTracks().forEach(t => t.stop());
-    scannerStream = null;
-  }
-  const v = document.getElementById('scannerVideo');
-  if (v) v.srcObject = null;
-  document.getElementById('scannerOverlay').classList.remove('open');
-}
-
-async function startScannerCamera() {
-  const video = document.getElementById('scannerVideo');
-  document.getElementById('scannerHint').textContent = '🎥 Starting camera...';
+// ── Accept Order (Direct Verification) ────────────
+async function acceptOrder(tid, code) {
   try {
-    scannerStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
-    });
-    video.srcObject = scannerStream;
-    await video.play();
-    isScanning = true;
-    document.getElementById('scannerHint').textContent = 'Align the QR code inside the frame';
-    scannerAnimFrame = requestAnimationFrame(doScanFrame);
-  } catch(e) {
-    document.getElementById('scannerHint').textContent = '🚫 Camera permission denied! Please allow camera access.';
-  }
-}
-
-async function doScanFrame() {
-  if (!isScanning) return;
-  const video = document.getElementById('scannerVideo');
-  const canvas = document.getElementById('scannerCanvas');
-  if (video && video.readyState === video.HAVE_ENOUGH_DATA) {
-    let detected = null;
-    if ('BarcodeDetector' in window) {
-      try {
-        const det = new BarcodeDetector({ formats: ['qr_code','code_128','code_39','ean_13'] });
-        const barcodes = await det.detect(video);
-        if (barcodes.length > 0) detected = barcodes[0].rawValue;
-      } catch(e) {}
-    }
-    if (!detected && typeof jsQR !== 'undefined') {
-      const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const qr = jsQR(imgData.data, imgData.width, imgData.height);
-      if (qr && qr.data) detected = qr.data;
-    }
-    if (detected) {
-      isScanning = false;
-      if (navigator.vibrate) navigator.vibrate(200);
-      await handleScanResult(detected);
-      return;
-    }
-  }
-  if (isScanning) scannerAnimFrame = requestAnimationFrame(doScanFrame);
-}
-
-async function handleScanResult(raw) {
-  let tableId = null, code = null;
-  const m1 = raw.match(/PATEL_ORD_([A-Z0-9_-]+)_([0-9]+)/i);
-  if (m1) { tableId = m1[1]; code = raw; }
-  else {
-    const m2 = raw.match(/(?:PATEL_QR_SECURE|PATEL_SECURE_QR|PHQR)[-_:v0-9]*([A-Z0-9_-]+)/i);
-    if (m2) tableId = m2[1];
-  }
-  if (!tableId && typeof parseTableIdFromQr === 'function') tableId = parseTableIdFromQr(raw);
-
-  if (!tableId) {
-    showScanError('❌ Invalid QR Code! Please scan a valid order QR code.');
-    return;
-  }
-  if (scanExpectedCode && code && code !== scanExpectedCode) {
-    const expNum = scanExpectedCode.split('_').pop();
-    const gotNum = code.split('_').pop();
-    showScanError(`❌ Wrong QR scanned!\nExpected ORD-${expNum}\nScanned ORD-${gotNum}`);
-    return;
-  }
-
-  try {
-    const res = await verifyOrderByWaiter(tableId, code || scanExpectedCode || '', activeWaiter);
+    const res = await verifyOrderByWaiter(tid, code || '', activeWaiter);
     todayAccepted++;
     localStorage.setItem('wt_today_accepted', todayAccepted);
-    showScanSuccess(tableId, res.message);
     playAlertSound('accepted');
-    showToast('accepted', '✅ Order Accepted!', `Table ${tableId} — Verified by ${activeWaiter}`, '✅');
-    sendNotification('✅ Order Accepted', `Table ${tableId} verified by ${activeWaiter}`);
-    addActivity('✅', `Accepted — Table ${tableId}`, 'rgba(33,150,243,0.2)');
+    showToast('accepted', '✅ Order Accepted!', `Table ${tid} — Accepted by ${activeWaiter}`, '✅');
+    sendNotification('✅ Order Accepted', `Table ${tid} accepted by ${activeWaiter}`);
+    addActivity('✅', `Accepted — Table ${tid}`, 'rgba(33,150,243,0.2)');
     renderOrders();
     renderHome();
-    setTimeout(closeScanner, 2200);
   } catch(e) {
-    showScanError('❌ Error: ' + (e.message || 'Could not accept order'));
+    showToast('error', '❌ Error: ' + (e.message || 'Could not accept order'));
   }
-}
-
-function showScanSuccess(tid, msg) {
-  const overlay = document.getElementById('scanSuccessOverlay');
-  document.getElementById('successMsg').textContent = `✅ Order Accepted!`;
-  document.getElementById('successSub').textContent = `Table ${tid} — ${activeWaiter}`;
-  overlay.classList.add('show');
-}
-
-function showScanError(msg) {
-  const frame = document.getElementById('scanFrame');
-  frame.classList.add('shake');
-  document.getElementById('scannerHint').textContent = msg;
-  setTimeout(() => {
-    frame.classList.remove('shake');
-    document.getElementById('scannerHint').textContent = 'Align the QR code inside the frame';
-    isScanning = true;
-    scannerAnimFrame = requestAnimationFrame(doScanFrame);
-  }, 1500);
-}
-
-function toggleTorch() {
-  if (!scannerStream) return;
-  const track = scannerStream.getVideoTracks()[0];
-  if (!track || !track.applyConstraints) return;
-  torchEnabled = !torchEnabled;
-  track.applyConstraints({ advanced: [{ torch: torchEnabled }] }).catch(() => {});
 }
 
 // ── Table Map ─────────────────────────────────────
 function renderTableMap() {
   const orders = getAllOrders ? getAllOrders() : {};
   renderTableGrid(AC_TABLES, 'acTablesMap', orders);
-  renderTableGrid(NONAC_TABLES, 'nonacTablesMap', orders);
 }
 
 function renderTableGrid(tables, containerId, orders) {
@@ -1666,8 +1499,7 @@ function closeSheet(e) {
 
 async function acceptOrderSheet(tid, code) {
   document.getElementById('sheetOverlay').classList.remove('open');
-  scanExpectedCode = code;
-  openScanner();
+  await acceptOrder(tid, code);
 }
 async function markReadySheet(tid) {
   await markReadyBtn(tid, '');
@@ -1731,11 +1563,35 @@ function toggleSetting(type, el) {
   }
 }
 
-// ── Sound Alerts ──────────────────────────────────
+// ── Sound Alerts & Background Audio Engine ──────────────────
+let waiterAudioCtx = null;
+
+function getWaiterAudioContext() {
+  if (!waiterAudioCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) waiterAudioCtx = new AudioCtx();
+  }
+  return waiterAudioCtx;
+}
+
+function unlockWaiterAudio() {
+  const ctx = getWaiterAudioContext();
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
+}
+
+['click', 'touchstart', 'keydown', 'pointerdown'].forEach(evt => {
+  document.addEventListener(evt, unlockWaiterAudio, { passive: true });
+});
+
 function playAlertSound(type) {
   if (!soundEnabled) return;
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = getWaiterAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    
     const now = ctx.currentTime;
     const patterns = {
       new_order: [[440,0],[554,0.3],[659,0.6],[880,0.9]],
@@ -1747,17 +1603,18 @@ function playAlertSound(type) {
     notes.forEach(([freq, delay]) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
+      osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now + delay);
-      gain.gain.setValueAtTime(0.4, now + delay);
+      gain.gain.setValueAtTime(0.6, now + delay);
       gain.gain.exponentialRampToValueAtTime(0.01, now + delay + 0.45);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now + delay);
       osc.stop(now + delay + 0.45);
     });
-    // Stop after 2 seconds max
-    setTimeout(() => { try { ctx.close(); } catch(e) {} }, 2000);
+    if (navigator.vibrate) {
+      try { navigator.vibrate([300, 100, 300]); } catch(e) {}
+    }
   } catch(e) {}
 }
 

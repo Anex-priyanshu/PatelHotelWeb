@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#4A0808" />
   <title>Bill — Patel Hotel</title>
   <link rel="icon" href="logo.png" type="image/png" />
+  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
   <link rel="stylesheet" href="style.css" />
   <style>
-    body { background: var(--cream-dk); min-height: 100vh; padding: 20px 0; }
+    body { background: var(--cream-dk); min-height: 100vh; margin: 0; padding: 0 0 20px 0; }
     .bill-page-header {
       background: linear-gradient(135deg, var(--maroon-dk), var(--dark));
       padding: 12px 0;
@@ -19,11 +20,6 @@
     .bill-page-header .brand img { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--gold); }
     .bill-page-header .brand span { font-family: var(--font-title); color: var(--gold-lt); }
     .bill-actions-bar { display: flex; gap: 12px; justify-content: center; margin-bottom: 24px; }
-    @media print {
-      body { background: #fff; padding: 0; }
-      .bill-page-header, .bill-actions-bar { display: none !important; }
-      .bill-wrapper { max-width: 100%; margin: 0; border-radius: 0; box-shadow: none; }
-    }
     .thermal-note {
       text-align: center;
       font-size: 0.8rem;
@@ -34,9 +30,56 @@
       border-radius: var(--radius);
       border: 1px dashed rgba(201,168,76,0.3);
     }
+    .pay-mode-btn {
+      padding: 10px 22px;
+      border-radius: 50px;
+      border: 2px solid var(--gold);
+      background: #fff;
+      color: var(--maroon);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .pay-mode-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+    }
+    .pay-mode-btn.active-cash {
+      background: linear-gradient(135deg, #2E7D32, #1b5e20) !important;
+      color: #fff !important;
+      border-color: #1b5e20 !important;
+      box-shadow: 0 4px 16px rgba(46,125,50,0.4) !important;
+    }
+    .pay-mode-btn.active-online {
+      background: linear-gradient(135deg, #1565C0, #0D47A1) !important;
+      color: #fff !important;
+      border-color: #0D47A1 !important;
+      box-shadow: 0 4px 16px rgba(21,101,192,0.4) !important;
+    }
+    .col-item, .bill-item-name { flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; padding-right: 4px !important; color: #000000; word-break: break-word; box-sizing: border-box !important; }
+    .col-qty, .bill-item-qty { width: 30px !important; min-width: 30px !important; max-width: 30px !important; text-align: center !important; flex-shrink: 0 !important; color: #000000; font-weight: 700; box-sizing: border-box !important; }
+    .col-rate, .bill-item-rate { width: 50px !important; min-width: 50px !important; max-width: 50px !important; text-align: right !important; padding-right: 4px !important; flex-shrink: 0 !important; color: #000000; font-weight: 700; box-sizing: border-box !important; }
+    .col-amount, .bill-item-total { width: 60px !important; min-width: 60px !important; max-width: 60px !important; text-align: right !important; flex-shrink: 0 !important; color: #000000; font-weight: 800; box-sizing: border-box !important; }
+    @page {
+      size: auto;
+      margin: 0mm !important;
+    }
+    @media print {
+      html, body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; overflow: visible !important; }
+      .bill-page-header, .bill-actions-bar, .payment-selection-card, .thermal-note, #toastContainer, #securityLockModal, nav, footer, button, .btn { display: none !important; visibility: hidden !important; height: 0 !important; margin: 0 !important; padding: 0 !important; }
+      .bill-wrapper { max-width: 100% !important; width: 100% !important; margin: 0 !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; background: #ffffff !important; color: #000000 !important; padding: 1mm 2mm !important; box-sizing: border-box !important; font-size: 10px !important; line-height: 1.2 !important; }
+      .bill-header, .bill-info, .bill-items, .bill-totals, .bill-footer { padding: 1.5mm 1mm !important; box-sizing: border-box !important; width: 100% !important; }
+      .bill-info-row, .bill-items-header, .bill-item-row, .bill-total-row { width: 100% !important; box-sizing: border-box !important; }
+      .bill-header img { filter: contrast(150%) !important; border: none !important; border-radius: 0 !important; background: transparent !important; width: 110px !important; height: 110px !important; display: block !important; margin: 0 auto 4px !important; object-fit: contain !important; }
+    }
   </style>
 </head>
 <body>
+
+<!-- Main Bill Content Wrapper (Hidden until PIN is authenticated) -->
+<div id="billMainContainer" style="display:none;">
 
 <!-- Bill Header Bar -->
 <div class="bill-page-header">
@@ -45,7 +88,7 @@
       <img src="logo.png" alt="Logo" />
       <span>PATEL HOTEL — BILL</span>
     </div>
-    <a href="index.html" class="btn btn-outline" style="padding:8px 16px;font-size:0.85rem;border-color:rgba(201,168,76,0.4);color:var(--gold);">← Back to Home</a>
+    <a href="P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F" class="btn btn-outline" style="padding:8px 16px;font-size:0.85rem;border-color:rgba(201,168,76,0.4);color:var(--gold);">← Back to Admin</a>
   </div>
 </div>
 
@@ -53,62 +96,125 @@
 <div class="bill-actions-bar">
   <button class="btn btn-primary" onclick="doPrint()">🖨️ Print Bill</button>
   <button class="btn btn-gold" onclick="doThermalPrint()">⚡ Thermal Print</button>
+  <button class="btn btn-primary" style="background:linear-gradient(135deg,#2E7D32,#1b5e20);color:#fff;border:none;box-shadow:0 4px 14px rgba(46,125,50,0.4);font-weight:500;cursor:pointer;" onclick="doBillingDoneFromBillPage()">💳 Billing Done and save data</button>
   <button class="btn btn-outline" style="border-color:#2196F3;color:#2196F3;background:rgba(33,150,243,0.1);" onclick="checkPrinter()">🔌 Check Printer</button>
-  <button class="btn btn-outline" onclick="window.close()">✕ Close</button>
+  <button class="btn btn-outline" onclick="window.location.href='P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F'">✕ Back to Admin</button>
 </div>
 
-<!-- Bill -->
-<div class="container" style="max-width:480px;">
-  <div class="bill-wrapper" id="billWrapper">
+<!-- Bill 2-Column Layout Container (Bill on Left, Payment Method Card on Right) -->
+<div style="max-width:960px;margin:0 auto;padding:0 16px;display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start;">
 
-    <!-- Bill Header -->
-    <div class="bill-header">
-      <img src="logo.png" alt="Patel Hotel Logo" id="billLogo" />
-      <h1 id="billHotelName">PATEL HOTEL</h1>
-      <p id="billAddress">Main Road, Near Bus Stand, City</p>
-      <p id="billPhone"></p>
-      <p id="billEmail" style="display:none;"></p>
-    </div>
+  <!-- LEFT COLUMN: Bill Receipt -->
+  <div style="flex:1 1 420px;max-width:480px;width:100%;">
+    <div class="bill-wrapper" id="billWrapper">
 
-    <!-- Bill Info Box -->
-    <div class="bill-info">
-      <div class="bill-info-row"><span>Bill No</span><strong id="billNo">—</strong></div>
-      <div class="bill-info-row"><span>Table</span><strong id="billTable">—</strong></div>
-      <div class="bill-info-row" id="custRow" style="display:none;"><span>Customer</span><strong id="billCustomer">—</strong></div>
-      <div class="bill-info-row"><span>Date</span><strong id="billDate">—</strong></div>
-      <div class="bill-info-row"><span>GSTIN</span><strong id="billGstin">—</strong></div>
-    </div>
-
-    <!-- Items -->
-    <div class="bill-items">
-      <div class="bill-items-header">
-        <div style="flex:1">Item</div>
-        <div style="width:40px;text-align:center;">Qty</div>
-        <div style="width:65px;text-align:right;">Rate</div>
-        <div style="width:75px;text-align:right;">Amount</div>
+      <!-- Bill Header -->
+      <div class="bill-header">
+        <img src="bill_logo.png" alt="Patel Hotel Logo" id="billLogo" />
+        <h1 id="billHotelName">PATEL HOTEL</h1>
+        <p id="billAddress">Main Road, Near Bus Stand, City</p>
+        <p id="billPhone"></p>
+        <p id="billEmail" style="display:none;"></p>
       </div>
-      <div id="billItemsList"></div>
+
+      <!-- Bill Info Box -->
+      <div class="bill-info">
+        <div class="bill-info-row"><span>Bill No</span><strong id="billNo">PH981014</strong></div>
+        <div class="bill-info-row"><span>Table</span><strong id="billTable">—</strong></div>
+        <div class="bill-info-row" id="custRow" style="display:none;"><span>Customer</span><strong id="billCustomer">—</strong></div>
+        <div class="bill-info-row"><span>Date</span><strong id="billDate">—</strong></div>
+        <div class="bill-info-row"><span>Payment Mode</span><strong id="billPayMode" style="color:#000000;">⚠️ SELECT ON RIGHT</strong></div>
+        <div class="bill-info-row" id="gstinRow" style="display:none;"><span>GSTIN</span><strong id="billGstin"></strong></div>
+        <div class="bill-info-row" id="fssaiRow"><span>FSSAI No</span><strong id="billFssaiVal">10725026000241</strong></div>
+      </div>
+
+      <!-- Items -->
+      <div class="bill-items">
+        <div class="bill-items-header">
+          <div class="col-item">Item</div>
+          <div class="col-qty">Qty</div>
+          <div class="col-rate">Rate</div>
+          <div class="col-amount">Amount</div>
+        </div>
+        <div id="billItemsList"></div>
+      </div>
+
+      <!-- Totals -->
+      <div class="bill-totals">
+        <div class="bill-total-row grand"><span>TOTAL</span><span id="billTotal">₹0.00</span></div>
+      </div>
+
+      <!-- Bill Footer -->
+      <div class="bill-footer">
+        <p id="billFssai">FSSAI No: 11220000000123</p>
+        <div class="gold-divider"></div>
+        <p class="thank">Thank you for dining with us! 🙏</p>
+        <p style="margin-top:8px;">Aapka swagat hai!</p>
+        <p style="margin-top:12px;font-size:0.75rem;opacity:0.6;">Please pay at the counter. Come again!</p>
+      </div>
+
     </div>
 
-    <!-- Totals -->
-    <div class="bill-totals">
-      <div class="bill-total-row grand"><span>TOTAL</span><span id="billTotal">₹0.00</span></div>
+    <div class="thermal-note" style="margin-top:16px;">
+      ⚡ <strong>Thermal Printer:</strong> Click "Thermal Print" to print via USB thermal printer (ESC/POS).<br/>
+      Use "Print Bill" for regular browser printing.
     </div>
-
-    <!-- Bill Footer -->
-    <div class="bill-footer">
-      <p id="billFssai">FSSAI No: 11220000000123</p>
-      <div class="gold-divider"></div>
-      <p class="thank">Thank you for dining with us! 🙏</p>
-      <p style="margin-top:8px;">Aapka swagat hai!</p>
-      <p style="margin-top:12px;font-size:0.75rem;opacity:0.6;">Please pay at the counter. Come again!</p>
-    </div>
-
   </div>
 
-  <div class="thermal-note">
-    ⚡ <strong>Thermal Printer:</strong> Click "Thermal Print" to print via USB thermal printer (ESC/POS).<br/>
-    Use "Print Bill" for regular browser printing.
+  <!-- RIGHT COLUMN: Mandatory Payment Selection Box -->
+  <div style="flex:1 1 380px;max-width:440px;width:100%;position:sticky;top:20px;">
+    <div id="paymentSelectionCard" class="payment-selection-card" style="background:#FFFDF7;border:2px solid var(--gold);padding:24px 20px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,0.08);text-align:center;">
+      <div style="font-size:0.95rem;font-weight:900;color:var(--maroon);margin-bottom:14px;letter-spacing:0.5px;line-height:1.4;">
+        💳 SELECT PAYMENT METHOD <br/><span style="color:#D32F2F;font-size:0.78rem;">(MANDATORY BEFORE PRINTING)</span>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;">
+        <button type="button" id="payBtnCash" class="pay-mode-btn" style="flex:1;min-width:140px;padding:12px 16px;" onclick="selectPaymentMode('Cash')">
+          💵 Cash Payment
+        </button>
+        <button type="button" id="payBtnOnline" class="pay-mode-btn" style="flex:1;min-width:140px;padding:12px 16px;" onclick="selectPaymentMode('Online')">
+          📱 Online UPI / QR
+        </button>
+      </div>
+      <div id="payModeNotice" style="font-size:0.82rem;color:#D32F2F;font-weight:700;padding:10px 14px;background:#FFEBEE;border:1px solid #FFCDD2;border-radius:12px;display:block;line-height:1.4;">
+        ⚠️ Select Cash or Online Payment to unlock Print & Finalize buttons!
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /#billMainContainer -->
+
+<!-- ═══ Professional Security Lock Backdrop Modal ═══════════════ -->
+<div id="securityLockModal" style="position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(15,8,8,0.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;">
+  <div style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border:2px solid var(--gold);border-radius:24px;padding:36px 28px;max-width:420px;width:100%;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.8);color:#fff;">
+    <div style="width:72px;height:72px;margin:0 auto 16px;background:rgba(201,168,76,0.15);border:2px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;box-shadow:0 0 20px rgba(201,168,76,0.3);">
+      🔒
+    </div>
+    <div style="display:inline-block;padding:4px 14px;background:rgba(211,47,47,0.25);border:1px solid #D32F2F;border-radius:50px;font-size:0.75rem;font-weight:800;color:#FF8A80;letter-spacing:1px;margin-bottom:12px;text-transform:uppercase;">
+      RESTRICTED POS BILLING ACCESS
+    </div>
+    <h2 style="font-family:var(--font-title);color:var(--gold-lt);font-size:1.5rem;margin:0 0 8px 0;letter-spacing:0.5px;">Patel Hotel Staff Login</h2>
+    <p style="font-size:0.85rem;color:rgba(255,255,255,0.75);margin-bottom:24px;line-height:1.4;">
+      Direct access to hotel billing & thermal printer controls requires authorized Staff / Admin PIN.
+    </p>
+
+    <div style="margin-bottom:20px;text-align:left;">
+      <label style="font-size:0.8rem;font-weight:700;color:var(--gold-lt);display:block;margin-bottom:8px;">ENTER STAFF / ADMIN PIN</label>
+      <input type="password" id="modalPinInput" maxlength="10" placeholder="••••" style="width:100%;padding:14px;border-radius:12px;border:2px solid rgba(201,168,76,0.4);background:rgba(0,0,0,0.5);color:#fff;font-size:1.3rem;letter-spacing:6px;text-align:center;outline:none;box-sizing:border-box;transition:all 0.2s;" onkeypress="if(event.key==='Enter') verifyModalPin()" />
+      <div id="modalPinError" style="color:#FF5252;font-size:0.82rem;font-weight:700;margin-top:10px;display:none;text-align:center;">
+        ❌ Invalid PIN! Please try again.
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;justify-content:center;">
+      <button type="button" class="btn btn-outline" style="flex:1;border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.8);padding:12px;" onclick="cancelModalAccess()">
+        ✕ Cancel
+      </button>
+      <button type="button" id="unlockBtn" class="btn btn-gold" style="flex:1.4;padding:12px;font-weight:700;" onclick="verifyModalPin()">
+        🔑 Unlock Billing
+      </button>
+    </div>
   </div>
 </div>
 
@@ -117,17 +223,190 @@
 <script src="order-system.js"></script>
 <script src="thermal-print.js"></script>
 <script>
-// ─── Load Bill Data ───────────────────────────────────────────
+// Obfuscated Security Link Resolver for privacy
+function _obfUrl(b64) {
+  try { return atob(b64); } catch(e) { return b64; }
+}
+
+// ─── IP Tracking & Security Audit Logging Engine ──────────────
+let cachedUserIp = 'Detecting...';
+fetch(_obfUrl('aHR0cHM6Ly9hcGkuaXBpZnkub3JnP2Zvcm1hdD1qc29u'))
+  .then(res => res.json())
+  .then(data => { if (data && data.ip) cachedUserIp = data.ip; })
+  .catch(() => { cachedUserIp = 'Client IP'; });
+
+function logSecurityEvent(pageName, status, details = '') {
+  const now = new Date();
+  const monthKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const entry = {
+    id: 'SEC_' + Date.now() + '_' + Math.floor(100 + Math.random() * 900),
+    timestamp: now.toISOString(),
+    formattedTime: now.toLocaleString('en-IN'),
+    page: pageName,
+    status: status, // 'SUCCESS' or 'FAILED'
+    ip: cachedUserIp,
+    details: details,
+    monthKey: monthKey
+  };
+
+  try {
+    let logs = JSON.parse(localStorage.getItem('patelhotel_security_logs')) || [];
+    logs.unshift(entry);
+
+    // Auto monthly cleanup: Filter logs to keep current month in active logs, move older to archive
+    const activeLogs = [];
+    const archivedLogs = JSON.parse(localStorage.getItem('patelhotel_security_logs_archive')) || {};
+
+    logs.forEach(item => {
+      if (item.monthKey === monthKey) {
+        activeLogs.push(item);
+      } else {
+        archivedLogs[item.monthKey] = archivedLogs[item.monthKey] || [];
+        archivedLogs[item.monthKey].push(item);
+      }
+    });
+
+    localStorage.setItem('patelhotel_security_logs', JSON.stringify(activeLogs));
+    localStorage.setItem('patelhotel_security_logs_archive', JSON.stringify(archivedLogs));
+  } catch(e) {}
+
+  // Real-time Cloud Sync to Firebase Realtime Database
+  const cloudUrl = _obfUrl('aHR0cHM6Ly9wYXRlbC1ob3RlbC0yMDI2LWRlZmF1bHQtcnRkYi5maXJlYmFzZWlvLmNvbQ==') + `/security_logs/${entry.id}.json`;
+  fetch(cloudUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entry)
+  }).catch(() => {});
+}
+
+// ─── 3-Attempt Lockout & 1-Hour Security Policy ──────────────
+const LOCKOUT_KEY = 'patelhotel_bill_lockout_until';
+const ATTEMPTS_KEY = 'patelhotel_bill_failed_count';
+
+function checkLockoutStatus() {
+  const lockoutUntil = parseInt(localStorage.getItem(LOCKOUT_KEY) || '0', 10);
+  const now = Date.now();
+  const errorEl = document.getElementById('modalPinError');
+  const input = document.getElementById('modalPinInput');
+  const btn = document.getElementById('unlockBtn');
+
+  if (lockoutUntil && now < lockoutUntil) {
+    const remainingMs = lockoutUntil - now;
+    const remainingMins = Math.ceil(remainingMs / (60 * 1000));
+    
+    if (errorEl) {
+      errorEl.style.display = 'block';
+      errorEl.style.color = '#FF5252';
+      errorEl.innerHTML = `🚫 <strong>ACCOUNT LOCKED FOR 1 HOUR!</strong><br/>3 Failed Attempts reached. Try again in <strong>${remainingMins} mins</strong>.`;
+    }
+    if (input) { input.disabled = true; input.placeholder = 'LOCKED'; }
+    if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
+    return true; // Is locked
+  } else if (lockoutUntil && now >= lockoutUntil) {
+    localStorage.removeItem(LOCKOUT_KEY);
+    localStorage.removeItem(ATTEMPTS_KEY);
+    if (input) { input.disabled = false; input.placeholder = '••••'; }
+    if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
+  }
+  return false;
+}
+
+// ─── Staff Authentication Check ──────────────────────────────
+function checkStaffAuth() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const isFromAdmin = urlParams.get('source') === 'admin' || 
+                      urlParams.get('from') === 'admin' || 
+                      localStorage.getItem('patelhotel_admin_authenticated') === 'true' || 
+                      sessionStorage.getItem('patelhotel_admin_authenticated') === 'true';
+
+  const modal = document.getElementById('securityLockModal');
+
+  // 1. If opened directly from Admin Panel or already authorized -> Hide Modal & Grant Access
+  if (isFromAdmin || sessionStorage.getItem('patelhotel_billing_access') === 'true') {
+    if (modal) modal.style.display = 'none';
+    sessionStorage.setItem('patelhotel_billing_access', 'true');
+    return true;
+  }
+
+  // 2. Direct Access -> Check Lockout & Show Professional Security Modal
+  if (modal) {
+    modal.style.display = 'flex';
+    checkLockoutStatus();
+    setTimeout(() => {
+      const input = document.getElementById('modalPinInput');
+      if (input && !input.disabled) input.focus();
+    }, 100);
+  }
+  return false;
+}
+
+function verifyModalPin() {
+  if (checkLockoutStatus()) return;
+
+  const input = document.getElementById('modalPinInput');
+  const errorEl = document.getElementById('modalPinError');
+  const modal = document.getElementById('securityLockModal');
+
+  const userPin = input ? input.value.trim() : '';
+  const VALID_PINS = ['1234', '8923', '0000', '1111'];
+
+  if (userPin && VALID_PINS.includes(userPin)) {
+    localStorage.removeItem(ATTEMPTS_KEY);
+    localStorage.removeItem(LOCKOUT_KEY);
+    sessionStorage.setItem('patelhotel_billing_access', 'true');
+    logSecurityEvent('bill.html POS Billing', 'SUCCESS', `Unlocked with valid PIN from IP: ${cachedUserIp}`);
+    if (modal) modal.style.display = 'none';
+    if (errorEl) errorEl.style.display = 'none';
+    loadBillContentOnly();
+  } else {
+    let attempts = parseInt(localStorage.getItem(ATTEMPTS_KEY) || '0', 10) + 1;
+    localStorage.setItem(ATTEMPTS_KEY, attempts);
+
+    logSecurityEvent('bill.html POS Billing', 'FAILED', `Invalid PIN attempt (${attempts}/3) from IP: ${cachedUserIp}`);
+
+    if (attempts >= 3) {
+      const lockoutTime = Date.now() + (60 * 60 * 1000); // 1 hour
+      localStorage.setItem(LOCKOUT_KEY, lockoutTime);
+      checkLockoutStatus();
+    } else {
+      const remaining = 3 - attempts;
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.style.color = '#FF8A80';
+        errorEl.innerHTML = `⚠️ <strong>Invalid PIN!</strong> Attempt ${attempts}/3 (${remaining} attempt remaining before 1-hour lock)`;
+      }
+      if (input) {
+        input.style.borderColor = '#FF5252';
+        input.value = '';
+        input.focus();
+      }
+    }
+  }
+}
+
+function cancelModalAccess() {
+  window.location.href = 'index.html';
+}
+
 let billData = null;
 
 function loadBill() {
+  if (checkStaffAuth()) {
+    loadBillContentOnly();
+  }
+}
+
+function loadBillContentOnly() {
+  const container = document.getElementById('billMainContainer');
+  if (container) container.style.display = 'block';
+
   const raw = localStorage.getItem('patelhotel_current_bill');
   if (!raw) {
     document.getElementById('billWrapper').innerHTML = `
       <div style="padding:60px;text-align:center;color:var(--text-light);">
         <div style="font-size:4rem;margin-bottom:16px;">🧾</div>
         <h3 style="font-family:var(--font-display);color:var(--maroon);margin-bottom:8px;">No Bill Data</h3>
-        <p>Please generate a bill from the <a href="admin.html" style="color:var(--saffron);text-decoration:underline;">Admin Dashboard</a></p>
+        <p>Please generate a bill from the <a href="P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F" style="color:var(--saffron);text-decoration:underline;">Admin Dashboard</a></p>
       </div>
     `;
     return;
@@ -136,20 +415,39 @@ function loadBill() {
   billData = JSON.parse(raw);
   const info = billData.hotelInfo || getSettings();
 
-  // Header
-  document.getElementById('billHotelName').textContent = info.hotelName || 'PATEL HOTEL';
-  document.getElementById('billAddress').textContent = info.address || '';
-  const phones = [info.phone, info.phone2].filter(Boolean).join(' / ');
-  document.getElementById('billPhone').textContent = phones ? 'Tel: ' + phones : '';
-  if (info.email) {
-    document.getElementById('billEmail').style.display = 'block';
-    document.getElementById('billEmail').textContent = 'Email: ' + info.email;
-  }
-  document.getElementById('billGstin').textContent = info.gstin || '';
-  document.getElementById('billFssai').textContent = info.fssai ? 'FSSAI No: ' + info.fssai : '';
+  // Header Info Population
+  const hotelName = info.hotelName || 'PATEL HOTEL';
+  const address = info.address || 'Beside of pirana gate front of satyamev jayate complex or arise crystal on kamod circle S.P. ring road';
+  const phoneList = [info.phone || '9978112205', info.phone2 || '9978112206'].filter(Boolean);
+  const phones = phoneList.join(' / ');
+  const email = info.email || 'Patelhotel001@gmail.com';
+  const gstin = info.gstin || '';
+  const fssai = info.fssai || '10725026000241';
 
-  // Info
-  document.getElementById('billNo').textContent = billData.billNo || '—';
+  document.getElementById('billHotelName').textContent = hotelName;
+  document.getElementById('billAddress').textContent = address;
+  document.getElementById('billPhone').textContent = 'Tel: ' + phones;
+  document.getElementById('billEmail').style.display = 'block';
+  document.getElementById('billEmail').textContent = 'Email: ' + email;
+
+  const gstinRow = document.getElementById('gstinRow');
+  if (gstin) {
+    document.getElementById('billGstin').textContent = gstin;
+    if (gstinRow) gstinRow.style.display = 'flex';
+  } else {
+    if (gstinRow) gstinRow.style.display = 'none';
+  }
+
+  if (document.getElementById('billFssaiVal')) {
+    document.getElementById('billFssaiVal').textContent = fssai;
+  }
+  const fssaiEl = document.getElementById('billFssai');
+  if (fssaiEl) fssaiEl.textContent = 'FSSAI No: ' + fssai;
+
+  // Bill Info Row Population
+  const billIdVal = billData.billNo || billData.id || ('PH' + Math.floor(100000 + Math.random() * 900000));
+  billData.billNo = billIdVal;
+  document.getElementById('billNo').textContent = billIdVal;
   document.getElementById('billTable').textContent = billData.tableId || '—';
   document.getElementById('billDate').textContent = billData.billedAt
     ? new Date(billData.billedAt).toLocaleString('en-IN')
@@ -175,17 +473,108 @@ function loadBill() {
     list.appendChild(row);
   });
 
+  // Payment Mode Display & State Sync
+  const activeMode = billData.paymentMode || billData.payMode || 'Cash';
+  selectedPaymentMode = activeMode;
+  billData.paymentMode = activeMode;
+  
+  const payModeEl = document.getElementById('billPayMode');
+  if (payModeEl) {
+    const modeText = (activeMode === 'Cash') ? '💵 CASH' : ((activeMode === 'Online') ? '📱 ONLINE (UPI / QR)' : activeMode);
+    payModeEl.innerHTML = `<span style="color:#000000;font-weight:900;">${modeText}</span>`;
+  }
+  if (typeof selectPaymentMode === 'function') {
+    selectPaymentMode(activeMode);
+  }
+
   // Totals
   document.getElementById('billTotal').textContent = '₹' + (billData.subtotal || billData.total || 0).toFixed(2);
+
+  // Auto Print Popup Handler
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.has('print') || urlParams.has('p') || urlParams.get('print') === '1') {
+    const card = document.getElementById('paymentSelectionCard');
+    const header = document.querySelector('.bill-page-header');
+    const actions = document.querySelector('.bill-actions-bar');
+    if (card) card.style.display = 'none';
+    if (header) header.style.display = 'none';
+    if (actions) actions.style.display = 'none';
+    setTimeout(() => {
+      window.print();
+    }, 450);
+  }
+}
+
+// ─── Payment Mode Selection Engine ───────────────────────────
+let selectedPaymentMode = null;
+
+function selectPaymentMode(mode) {
+  selectedPaymentMode = mode;
+  const btnCash = document.getElementById('payBtnCash');
+  const btnOnline = document.getElementById('payBtnOnline');
+  const notice = document.getElementById('payModeNotice');
+  const billPayMode = document.getElementById('billPayMode');
+
+  if (mode === 'Cash') {
+    btnCash.className = 'pay-mode-btn active-cash';
+    btnOnline.className = 'pay-mode-btn';
+    notice.style.background = '#E8F5E9';
+    notice.style.color = '#2E7D32';
+    notice.innerHTML = '✅ <strong>Cash Payment Selected!</strong> Print & Finalize unlocked.';
+    billPayMode.innerHTML = '<span style="color:#000000;font-weight:900;">💵 CASH</span>';
+  } else if (mode === 'Online') {
+    btnOnline.className = 'pay-mode-btn active-online';
+    btnCash.className = 'pay-mode-btn';
+    notice.style.background = '#E3F2FD';
+    notice.style.color = '#1565C0';
+    notice.innerHTML = '✅ <strong>Online UPI / QR Selected!</strong> Print & Finalize unlocked.';
+    billPayMode.innerHTML = '<span style="color:#000000;font-weight:900;">📱 ONLINE (UPI / QR)</span>';
+  }
+
+  if (billData) {
+    billData.paymentMode = mode;
+    localStorage.setItem('patelhotel_current_bill', JSON.stringify(billData));
+  }
+}
+
+function ensurePaymentModeSelected() {
+  if (!selectedPaymentMode) {
+    const card = document.getElementById('paymentSelectionCard');
+    if (card) {
+      card.style.borderColor = '#D32F2F';
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    alert('⚠️ PAYMENT METHOD REQUIRED!\n\nPlease select Cash or Online Payment at the top before printing or finalizing the bill.');
+    return false;
+  }
+  return true;
 }
 
 // ─── Print Functions ──────────────────────────────────────────
 function doPrint() {
+  if (!ensurePaymentModeSelected()) return;
+  if (billData) {
+    billData.paymentMode = selectedPaymentMode;
+    localStorage.setItem('patelhotel_current_bill', JSON.stringify(billData));
+  }
+  const payModeEl = document.getElementById('billPayMode');
+  if (payModeEl && selectedPaymentMode) {
+    const modeText = (selectedPaymentMode === 'Cash') ? '💵 CASH' : ((selectedPaymentMode === 'Online') ? '📱 ONLINE (UPI / QR)' : selectedPaymentMode);
+    payModeEl.innerHTML = `<span style="color:#000000;font-weight:900;">${modeText}</span>`;
+  }
   window.print();
 }
 
 async function doThermalPrint() {
+  if (!ensurePaymentModeSelected()) return;
   if (!billData) { alert('No bill loaded!'); return; }
+  billData.paymentMode = selectedPaymentMode;
+  localStorage.setItem('patelhotel_current_bill', JSON.stringify(billData));
+  const payModeEl = document.getElementById('billPayMode');
+  if (payModeEl && selectedPaymentMode) {
+    const modeText = (selectedPaymentMode === 'Cash') ? '💵 CASH' : ((selectedPaymentMode === 'Online') ? '📱 ONLINE (UPI / QR)' : selectedPaymentMode);
+    payModeEl.innerHTML = `<span style="color:#000000;font-weight:900;">${modeText}</span>`;
+  }
   try {
     await printBillSmart(billData);
   } catch (err) {
@@ -208,6 +597,107 @@ async function checkPrinter() {
     alert(details + '\nPrinter is ready for thermal printing.');
   } catch (err) {
     alert('Printer Connection Failed or Cancelled:\n' + err.message);
+  }
+}
+
+// ─── Billing Done & Revenue Save Action ───────────────────────
+const SALES_HISTORY_KEY = 'patelhotel_sales_history';
+
+function deduplicateSalesHistory(list) {
+  if (!Array.isArray(list) || list.length === 0) return [];
+  const result = [];
+  list.forEach(entry => {
+    if (!entry || (!entry.id && !entry.timestamp)) return;
+    const entryId = String(entry.id || '').trim();
+    const normTable = (entry.tableId || entry.tableLabel || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const entryAmt = parseFloat(entry.totalAmount || 0).toFixed(2);
+    const entryTime = new Date(entry.timestamp || Date.now()).getTime();
+
+    const isDuplicate = result.some(existing => {
+      const existingId = String(existing.id || '').trim();
+      if (entryId && existingId && entryId === existingId) return true;
+
+      const existingNormTable = (existing.tableId || existing.tableLabel || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const existingAmt = parseFloat(existing.totalAmount || 0).toFixed(2);
+      const existingTime = new Date(existing.timestamp || Date.now()).getTime();
+
+      const isTableMatch = normTable && (normTable === existingNormTable);
+      const isAmtMatch = entryAmt === existingAmt;
+      const isTimeMatch = Math.abs(entryTime - existingTime) < 43200000;
+
+      return (isTableMatch && isAmtMatch && isTimeMatch);
+    });
+
+    if (!isDuplicate) result.push(entry);
+  });
+  return result;
+}
+
+async function doBillingDoneFromBillPage() {
+  if (!ensurePaymentModeSelected()) return;
+  if (!billData) {
+    alert('No bill data loaded!');
+    return;
+  }
+
+  const tableId = billData.tableId;
+  const items = billData.items || [];
+  const finalTotal = parseFloat(billData.subtotal || billData.total || 0);
+
+  // 1. Save entry to sales history with selected payment mode
+  const billId = billData.billNo || ('BILL-' + Math.floor(100000 + Math.random() * 900000));
+  const entry = {
+    id: billId,
+    tableId: tableId,
+    tableLabel: tableId,
+    isAc: String(tableId).toLowerCase().includes('ac'),
+    customerName: billData.customerName || 'Guest',
+    waiterName: (billData.waiterVerified || billData.verifiedByWaiter) ? (billData.waiterName || 'Staff') : '—',
+    paymentMode: selectedPaymentMode || 'Cash',
+    items: items,
+    totalAmount: finalTotal,
+    timestamp: billData.billedAt || new Date().toISOString()
+  };
+
+  try {
+    const rawList = JSON.parse(localStorage.getItem(SALES_HISTORY_KEY)) || [];
+    rawList.push(entry);
+    const cleanList = deduplicateSalesHistory(rawList);
+    localStorage.setItem(SALES_HISTORY_KEY, JSON.stringify(cleanList));
+
+    // Cloud sync
+    const salesUrl = _obfUrl('aHR0cHM6Ly9wYXRlbC1ob3RlbC0yMDI2LWRlZmF1bHQtcnRkYi5maXJlYmFzZWlvLmNvbQ==') + `/sales_history/${entry.id}.json`;
+    fetch(salesUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry)
+    }).catch(() => {});
+  } catch(e) {}
+
+  // 2. Clear table & expire customer QR sessions so old tabs cannot add items to new customer bills
+  try {
+    sessionStorage.removeItem('patelhotel_history_verified_' + tableId);
+    sessionStorage.removeItem('patelhotel_billing_access');
+    localStorage.removeItem('patelhotel_current_bill');
+  } catch(e) {}
+
+  if (typeof clearTable === 'function' && tableId) {
+    await clearTable(tableId);
+  } else if (tableId) {
+    try {
+      const allOrders = JSON.parse(localStorage.getItem('patelhotel_orders')) || {};
+      delete allOrders[tableId];
+      localStorage.setItem('patelhotel_orders', JSON.stringify(allOrders));
+      const orderDelUrl = _obfUrl('aHR0cHM6Ly9wYXRlbC1ob3RlbC0yMDI2LWRlZmF1bHQtcnRkYi5maXJlYmFzZWlvLmNvbQ==') + `/orders/${tableId}.json`;
+      fetch(orderDelUrl, { method: 'DELETE' }).catch(() => {});
+    } catch(e) {}
+  }
+
+  alert(`✅ Billing Completed!\n\n₹${finalTotal.toFixed(2)} (${selectedPaymentMode}) saved to Total Revenue.\nTable ${tableId} is now free and available.`);
+  if (window.opener) {
+    window.close();
+  } else {
+    window.location.href = 'P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F';
   }
 }
 
