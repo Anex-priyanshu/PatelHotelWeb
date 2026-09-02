@@ -1019,49 +1019,35 @@ async function clearTable(tableId) {
     window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: getAllOrders() }));
   }
 
-  // 1-Click Instant Async Cloud Sync to Firebase RTDB
+  // 1-Click Instant Async Cloud Sync
   try {
-    const fireUrl = typeof FIREBASE_DB_URL !== 'undefined' ? FIREBASE_DB_URL : 'https://patel-hotel-2026-default-rtdb.firebaseio.com';
-    const now = Date.now();
-    const clearSignal = {
-      tableId: tClean.toUpperCase(),
-      clearedAt: now,
-      expired: true
-    };
+    fetch(`/api/orders/${normTableId}`, { method: 'DELETE' }).catch(() => { });
+    fetch(`/api/orders/${tClean}`, { method: 'DELETE' }).catch(() => { });
 
-    // Write session cleared signal for real-time customer browser tab lockout
-    fetch(`${fireUrl}/cleared_sessions/${tClean.toUpperCase()}.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(clearSignal)
-    }).catch(() => {});
+    const updatedOrders = getAllOrders();
+    const cloudBody = JSON.stringify({
+      name: 'PatelHotel_Global_Order_Store',
+      data: { orders: updatedOrders, updatedAt: Date.now() }
+    });
 
-    if (normTableId !== tClean) {
-      fetch(`${fireUrl}/cleared_sessions/${normTableId.toUpperCase()}.json`, {
+    Promise.all([
+      fetch(PRIMARY_CLOUD_STORE_URL, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(clearSignal)
-      }).catch(() => {});
-    }
-
-    // Delete order node from Firebase RTDB
-    fetch(`${fireUrl}/orders/${tClean}.json`, { method: 'DELETE' }).catch(() => {});
-    fetch(`${fireUrl}/orders/${tClean.toLowerCase()}.json`, { method: 'DELETE' }).catch(() => {});
-    fetch(`${fireUrl}/orders/${tClean.toUpperCase()}.json`, { method: 'DELETE' }).catch(() => {});
-    if (normTableId !== tClean) {
-      fetch(`${fireUrl}/orders/${normTableId}.json`, { method: 'DELETE' }).catch(() => {});
-    }
-
-    // Update table status to empty in cloud
-    fetch(`${fireUrl}/table_status/${tClean.toUpperCase()}.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'empty', clearedAt: now })
-    }).catch(() => {});
-  } catch(e) {}
+        body: cloudBody
+      }).catch(() => { }),
+      fetch(BACKUP_CLOUD_STORE_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: cloudBody
+      }).catch(() => { })
+    ]).catch(() => { });
+  } catch (e) { }
 
   // 🔑 Rotate 30-character Cryptographic Token for this table so old URL becomes permanently invalid
-  rotateTableToken(tClean);
+  if (typeof rotateTableToken === 'function') {
+    rotateTableToken(tClean);
+  }
 }
 
 

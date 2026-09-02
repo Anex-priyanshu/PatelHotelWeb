@@ -5190,28 +5190,45 @@
       Notification.requestPermission();
     }
 
-    // State tracker for incoming orders
+    // State tracker for incoming orders and DOM flickering prevention
     const knownOrderMap = {};
     let isFirstSync = true;
+    let lastRenderedOrdersHash = '';
+    let lastActiveOrdersHash = '';
 
-    async function syncAndRenderAll() {
+    function computeOrdersHash(orders) {
+      if (!orders || typeof orders !== 'object') return '';
+      const keys = Object.keys(orders).sort();
+      return keys.map(k => {
+        const o = orders[k];
+        if (!o) return `${k}:null`;
+        const placedLen = (o.placedItems || o.items || []).length;
+        const bLen = (o.batches || []).length;
+        const batchesStatus = (o.batches || []).map(b => `${b.batchId}:${b.status}:${b.waiterVerified ? 1 : 0}`).join(',');
+        return `${k}:${o.status}:${placedLen}:${bLen}:${batchesStatus}:${o.totalAmount || 0}`;
+      }).join('|');
+    }
+
+    async function syncAndRenderAll(force = false) {
       if (typeof syncOrdersFromServer === 'function') {
         await syncOrdersFromServer();
       }
 
-      const currentOrders = getAllOrders();
+      const currentOrders = typeof getAllOrders === 'function' ? getAllOrders() : {};
+      const newHash = computeOrdersHash(currentOrders);
 
-      if (!isFirstSync) {
+      if (!isFirstSync && (newHash !== lastRenderedOrdersHash || force)) {
         Object.keys(currentOrders).forEach(tId => {
           const curr = currentOrders[tId];
           const prev = knownOrderMap[tId];
 
-          if (curr && ['placed', 'preparing', 'active'].includes(curr.status) && curr.placedItems && curr.placedItems.length > 0) {
-            const currItemsCount = curr.placedItems ? curr.placedItems.length : 0;
+          if (curr && ['placed', 'preparing', 'active'].includes(curr.status) && (curr.placedItems || curr.items) && (curr.placedItems || curr.items).length > 0) {
+            const placedList = curr.placedItems || curr.items || [];
+            const currItemsCount = placedList.length;
             const prevItemsCount = prev ? prev.itemCount : 0;
 
             if (!prev || prev.status !== curr.status || prevItemsCount !== currItemsCount) {
-              const subtotal = curr.placedItems ? curr.placedItems.reduce((s, i) => s + (i.price * i.qty), 0) : 0;
+              const subtotal = placedList.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
               const total = Math.round(subtotal);
               triggerNewOrderNotification(tId, total);
             }
@@ -5222,15 +5239,21 @@
       Object.keys(currentOrders).forEach(tId => {
         const curr = currentOrders[tId];
         if (curr) {
+          const placedList = curr.placedItems || curr.items || [];
           knownOrderMap[tId] = {
             status: curr.status,
-            itemCount: curr.placedItems ? curr.placedItems.length : 0
+            itemCount: placedList.length
           };
         }
       });
 
-      isFirstSync = false;
-      renderAll();
+      // ONLY re-render DOM if orders data ACTUALLY changed or on initial load or forced
+      if (newHash !== lastRenderedOrdersHash || force || isFirstSync) {
+        lastRenderedOrdersHash = newHash;
+        isFirstSync = false;
+        renderAll();
+        renderActiveOrders();
+      }
     }
 
     function cleanupBilledOrders() {
@@ -6860,37 +6883,37 @@
       }).join('');
     }
 
-    // Live Real-Time Multi-Device Order Syncing (Ultra-fast 500ms Instant Sync - Unthrottled Worker)
+    // Live Real-Time Multi-Device Order Syncing (Smooth Non-Flickering 1200ms Sync)
     try {
-      const workerCode = `setInterval(() => postMessage('sync'), 500);`;
+      const workerCode = `setInterval(() => postMessage('sync'), 1200);`;
       const blob = new Blob([workerCode], { type: 'application/javascript' });
       const worker = new Worker(URL.createObjectURL(blob));
       worker.onmessage = async () => {
         await syncAndRenderAll();
-        const activeTab = document.querySelector('.admin-tab.active');
-        if (activeTab && activeTab.textContent.toLowerCase().includes('active orders')) {
-          renderActiveOrders();
-        }
       };
     } catch (e) {
-      // Fallback for older browsers
       setInterval(async () => {
         await syncAndRenderAll();
-        const activeTab = document.querySelector('.admin-tab.active');
-        if (activeTab && activeTab.textContent.toLowerCase().includes('active orders')) {
-          renderActiveOrders();
-        }
-      }, 500);
+      }, 1200);
     }
 
-    // ─── Active Orders List ───────────────────────────────────────
-    function renderActiveOrders() {
-      const orders = getAllOrders();
-      const activeOrders = ALL_TABLES
-        .map(t => ({ table: t, order: orders[t.id] }))
-        .filter(({ order }) => order && ['placed', 'preparing', 'ready', 'served', 'active'].includes(order.status) && order.placedItems && order.placedItems.length > 0);
+    // ─── Active Orders List (Smooth Non-Flickering Render) ────────
+    function renderActiveOrders(force = false) {
+      const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
+      const allTables = (typeof ALL_TABLES !== 'undefined' && Array.isArray(ALL_TABLES)) ? ALL_TABLES : [];
+      const activeOrders = allTables
+        .map(t => ({ table: t, order: orders[t.id] || orders[t.id.replace('-', '')] }))
+        .filter(({ order }) => order && ['placed', 'preparing', 'ready', 'served', 'active'].includes(order.status) && (order.placedItems || order.items || []).length > 0);
 
       const container = document.getElementById('activeOrdersList');
+      if (!container) return;
+
+      const activeHash = activeOrders.map(a => `${a.table.id}:${a.order.status}:${(a.order.placedItems || a.order.items || []).length}:${a.order.totalAmount || 0}:${(a.order.batches || []).map(b => b.status).join(',')}`).join('|');
+
+      if (!force && activeHash === lastActiveOrdersHash && container.children.length > 0) {
+        return; // Zero flickering - state unchanged
+      }
+      lastActiveOrdersHash = activeHash;
 
       if (activeOrders.length === 0) {
         container.innerHTML = `<div class="no-orders"><div class="icon">🎉</div><p>No pending orders right now!</p></div>`;
@@ -6899,8 +6922,9 @@
 
       container.innerHTML = '';
       activeOrders.forEach(({ table, order }) => {
-        const subtotal = (order.placedItems || []).reduce((s, i) => s + i.price * i.qty, 0);
-        const total = subtotal;
+        const placedList = order.placedItems || order.items || [];
+        const subtotal = placedList.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
+        const total = (typeof order.totalAmount === 'number' && order.totalAmount > 0) ? order.totalAmount : subtotal;
         const card = document.createElement('div');
         card.style.cssText = 'background:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:16px;border-left:4px solid ' + getStatusColor(order.status);
 
@@ -6919,9 +6943,9 @@
 
             let batchActionHtml = '';
             if (bStatus === 'placed' || bStatus === 'preparing') {
-              batchActionHtml = `<button onclick="doMarkReady('${table.id}', '${b.orderCode}')" style="background:#FFA000;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.2);">🍳 Make Ready</button>`;
+              batchActionHtml = `<button onclick="doMarkReady('${table.id}', '${b.orderCode}')" style="background:#FFA000;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:0.75rem;font-weight:800;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.15);">🍳 Make Ready</button>`;
             } else if (bStatus === 'ready') {
-              batchActionHtml = `<button onclick="doMarkServed('${table.id}', '${b.orderCode}')" style="background:#4CAF50;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.2);">🍽️ Mark Served</button>`;
+              batchActionHtml = `<button onclick="doMarkServed('${table.id}', '${b.orderCode}')" style="background:#4CAF50;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:0.75rem;font-weight:800;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.15);">🍽️ Mark Served</button>`;
             }
 
             return `
@@ -6934,14 +6958,14 @@
               </span>
             </div>
             <div>
-              ${b.items.map(i => `<span style="display:inline-block;background:#fff;color:#4A0808;padding:2px 8px;border-radius:6px;font-size:0.76rem;font-weight:700;margin:2px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">${i.name} ×${i.qty}</span>`).join('')}
+              ${(b.items || []).map(i => `<span style="display:inline-block;background:#fff;color:#4A0808;padding:2px 8px;border-radius:6px;font-size:0.76rem;font-weight:700;margin:2px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">${i.name} ×${i.qty || 1}</span>`).join('')}
             </div>
           </div>
         `;
           }).join('');
         } else {
           itemsDisplayHtml = `<div style="margin-top:8px;">
-        ${(order.placedItems || []).map(i => `<span style="display:inline-block;background:var(--cream-dk);padding:3px 10px;border-radius:50px;font-size:0.78rem;margin:2px;">${i.name} ×${i.qty}</span>`).join('')}
+        ${placedList.map(i => `<span style="display:inline-block;background:var(--cream-dk);padding:3px 10px;border-radius:50px;font-size:0.78rem;margin:2px;">${i.name} ×${i.qty || 1}</span>`).join('')}
       </div>`;
         }
 
@@ -6962,10 +6986,10 @@
           <div class="status-badge" style="background:${getStatusColor(order.status)};display:inline-block;padding:4px 12px;border-radius:50px;font-size:0.75rem;font-weight:700;color:#fff;">${getStatusLabel(order.status)}</div>
           <div style="font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:var(--saffron);margin-top:4px;">₹${total.toFixed(2)}</div>
           <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;flex-wrap:wrap;">
-            ${['placed', 'preparing'].includes(order.status) ? `<button class="btn btn-gold" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#9C27B0,#7B1FA2);color:#fff;border:none;" onclick="doMarkReady('${table.id}')">🍳 All Make Ready</button>` : ''}
-            ${order.status === 'ready' ? `<button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#4CAF50,#2E7D32);color:#fff;border:none;" onclick="doMarkServed('${table.id}')">🍽️ All Mark Served</button>` : ''}
-            ${['placed', 'preparing', 'ready', 'served'].includes(order.status) ? `<button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#E65100,#EF6C00);color:#fff;border:none;cursor:pointer;font-weight:700;" onclick="doBill('${table.id}')">🧾 Generate Bill & Revenue</button>` : ''}
-            <button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;" onclick="openTableModal('${table.id}')">👁 View</button>
+            ${['placed', 'preparing'].includes(order.status) ? `<button class="btn btn-gold" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#9C27B0,#7B1FA2);color:#fff;border:none;cursor:pointer;font-weight:800;" onclick="doMarkReady('${table.id}')">🍳 All Make Ready</button>` : ''}
+            ${order.status === 'ready' ? `<button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#4CAF50,#2E7D32);color:#fff;border:none;cursor:pointer;font-weight:800;" onclick="doMarkServed('${table.id}')">🍽️ All Mark Served</button>` : ''}
+            ${['placed', 'preparing', 'ready', 'served'].includes(order.status) ? `<button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#E65100,#EF6C00);color:#fff;border:none;cursor:pointer;font-weight:800;" onclick="doBill('${table.id}')">🧾 Generate Bill & Revenue</button>` : ''}
+            <button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;cursor:pointer;font-weight:800;" onclick="openTableModal('${table.id}')">👁 View</button>
           </div>
         </div>
       </div>
