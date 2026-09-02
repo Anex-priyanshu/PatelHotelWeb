@@ -1528,9 +1528,200 @@ input, select, textarea { font-family: var(--font-body); outline: none; }
 
 
 /* ═══════════════════════════════════════════════════════════════
-   RESPONSIVE — Phone · Tablet · Desktop
-   Breakpoints: 360px | 480px | 768px | 1024px
+   RESPONSIVE — Phone · Tablet · Desktop · Laptop Full Width
+   Breakpoints: 360px | 480px | 768px | 1024px | 1025px+ (Laptop Full Tab)
 ═══════════════════════════════════════════════════════════════ */
+
+/* ─── LAPTOP & DESKTOP: FULL BROWSER TAB EXPANSION (1025px+) ─── */
+@media (min-width: 1025px) {
+  /* Full Width Fluid Container - Maximizes Browser Tab */
+  .container {
+    max-width: 96% !important;
+    width: 96% !important;
+    padding: 0 24px !important;
+    margin: 0 auto !important;
+  }
+
+  /* Full Width Navbar */
+  .navbar {
+    padding: 14px 0;
+  }
+  .nav-inner {
+    width: 100%;
+  }
+
+  /* Full Width Hero Section */
+  .hero {
+    min-height: 85vh;
+    padding: 130px 0 70px;
+    display: flex;
+    align-items: center;
+  }
+  .hero-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 60px;
+    width: 100%;
+  }
+  .hero-text {
+    flex: 1.35;
+    max-width: 65%;
+  }
+  .hero-title {
+    font-size: clamp(3.2rem, 5.5vw, 5.2rem);
+    line-height: 1.08;
+  }
+  .hero-desc {
+    max-width: 760px;
+    font-size: 1.15rem;
+    line-height: 1.8;
+  }
+  .hero-stats {
+    gap: 48px;
+    margin-top: 40px;
+  }
+  .hero-image {
+    flex: 0.85;
+    display: flex;
+    justify-content: center;
+  }
+  .hero-logo-wrap {
+    width: 360px;
+    height: 360px;
+  }
+  .ring-1 { width: 360px; height: 360px; }
+  .ring-2 { width: 290px; height: 290px; }
+  .hero-logo-img { width: 220px; height: 220px; }
+
+  /* Dining Hall Selector & Tables Across Full Browser Tab */
+  .hall-choice-grid {
+    max-width: 100% !important;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)) !important;
+    gap: 32px !important;
+  }
+  .hall-choice-card {
+    padding: 36px 30px;
+  }
+  .tables-grid {
+    max-width: 100% !important;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) !important;
+    gap: 20px !important;
+    margin: 0 !important;
+  }
+  .table-card {
+    padding: 24px 16px;
+  }
+  .table-icon {
+    font-size: 2.8rem;
+  }
+  .table-num {
+    font-size: 1.25rem;
+  }
+  .back-hall-btn-wrap {
+    max-width: 100% !important;
+    margin: 0 0 20px 0 !important;
+  }
+
+  /* Menu Section Full Grid (Expansive 3 to 4 Columns) */
+  .menu-grid {
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)) !important;
+    gap: 24px !important;
+    width: 100% !important;
+  }
+  .menu-tabs {
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 36px;
+  }
+  .menu-tab {
+    padding: 10px 24px;
+    font-size: 0.95rem;
+  }
+  .menu-card {
+    padding: 22px;
+  }
+
+  /* About Section Full Tab Spread */
+  .about-grid {
+    grid-template-columns: 1.35fr 0.9fr;
+    gap: 60px;
+    width: 100%;
+  }
+  .about-features {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 20px !important;
+  }
+
+  /* Contact Section Full Tab Spread (4 equal columns) */
+  .contact-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 24px !important;
+    width: 100% !important;
+  }
+  .contact-card {
+    padding: 36px 20px;
+  }
+
+  /* Admin Dashboard & Management Full Browser Tab Utilization */
+  .admin-tables-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important;
+    gap: 20px !important;
+    width: 100% !important;
+  }
+  .stats-row {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 24px !important;
+    width: 100% !important;
+  }
+  .admin-tabs {
+    display: inline-flex !important;
+    gap: 8px !important;
+    margin-bottom: 32px !important;
+  }
+  .admin-table-card {
+    padding: 22px;
+  }
+
+  /* Order Page Layout Full Width */
+  .order-layout {
+    grid-template-columns: minmax(0, 1fr) 380px !important;
+    gap: 36px !important;
+    width: 100% !important;
+  }
+  .order-menu-grid {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)) !important;
+    gap: 18px !important;
+  }
+
+  /* QR Codes Full Tab Grid */
+  .qr-grid, .qr-cards-grid {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important;
+    gap: 24px !important;
+    width: 100% !important;
+  }
+}
+
+/* ─── ULTRA-WIDE SCREENS / LARGE MONITORS (1536px+) ──────────── */
+@media (min-width: 1536px) {
+  .container {
+    max-width: 97% !important;
+    width: 97% !important;
+    padding: 0 32px !important;
+  }
+  .hero-content {
+    gap: 80px;
+  }
+  .menu-grid {
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)) !important;
+  }
+  .tables-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
+  }
+  .admin-tables-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+  }
+}
 
 /* Small Desktop / Laptop (1024px) */
 @media (max-width: 1024px) {
