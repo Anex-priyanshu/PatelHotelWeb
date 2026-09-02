@@ -8323,7 +8323,8 @@ function hideSaveSuccessPopup() {
         if (typeof CryptoJS !== 'undefined' && CryptoJS.HmacSHA1) {
           const key = CryptoJS.enc.Hex.parse(keyHex);
           const now = Math.floor(Date.now() / 1000);
-          for (let offset = -1; offset <= 1; offset++) {
+          // Check 5-step time window (-2 to +2 steps) for phone clock drift tolerance
+          for (let offset = -2; offset <= 2; offset++) {
             const time = Math.floor((now + offset * 30) / 30);
             const timeHex = time.toString(16).padStart(16, '0');
             const msg = CryptoJS.enc.Hex.parse(timeHex);
@@ -8365,6 +8366,20 @@ function hideSaveSuccessPopup() {
         inp.style.borderColor = '#1565C0';
       }
       updateGoogleAuthUIState();
+
+      // Sync 2FA enabled state to Firebase RTDB in real time
+      try {
+        const fbCredsUrl = _obfUrl('aHR0cHM6Ly9wYXRlbC1ob3RlbC0yMDI2LWRlZmF1bHQtcnRkYi5maXJlYmFzZWlvLmNvbQ==') + '/settings/credentials.json';
+        fetch(fbCredsUrl, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            googleAuthEnabled: true,
+            updatedAt: new Date().toISOString()
+          })
+        }).catch(() => { });
+      } catch (e) { }
+
       if (typeof showToast === 'function') showToast('🚀 Google Authenticator Verified & 2FA Protection Auto-Enabled!', 'success');
     }
 
@@ -8382,9 +8397,12 @@ function hideSaveSuccessPopup() {
       const modal = document.getElementById('googleAuthModal');
       const err = document.getElementById('gAuthModalErr');
       const codeInp = document.getElementById('gAuthModalCodeInput');
+      const desc = document.getElementById('gAuthModalDesc');
+      if (desc) desc.innerText = 'Enter your 6-digit Google Authenticator code (or Master Security PIN 8923) to turn OFF 2FA requirement.';
       if (err) err.style.display = 'none';
       if (codeInp) codeInp.value = '';
       if (modal) modal.style.display = 'flex';
+      if (codeInp) setTimeout(() => codeInp.focus(), 150);
     }
 
     function checkLivePassStrength(val) {
@@ -8706,6 +8724,8 @@ function hideSaveSuccessPopup() {
       const modal = document.getElementById('googleAuthModal');
       const gErr = document.getElementById('gAuthModalErr');
       const codeInp = document.getElementById('gAuthModalCodeInput');
+      const desc = document.getElementById('gAuthModalDesc');
+      if (desc) desc.innerText = 'Enter the 6-digit verification code from Google Authenticator app on your phone (or Master Security PIN 8923) to unlock Admin Portal.';
       if (gErr) gErr.style.display = 'none';
       if (codeInp) codeInp.value = '';
       if (modal) modal.style.display = 'flex';
