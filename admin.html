@@ -1093,11 +1093,6 @@
         clearTimeout(_gAuthErrTimeout);
         _gAuthErrTimeout = null;
       }
-
-      // Auto-trigger verification when 6 digits are entered
-      if (el.value.length === 6) {
-        verifyInlineGoogleAuthCode();
-      }
     }
 
     async function verifyInlineGoogleAuthCode() {
