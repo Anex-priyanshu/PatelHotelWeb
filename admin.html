@@ -7178,133 +7178,149 @@
 
     // ─── Table Modal ──────────────────────────────────────────────
     function openTableModal(tableId) {
-      const order = getTableOrder(tableId);
-      const tInfo = ALL_TABLES.find(t => t.id === tableId);
+      try {
+        const order = typeof getTableOrder === 'function' ? getTableOrder(tableId) : { status: 'empty', items: [], placedItems: [] };
+        const allTables = typeof ALL_TABLES !== 'undefined' ? ALL_TABLES : [];
+        const tInfo = allTables.find(t => t.id === tableId || t.id === tableId.replace('-', '') || t.id.replace('-', '') === tableId.replace('-', '')) || { id: tableId, label: 'Table ' + tableId };
 
-      document.getElementById('modalTitle').textContent = tInfo.label;
-      document.getElementById('modalSubtitle').innerHTML = `
-    Status: <strong>${getStatusLabel(order.status)}</strong>
-    ${order.customerName ? ' · 👤 ' + order.customerName : ''}
-  `;
+        const titleEl = document.getElementById('modalTitle');
+        if (titleEl) titleEl.textContent = tInfo.label || ('Table ' + tableId);
 
-      const body = document.getElementById('modalBody');
-      if (order.status === 'ordering') {
-        body.innerHTML = '<div class="no-orders"><div class="icon">🛒</div><p style="font-weight:700;color:#0288D1;">Customer is currently selecting items in their cart...</p></div>';
-      } else if (!order.placedItems || order.placedItems.length === 0) {
-        body.innerHTML = '<div class="no-orders"><div class="icon">🍽️</div><p>No items ordered yet</p></div>';
-      } else {
-        const subtotal = (order.placedItems || []).reduce((s, i) => s + i.price * i.qty, 0);
-        const total = subtotal;
+        const subEl = document.getElementById('modalSubtitle');
+        if (subEl) {
+          subEl.innerHTML = `
+        Status: <strong>${typeof getStatusLabel === 'function' ? getStatusLabel(order.status) : order.status}</strong>
+        ${order.customerName ? ' · 👤 ' + order.customerName : ''}
+      `;
+        }
 
-        let modalItemsHtml = '';
-        if (order.batches && order.batches.length > 0) {
-          modalItemsHtml = order.batches.map(b => {
-            const bNum = b.orderCode ? b.orderCode.split('_').pop() : b.batchId;
-            const bStatus = b.status || 'placed';
-            const isExtra = b.batchId > 1;
-            const isUnverified = !b.waiterVerified || bStatus === 'placed';
-            const statusLabel = isUnverified ? '⏳ PENDING SCAN' : `✅ ${bStatus.toUpperCase()}`;
-            const headerColor = isExtra ? '#E65100' : '#2E7D32';
-            const bg = isExtra ? '#FFF8F0' : '#F4FBF7';
-            let batchActionHtml = '';
+        const body = document.getElementById('modalBody');
+        const placedItems = order.placedItems || order.items || [];
+        if (order.status === 'ordering') {
+          if (body) body.innerHTML = '<div class="no-orders"><div class="icon">🛒</div><p style="font-weight:700;color:#0288D1;">Customer is currently selecting items in their cart...</p></div>';
+        } else if (!placedItems || placedItems.length === 0) {
+          if (body) body.innerHTML = '<div class="no-orders"><div class="icon">🍽️</div><p>No items ordered yet</p></div>';
+        } else {
+          const subtotal = placedItems.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
+          const total = (typeof order.totalAmount === 'number' && order.totalAmount > 0) ? order.totalAmount : subtotal;
 
-            return `
-          <div style="background:${bg};border-radius:12px;padding:12px;margin-bottom:12px;border:1px solid ${isExtra ? '#FFE0B2' : '#C8E6C9'};text-align:left;">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;font-weight:800;color:${headerColor};margin-bottom:8px;border-bottom:1.5px dashed ${isExtra ? '#FFE0B2' : '#C8E6C9'};padding-bottom:4px;">
-              <span>${isExtra ? '🆕 EXTRA PLACED ORDER' : '📦 INITIAL PLACED ORDER'} (Batch #${b.batchId})</span>
-              <span style="background:${isExtra ? '#FFF3E0' : '#E8F5E9'};padding:2px 8px;border-radius:10px;display:flex;align-items:center;">
-                ${statusLabel}
-                ${batchActionHtml}
-              </span>
+          let modalItemsHtml = '';
+          if (order.batches && order.batches.length > 0) {
+            modalItemsHtml = order.batches.map(b => {
+              const bNum = b.orderCode ? b.orderCode.split('_').pop() : b.batchId;
+              const bStatus = b.status || 'placed';
+              const isExtra = b.batchId > 1;
+              const isUnverified = !b.waiterVerified || bStatus === 'placed';
+              const statusLabel = isUnverified ? '⏳ PENDING SCAN' : `✅ ${bStatus.toUpperCase()}`;
+              const headerColor = isExtra ? '#E65100' : '#2E7D32';
+              const bg = isExtra ? '#FFF8F0' : '#F4FBF7';
+              let batchActionHtml = '';
+
+              return `
+            <div style="background:${bg};border-radius:12px;padding:12px;margin-bottom:12px;border:1px solid ${isExtra ? '#FFE0B2' : '#C8E6C9'};text-align:left;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;font-weight:800;color:${headerColor};margin-bottom:8px;border-bottom:1.5px dashed ${isExtra ? '#FFE0B2' : '#C8E6C9'};padding-bottom:4px;">
+                <span>${isExtra ? '🆕 EXTRA PLACED ORDER' : '📦 INITIAL PLACED ORDER'} (Batch #${b.batchId})</span>
+                <span style="background:${isExtra ? '#FFF3E0' : '#E8F5E9'};padding:2px 8px;border-radius:10px;display:flex;align-items:center;">
+                  ${statusLabel}
+                  ${batchActionHtml}
+                </span>
+              </div>
+              ${(b.items || []).map(item => `
+                <div class="modal-item-row" style="padding:4px 0;font-size:0.85rem;">
+                  <div class="modal-item-name" style="font-weight:700;">${item.name}</div>
+                  <div class="modal-item-qty" style="color:#666;">×${item.qty || 1}</div>
+                  <div class="modal-item-price" style="font-weight:700;">₹${(item.price || 0) * (item.qty || 1)}</div>
+                </div>
+              `).join('')}
             </div>
-            ${b.items.map(item => `
-              <div class="modal-item-row" style="padding:4px 0;font-size:0.85rem;">
-                <div class="modal-item-name" style="font-weight:700;">${item.name}</div>
-                <div class="modal-item-qty" style="color:#666;">×${item.qty}</div>
-                <div class="modal-item-price" style="font-weight:700;">₹${item.price * item.qty}</div>
+          `;
+            }).join('');
+          } else {
+            modalItemsHtml = `
+          <div>
+            ${placedItems.map(item => `
+              <div class="modal-item-row">
+                <div class="modal-item-name">${item.name}</div>
+                <div class="modal-item-qty">×${item.qty || 1}</div>
+                <div class="modal-item-price">₹${(item.price || 0) * (item.qty || 1)}</div>
               </div>
             `).join('')}
           </div>
         `;
-          }).join('');
-        } else {
-          modalItemsHtml = `
+          }
+
+          let historyHtml = '';
+          if (order.editHistory && order.editHistory.length > 0) {
+            historyHtml = `
+          <div style="margin-top:16px;padding:12px;background:#FFF8E7;border:1px solid #FFE0B2;border-radius:12px;text-align:left;">
+            <div style="font-size:0.82rem;font-weight:800;color:#E65100;margin-bottom:8px;">
+              📜 Audit & Edit History (Proof)
+            </div>
+            ${order.editHistory.slice().reverse().map(h => `
+              <div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #FFCC80;font-size:0.78rem;">
+                <div style="display:flex;justify-content:space-between;font-weight:700;color:#7A1414;">
+                  <span>👤 ${h.editedBy || 'Admin'}</span>
+                  <span>⏰ ${new Date(h.timestamp).toLocaleTimeString('en-IN')}</span>
+                </div>
+                <div style="color:#2E7D32;font-weight:700;margin-top:2px;">
+                  Total: ₹${h.oldTotal} ➔ ₹${h.newTotal}
+                </div>
+                <div style="color:#555;margin-top:2px;">
+                  ${h.changesSummary || 'Order modified'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+          }
+
+          if (body) {
+            body.innerHTML = `
         <div>
-          ${order.items.map(item => `
-            <div class="modal-item-row">
-              <div class="modal-item-name">${item.name}</div>
-              <div class="modal-item-qty">×${item.qty}</div>
-              <div class="modal-item-price">₹${item.price * item.qty}</div>
+          ${modalItemsHtml}
+          <div style="margin-top:16px;padding:12px;background:var(--cream);border-radius:var(--radius);">
+            <div style="display:flex;justify-content:space-between;font-size:1.1rem;font-weight:700;color:var(--maroon);">
+              <span>Total Bill</span><span>₹${total.toFixed(2)}</span>
             </div>
-          `).join('')}
+          </div>
+          ${historyHtml}
         </div>
       `;
+          }
         }
 
-        let historyHtml = '';
-        if (order.editHistory && order.editHistory.length > 0) {
-          historyHtml = `
-        <div style="margin-top:16px;padding:12px;background:#FFF8E7;border:1px solid #FFE0B2;border-radius:12px;text-align:left;">
-          <div style="font-size:0.82rem;font-weight:800;color:#E65100;margin-bottom:8px;">
-            📜 Audit & Edit History (Proof)
-          </div>
-          ${order.editHistory.slice().reverse().map(h => `
-            <div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #FFCC80;font-size:0.78rem;">
-              <div style="display:flex;justify-content:space-between;font-weight:700;color:#7A1414;">
-                <span>👤 ${h.editedBy || 'Admin'}</span>
-                <span>⏰ ${new Date(h.timestamp).toLocaleTimeString('en-IN')}</span>
-              </div>
-              <div style="color:#2E7D32;font-weight:700;margin-top:2px;">
-                Total: ₹${h.oldTotal} ➔ ₹${h.newTotal}
-              </div>
-              <div style="color:#555;margin-top:2px;">
-                ${h.changesSummary || 'Order modified'}
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
+        // Actions
+        const actions = document.getElementById('modalActions');
+        if (actions) {
+          actions.innerHTML = '';
+          const addAction = (label, fn, cls = 'btn-primary') => {
+            const btn = document.createElement('button');
+            btn.className = `btn ${cls}`;
+            btn.innerHTML = label;
+            btn.onclick = fn;
+            actions.appendChild(btn);
+          };
+
+          const allPlaced = (typeof getOrderItemsList === 'function') ? getOrderItemsList(order) : placedItems;
+          if (allPlaced.length > 0) {
+            addAction('✏️ Edit Order', () => { openEditOrderModal(tableId); }, 'btn-gold');
+            addAction('🧾 Generate Bill & Save Revenue', () => { doBill(tableId); }, 'btn-primary');
+          }
+          if (order.status !== 'empty') {
+            addAction('🗑️ Clear Table', () => {
+              closeModal();
+              clearTable(tableId);
+              renderAll();
+              showToast(`⚡ Table ${tableId} cleared instantly!`, 'success');
+            }, 'btn-outline');
+          }
         }
 
-        body.innerHTML = `
-      <div>
-        ${modalItemsHtml}
-        <div style="margin-top:16px;padding:12px;background:var(--cream);border-radius:var(--radius);">
-          <div style="display:flex;justify-content:space-between;font-size:1.1rem;font-weight:700;color:var(--maroon);">
-            <span>Total Bill</span><span>₹${total.toFixed(2)}</span>
-          </div>
-        </div>
-        ${historyHtml}
-      </div>
-    `;
+        const modalEl = document.getElementById('orderModal');
+        if (modalEl) modalEl.style.display = 'flex';
+      } catch (err) {
+        console.error('openTableModal error:', err);
       }
-
-      // Actions
-      const actions = document.getElementById('modalActions');
-      actions.innerHTML = '';
-      const addAction = (label, fn, cls = 'btn-primary') => {
-        const btn = document.createElement('button');
-        btn.className = `btn ${cls}`;
-        btn.innerHTML = label;
-        btn.onclick = fn;
-        actions.appendChild(btn);
-      };
-
-      const allPlaced = getOrderItemsList(order);
-      if (allPlaced.length > 0) {
-        addAction('✏️ Edit Order', () => { openEditOrderModal(tableId); }, 'btn-gold');
-        addAction('🧾 Generate Bill & Save Revenue', () => { doBill(tableId); }, 'btn-primary');
-      }
-      if (order.status !== 'empty') {
-        addAction('🗑️ Clear Table', () => {
-          closeModal();
-          clearTable(tableId);
-          renderAll();
-          showToast(`⚡ Table ${tableId} cleared instantly!`, 'success');
-        }, 'btn-outline');
-      }
-
-      document.getElementById('orderModal').style.display = 'flex';
     }
 
     // ─── SALES HISTORY & REVENUE ANALYTICS ENGINE ───────────────────
@@ -7925,54 +7941,91 @@
       }
     }
 
-    function closeModal() { document.getElementById('orderModal').style.display = 'none'; renderAll(); }
-    function closeModalOutside(e) { if (e.target.id === 'orderModal') closeModal(); }
+    function closeModal() {
+      const m = document.getElementById('orderModal');
+      if (m) m.style.display = 'none';
+      if (typeof renderAll === 'function') renderAll();
+    }
+    function closeModalOutside(e) {
+      if (e && e.target && e.target.id === 'orderModal') closeModal();
+    }
 
     // ─── Actions ──────────────────────────────────────────────────
     async function doMarkReady(id, batchCode = '') {
-      await markReady(id, batchCode);
-      closeModal();
-      showToast(batchCode ? `✅ Batch marked ready` : `✅ All orders marked ready for ${id}`);
+      try {
+        if (typeof markReady === 'function') {
+          await markReady(id, batchCode);
+        }
+        closeModal();
+        if (typeof syncAndRenderAll === 'function') {
+          await syncAndRenderAll(true);
+        }
+        showToast(batchCode ? `✅ Batch marked ready` : `✅ All orders marked ready for ${id}`, 'success');
+      } catch (e) {
+        console.error('doMarkReady error:', e);
+      }
     }
 
     async function doMarkServed(id, batchCode = '') {
-      await markServed(id, batchCode);
-      closeModal();
-      showToast(batchCode ? `🍽️ Batch served` : `🍽️ All orders served for ${id}`);
+      try {
+        if (typeof markServed === 'function') {
+          await markServed(id, batchCode);
+        }
+        closeModal();
+        if (typeof syncAndRenderAll === 'function') {
+          await syncAndRenderAll(true);
+        }
+        showToast(batchCode ? `🍽️ Batch served` : `🍽️ All orders served for ${id}`, 'success');
+      } catch (e) {
+        console.error('doMarkServed error:', e);
+      }
     }
 
     async function doBill(tableId) {
-      const order = getTableOrder(tableId);
-      const items = getOrderItemsList(order);
-      const totalCalculated = items.reduce((s, i) => s + (i.price * i.qty), 0);
-      const finalTotal = parseFloat(order.totalAmount || totalCalculated) || totalCalculated;
+      try {
+        const order = typeof getTableOrder === 'function' ? getTableOrder(tableId) : null;
+        if (!order) return;
+        const items = (typeof getOrderItemsList === 'function') ? getOrderItemsList(order) : (order.placedItems || order.items || []);
+        const totalCalculated = items.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
+        const finalTotal = parseFloat(order.totalAmount || totalCalculated) || totalCalculated;
 
-      const bill = generateBill(tableId);
-      localStorage.setItem('patelhotel_current_bill', JSON.stringify(bill));
+        const bill = (typeof generateBill === 'function') ? generateBill(tableId) : { ...order, billNo: 'BILL-' + Date.now().toString().slice(-6), total: finalTotal };
+        localStorage.setItem('patelhotel_current_bill', JSON.stringify(bill));
 
-      if (items.length > 0 && finalTotal > 0) {
-        const tInfo = ALL_TABLES.find(t => t.id === tableId);
-        const billId = bill.billNo || ('BILL-' + Math.floor(100000 + Math.random() * 900000));
-        const entry = {
-          id: billId,
-          tableId: tableId,
-          tableLabel: tInfo ? tInfo.label : tableId,
-          isAc: String(tableId).toLowerCase().includes('ac'),
-          customerName: order.customerName || 'Guest',
-          waiterName: (order.waiterVerified || order.verifiedByWaiter) ? (function (o) { const c = o.waiterName || o.verifiedByWaiter || o.assignedWaiter; return (!c || c === 'Waiter Staff' || c === 'Waiter' || c === 'Staff Member') ? 'Staff' : c; })(order) : '—',
-          items: items,
-          totalAmount: finalTotal,
-          timestamp: new Date().toISOString()
-        };
-        saveSalesHistoryEntry(entry);
+        if (items.length > 0 && finalTotal > 0) {
+          const allTables = typeof ALL_TABLES !== 'undefined' ? ALL_TABLES : [];
+          const tInfo = allTables.find(t => t.id === tableId || t.id === tableId.replace('-', ''));
+          const billId = bill.billNo || ('BILL-' + Math.floor(100000 + Math.random() * 900000));
+          const entry = {
+            id: billId,
+            tableId: tableId,
+            tableLabel: tInfo ? tInfo.label : ('Table ' + tableId),
+            isAc: String(tableId).toLowerCase().includes('ac'),
+            customerName: order.customerName || 'Guest',
+            waiterName: (order.waiterVerified || order.verifiedByWaiter) ? (function (o) { const c = o.waiterName || o.verifiedByWaiter || o.assignedWaiter; return (!c || c === 'Waiter Staff' || c === 'Waiter' || c === 'Staff Member') ? 'Staff' : c; })(order) : '—',
+            items: items,
+            totalAmount: finalTotal,
+            timestamp: new Date().toISOString()
+          };
+          if (typeof saveSalesHistoryEntry === 'function') {
+            saveSalesHistoryEntry(entry);
+          }
+        }
+
+        if (typeof clearTable === 'function') {
+          await clearTable(tableId);
+        }
+        closeModal();
+        if (typeof renderAll === 'function') renderAll();
+        showToast(`🧾 Bill Generated (₹${finalTotal.toFixed(2)})! Opening print invoice...`, 'success');
+
+        localStorage.setItem('patelhotel_admin_authenticated', 'true');
+        setTimeout(() => {
+          window.location.href = 'B4C1D6E3F7F8A2E9B4C1D6E3F7F89B?source=admin';
+        }, 150);
+      } catch (e) {
+        console.error('doBill error:', e);
       }
-
-      localStorage.setItem('patelhotel_admin_authenticated', 'true');
-      window.location.href = 'B4C1D6E3F7F8A2E9B4C1D6E3F7F89B?source=admin';
-      await clearTable(tableId);
-      closeModal();
-      renderAll();
-      showToast(`🧾 Bill Printed & ₹${finalTotal.toFixed(2)} Saved to Total Revenue! Table freed!`, 'success');
     }
 
     function reprintBill(tableId) {
