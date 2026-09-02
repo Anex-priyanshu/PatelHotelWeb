@@ -6,6 +6,7 @@
 const DB_NAME = 'PatelHotelSystemDB';
 const DB_VERSION = 1;
 
+let dbInstance = null;
 let systemChannel = null;
 try {
   if (typeof BroadcastChannel !== 'undefined') {

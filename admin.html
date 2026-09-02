@@ -3447,6 +3447,26 @@
 
     window.ALL_TABLES = getAllTablesDynamic();
 
+    function getSafeMenuData() {
+      try {
+        if (typeof window.MENU_DATA !== 'undefined' && window.MENU_DATA && window.MENU_DATA.items && window.MENU_DATA.items.length) {
+          return window.MENU_DATA;
+        }
+        if (typeof MENU_DATA !== 'undefined' && MENU_DATA && MENU_DATA.items && MENU_DATA.items.length) {
+          return MENU_DATA;
+        }
+        const customItems = JSON.parse(localStorage.getItem('patelhotel_custom_menu_items') || '[]');
+        const customCategories = JSON.parse(localStorage.getItem('patelhotel_custom_categories') || '[]');
+        return { categories: customCategories, items: customItems };
+      } catch (e) {
+        return { categories: [], items: [] };
+      }
+    }
+
+    if (typeof getActiveMenuData === 'undefined') {
+      window.getActiveMenuData = getSafeMenuData;
+    }
+
     // ─── Global Admin Credentials Helper ──────────────────────────
     function getAdminCredentials() {
       try {
