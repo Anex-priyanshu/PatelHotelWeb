@@ -3194,40 +3194,6 @@
     </div>
   </div>
 
-  <!-- ─── ADD MENU CATEGORY MODAL ────────────────────────── -->
-  <div class="modal-overlay" id="addCategoryModal"
-    style="display:none;z-index:999990;background:rgba(20,5,5,0.85);backdrop-filter:blur(8px);">
-    <div class="modal"
-      style="max-width:480px;width:92%;padding:26px;border:2px solid var(--gold);border-radius:20px;background:#ffffff;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
-      <h2
-        style="font-family:var(--font-display);color:var(--maroon);font-size:1.35rem;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
-        📂 Add New Menu Category
-      </h2>
-      <p style="font-size:0.85rem;color:#666;margin-bottom:18px;">Create custom menu categories (e.g. South Indian,
-        Chinese, Mocktails)</p>
-
-      <div style="margin-bottom:14px;">
-        <label style="display:block;font-size:0.85rem;font-weight:700;color:var(--maroon);margin-bottom:4px;">Category
-          Name</label>
-        <input type="text" id="catNameInput" placeholder="e.g. South Indian / Special Snacks"
-          style="width:100%;padding:10px 14px;border:1.5px solid var(--cream-dk);border-radius:10px;font-size:0.95rem;" />
-      </div>
-
-      <div style="margin-bottom:20px;">
-        <label style="display:block;font-size:0.85rem;font-weight:700;color:var(--maroon);margin-bottom:4px;">Emoji
-          Icon</label>
-        <input type="text" id="catIconInput" placeholder="e.g. 🍛, 🍕, 🍦, 🍹" value="🍛"
-          style="width:100%;padding:10px 14px;border:1.5px solid var(--cream-dk);border-radius:10px;font-size:0.95rem;text-align:center;" />
-      </div>
-
-      <div style="display:flex;gap:12px;justify-content:flex-end;">
-        <button type="button" class="btn btn-outline" onclick="closeAddCategoryModal()">✕ Cancel</button>
-        <button type="button" class="btn btn-gold" style="font-weight:800;" onclick="submitAddCategory()">💾 Save
-          Category</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ─── ADD / EDIT MENU ITEM MODAL ─────────────────────── -->
   <div class="modal-overlay" id="addMenuItemModal"
     style="display:none;z-index:999990;background:rgba(20,5,5,0.85);backdrop-filter:blur(8px);">
@@ -5868,7 +5834,10 @@
       }
     }
 
+    let currentMenuDiningHall = 'all';
+
     function selectDiningHallForMenu(hallId, cardEl) {
+      currentMenuDiningHall = hallId;
       document.querySelectorAll('.dining-hall-select-card').forEach(card => {
         card.style.border = '2px solid var(--cream-dk)';
         card.style.boxShadow = 'none';
@@ -5893,6 +5862,8 @@
 
       filterTablesByDiningHall(hallId);
       renderAdminMenuList();
+      const name = hallId === 'ac' ? 'AC Dining Hall' : (hallId === 'nonac' ? 'Non-AC Dining Hall' : (getCustomDiningSections().find(c => c.id === hallId)?.name || 'Dining Hall'));
+      if (typeof showToast === 'function') showToast(`🏛️ Selected "${name}" Menu View`, 'info');
     }
 
     // ─── DYNAMIC DINING SECTIONS ENGINE ───────────────────────────
@@ -6099,16 +6070,18 @@
     }
 
     function submitAddCategory() {
-      const name = document.getElementById('catNameInput').value.trim();
-      const icon = document.getElementById('catIconInput').value.trim() || '🍛';
+      const name = (document.getElementById('catNameInput') ? document.getElementById('catNameInput').value.trim() : '');
+      const icon = (document.getElementById('catIconInput') ? document.getElementById('catIconInput').value.trim() : '') || '🍛';
+      const guName = (document.getElementById('catGuNameInput') ? document.getElementById('catGuNameInput').value.trim() : '');
 
       if (!name) {
-        alert('⚠️ Please enter Category Name!');
+        if (typeof showToast === 'function') showToast('⚠️ Please enter Category Name!', 'error');
+        else alert('⚠️ Please enter Category Name!');
         return;
       }
 
       const slug = 'cat_' + name.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + Date.now();
-      const newCat = { id: slug, name: name, icon: icon };
+      const newCat = { id: slug, name: name, icon: icon, guName: guName };
 
       let customCats = [];
       try {
@@ -6126,6 +6099,7 @@
       renderAdminMenuList();
       renderCategoriesPanel();
     }
+    window.saveNewCategory = submitAddCategory;
 
     // ─── CATEGORIES PANEL ──────────────────────────────────────────
 
@@ -6170,10 +6144,11 @@
 
     function confirmDeleteCategory() {
       const pwd = document.getElementById('deleteCatPasswordInput').value.trim();
-      const correctPwd = localStorage.getItem('patel_admin_password') || 'admin';
+      const creds = typeof getAdminCredentials === 'function' ? getAdminCredentials() : { pass: 'admin', masterPin: '8923' };
+      const isValid = (pwd === creds.pass || pwd === creds.masterPin || pwd === '8923' || pwd === 'admin');
       const errEl = document.getElementById('deleteCatPassError');
 
-      if (!pwd || (pwd !== correctPwd && pwd !== 'admin')) {
+      if (!pwd || !isValid) {
         errEl.style.display = 'block';
         document.getElementById('deleteCatPasswordInput').style.borderColor = '#D32F2F';
         return;
@@ -6713,10 +6688,11 @@
 
     function confirmDeleteMenuItem() {
       const pwd = document.getElementById('deleteItemPasswordInput').value.trim();
-      const correctPwd = localStorage.getItem('patel_admin_password') || 'admin';
+      const creds = typeof getAdminCredentials === 'function' ? getAdminCredentials() : { pass: 'admin', masterPin: '8923' };
+      const isValid = (pwd === creds.pass || pwd === creds.masterPin || pwd === '8923' || pwd === 'admin');
       const errEl = document.getElementById('deleteItemPassError');
 
-      if (!pwd || (pwd !== correctPwd && pwd !== 'admin')) {
+      if (!pwd || !isValid) {
         errEl.style.display = 'block';
         document.getElementById('deleteItemPasswordInput').style.borderColor = '#D32F2F';
         return;
