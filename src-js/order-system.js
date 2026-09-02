@@ -80,56 +80,25 @@ window.PatelSecureStorage = {
   }
 };
 
-// ─── AUTOMATIC GLOBAL END-TO-END STORAGE INTERCEPTOR ─────────────
+// ─── AUTOMATIC STORAGE MIGRATION & UNWRAPPER ─────────────
 (function () {
-  const originalSetItem = Storage.prototype.setItem;
-  const originalGetItem = Storage.prototype.getItem;
-
-  const AUTO_ENCRYPT_KEYS = [
-    'patel', 'order', 'sales', 'menu', 'setting', 'custom', 'table', 'waiter', 'admin', 'bill'
-  ];
-
-  function isTargetKey(key) {
-    if (!key) return false;
-    const lower = String(key).toLowerCase();
-    return AUTO_ENCRYPT_KEYS.some(k => lower.includes(k));
-  }
-
-  Storage.prototype.setItem = function (key, value) {
-    try {
-      if (isTargetKey(key) && typeof value === 'string' && !value.startsWith(PATEL_VAULT_TAG)) {
-        const encryptedValue = PATEL_VAULT_TAG + PatelCrypto.encrypt(value);
-        return originalSetItem.call(this, key, encryptedValue);
-      }
-    } catch (e) { }
-    return originalSetItem.call(this, key, value);
-  };
-
-  Storage.prototype.getItem = function (key) {
-    const raw = originalGetItem.call(this, key);
-    if (!raw || typeof raw !== 'string') return raw;
-
-    if (raw.startsWith(PATEL_VAULT_TAG)) {
-      try {
-        const body = raw.substring(PATEL_VAULT_TAG.length);
-        const dec = PatelCrypto.decrypt(body);
-        return typeof dec === 'string' ? dec : JSON.stringify(dec);
-      } catch (e) {
-        return raw;
+  try {
+    if (typeof localStorage === 'undefined') return;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      const val = localStorage.getItem(key);
+      if (val && typeof val === 'string' && val.startsWith(PATEL_VAULT_TAG)) {
+        try {
+          const body = val.substring(PATEL_VAULT_TAG.length);
+          const dec = PatelCrypto.decrypt(body);
+          if (dec !== null) {
+            localStorage.setItem(key, typeof dec === 'string' ? dec : JSON.stringify(dec));
+          }
+        } catch(e) {}
       }
     }
-
-    if (isTargetKey(key) && !raw.startsWith('{') && !raw.startsWith('[') && !raw.startsWith('"')) {
-      try {
-        const legacyDec = PatelCrypto.decrypt(raw);
-        if (legacyDec !== null) {
-          return typeof legacyDec === 'string' ? legacyDec : JSON.stringify(legacyDec);
-        }
-      } catch (e) { }
-    }
-
-    return raw;
-  };
+  } catch(e) {}
 })();
 
 
@@ -439,12 +408,11 @@ function getAllOrders() {
 function saveAllOrders(orders) {
   const normalized = {};
   try {
-    Object.keys(orders).forEach(key => {
+    Object.keys(orders || {}).forEach(key => {
       const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
       normalized[normKey] = orders[key];
     });
-    const encrypted = PatelCrypto.encrypt(normalized);
-    localStorage.setItem(ORDER_KEY, encrypted);
+    localStorage.setItem(ORDER_KEY, JSON.stringify(normalized));
   } catch(e) {}
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: normalized }));
