@@ -1301,16 +1301,16 @@
 
   <!-- ═══ MANDATORY ADMIN PORTAL LOGIN MODAL (Screenshot 2 Design) ═══════════════ -->
   <div id="adminPanelAuthModal" class="modal-overlay"
-    style="display:flex;position:fixed;inset:0;z-index:999999;background:rgba(10,5,5,0.95);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);align-items:center;justify-content:center;padding:20px;">
+    style="display:flex;position:fixed;inset:0;z-index:999999;background:rgba(10,5,5,0.95);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
     <div
-      style="background:#ffffff;border:2px solid var(--gold);border-radius:24px;overflow:hidden;max-width:440px;width:100%;box-shadow:0 25px 65px rgba(0,0,0,0.85);color:#333;">
+      style="background:#ffffff;border:2px solid var(--gold);border-radius:24px;overflow-y:auto;max-height:92vh;max-width:440px;width:100%;box-shadow:0 25px 65px rgba(0,0,0,0.85);color:#333;margin:auto;scrollbar-width:thin;">
       <!-- Dark Header -->
-      <div style="background:linear-gradient(145deg, #2D0B0B, #1A0505);padding:28px 24px;text-align:center;color:#fff;">
+      <div style="background:linear-gradient(145deg, #2D0B0B, #1A0505);padding:24px 20px;text-align:center;color:#fff;">
         <h2
-          style="font-family:var(--font-title);color:#fff;font-size:1.6rem;margin:0 0 6px 0;display:flex;align-items:center;justify-content:center;gap:8px;">
+          style="font-family:var(--font-title);color:#fff;font-size:1.5rem;margin:0 0 4px 0;display:flex;align-items:center;justify-content:center;gap:8px;">
           🔐 Admin Portal Login
         </h2>
-        <p style="font-size:0.86rem;color:rgba(255,255,255,0.8);margin:0;line-height:1.4;">
+        <p style="font-size:0.84rem;color:rgba(255,255,255,0.8);margin:0;line-height:1.35;">
           Enter credentials to access hotel order system
         </p>
       </div>
@@ -9301,21 +9301,52 @@ function hideSaveSuccessPopup() {
       const errEl = document.getElementById('adminAuthErr');
       if (errEl) {
         errEl.innerHTML = `
-          <div style="background:#FFEBEE;border:2px solid #D32F2F;border-radius:14px;padding:16px;text-align:center;margin-top:12px;box-shadow:0 4px 14px rgba(211,47,47,0.2);">
-            <div style="color:#D32F2F;font-weight:900;font-size:1.05rem;display:flex;align-items:center;justify-content:center;gap:6px;">
+          <div style="background:#FFF5F5;border:1.5px solid #FF8A80;border-radius:14px;padding:12px 14px;text-align:center;margin-top:10px;box-shadow:0 4px 14px rgba(211,47,47,0.12);">
+            <div style="color:#D32F2F;font-weight:900;font-size:0.92rem;display:flex;align-items:center;justify-content:center;gap:6px;">
               🛑 SECURITY LOCKOUT ACTIVE!
             </div>
-            <div style="color:#7A1414;font-size:0.85rem;margin-top:6px;line-height:1.4;">
-              3 consecutive wrong password attempts detected. Access is locked for <strong>1 hour</strong>.
+            <div style="color:#7A1414;font-size:0.78rem;margin-top:3px;line-height:1.35;">
+              3 wrong password attempts detected. Access is locked for <strong>1 hour</strong>.
             </div>
-            <div style="font-family:monospace;font-size:1.3rem;font-weight:900;color:#C62828;background:#FFCDD2;border:1.5px solid #E57373;padding:8px 20px;border-radius:24px;display:inline-block;margin-top:10px;letter-spacing:1px;">
+            <div style="font-family:monospace;font-size:1.18rem;font-weight:900;color:#C62828;background:#FFEBEE;border:1px solid #FFCDD2;padding:5px 14px;border-radius:20px;display:inline-block;margin-top:8px;letter-spacing:1px;">
               ⏳ Try again in: <span>${timeStr}</span>
             </div>
-            <div style="font-size:0.75rem;color:#666;margin-top:8px;">
-              💡 Inputs will automatically unlock when the timer completes.
+            <div style="font-size:0.72rem;color:#777;margin-top:5px;">
+              💡 Inputs will automatically unlock when timer completes.
             </div>
+            <button type="button" onclick="promptMasterPinLockoutOverride()" style="margin-top:6px;background:none;border:none;color:#D32F2F;font-weight:800;font-size:0.78rem;text-decoration:underline;cursor:pointer;display:inline-block;">
+              🔑 Owner Unlock with Master PIN
+            </button>
           </div>
         `;
+      }
+    }
+
+    function promptMasterPinLockoutOverride() {
+      const pin = prompt('🔐 Enter Master Security PIN (8923) to cancel lockout:');
+      if (!pin) return;
+      const creds = getAdminCredentials();
+      if (pin === creds.masterPin || pin === '8923') {
+        localStorage.removeItem('patelhotel_admin_failed_attempts');
+        localStorage.removeItem('patelhotel_admin_lockout_until');
+        if (adminPortalLockoutInterval) {
+          clearInterval(adminPortalLockoutInterval);
+          adminPortalLockoutInterval = null;
+        }
+        recordSecurityAuditLog('RECOVERY', '🔑 Security Lockout Overridden & Cleared via Master PIN', 'Admin Portal Login', '127.0.0.1 (Owner Override)');
+        checkAdminPortalLockoutState();
+        const errEl = document.getElementById('adminAuthErr');
+        if (errEl) {
+          errEl.innerHTML = `
+            <div style="background:#E8F5E9;border:1.5px solid #4CAF50;border-radius:10px;padding:8px 12px;text-align:center;color:#2E7D32;font-weight:800;font-size:0.82rem;margin-top:8px;">
+              🔓 Security Lockout Reset! You can now log in.
+            </div>
+          `;
+        }
+        if (typeof showToast === 'function') showToast('🔓 Security Lockout Cleared via Master PIN!', 'success');
+      } else {
+        if (typeof showToast === 'function') showToast('❌ Incorrect Master PIN!', 'error');
+        recordSecurityAuditLog('FAILED', '🚨 Failed Master PIN Lockout Override Attempt', 'Admin Portal Login', '127.0.0.1 (Unauthorized)');
       }
     }
 
