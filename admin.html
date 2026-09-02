@@ -3376,6 +3376,37 @@
       } catch (e) { return []; }
     }
 
+    function getAcTablesDynamic() {
+      const cnt = getAcTableCount();
+      const list = [];
+      for (let i = 1; i <= cnt; i++) {
+        list.push({ id: `AC${i}`, label: `Table ${i}`, hall: 'ac' });
+      }
+      return list;
+    }
+
+    function getNonAcTablesDynamic() {
+      const cnt = getNonAcTableCount();
+      const list = [];
+      for (let i = 1; i <= cnt; i++) {
+        const tid = `T-${String(i).padStart(2, '0')}`;
+        list.push({ id: tid, label: `Table ${tid}`, hall: 'nonac' });
+      }
+      return list;
+    }
+
+    function getAllTablesDynamic() {
+      const custom = getCustomDiningSections();
+      const list = [...getAcTablesDynamic(), ...getNonAcTablesDynamic()];
+      custom.forEach(sec => {
+        for (let i = 1; i <= (sec.tableCount || 5); i++) {
+          const tid = `${sec.prefix || 'C'}${i < 10 ? '0' + i : i}`;
+          list.push({ id: tid, label: `${sec.name || 'Section'} ${i}`, hall: sec.id || 'custom' });
+        }
+      });
+      return list;
+    }
+
     function cleanupBilledOrders() {
       try {
         const orders = getAllOrders();
@@ -3414,9 +3445,7 @@
       }
     }
 
-    if (typeof ALL_TABLES === 'undefined') {
-      window.ALL_TABLES = getSafeAllTables();
-    }
+    window.ALL_TABLES = getAllTablesDynamic();
 
     // ─── Global Admin Credentials Helper ──────────────────────────
     function getAdminCredentials() {
