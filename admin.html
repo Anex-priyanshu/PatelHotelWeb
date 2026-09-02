@@ -4788,8 +4788,10 @@
     }
 
     function testRecordFailedSecurityAttempt() {
-      recordSecurityAuditLog('FAILED', '🚨 Failed Login Attempt (Invalid Password / Unauthorized IP blocked)', 'Admin Login', '192.168.1.104');
-      if (typeof showToast === 'function') showToast('🚨 Failed Security Event Logged & Captured in Audit Table!', 'warning');
+      let cnt = parseInt(localStorage.getItem('patelhotel_failed_attempts_count') || '0', 10) + 1;
+      localStorage.setItem('patelhotel_failed_attempts_count', cnt);
+      recordSecurityAuditLog('FAILED', '🚨 Failed Login Attempt #' + cnt + ' (Wrong Password entered - Access Denied & Logged)', 'Admin Login', '192.168.1.104');
+      if (typeof showToast === 'function') showToast('🚨 Failed Attempt #' + cnt + ' Logged & Captured in Audit History!', 'warning');
     }
 
     function renderSecurityLogsTable() {
@@ -4807,8 +4809,14 @@
         logsList = [];
       }
 
-      if (!logsList || logsList.length === 0) {
-        logsList = getInitialSecurityLogs();
+      const hasFailed = logsList.some(l => l.status === 'FAILED');
+      if (!logsList || logsList.length === 0 || !hasFailed) {
+        const initial = getInitialSecurityLogs();
+        const map = new Map();
+        [...logsList, ...initial].forEach(item => {
+          if (item && item.id && !map.has(item.id)) map.set(item.id, item);
+        });
+        logsList = Array.from(map.values());
         try {
           localStorage.setItem('patelhotel_security_logs', JSON.stringify(logsList));
         } catch (e) { }
@@ -9270,13 +9278,19 @@ function hideSaveSuccessPopup() {
         _completeAdminLogin();
       } else {
         adminAuthAttempts = (adminAuthAttempts || 0) + 1;
+        let totalFailedCount = parseInt(localStorage.getItem('patelhotel_failed_attempts_count') || '0', 10) + 1;
+        localStorage.setItem('patelhotel_failed_attempts_count', totalFailedCount);
+
+        if (typeof recordSecurityAuditLog === 'function') {
+          recordSecurityAuditLog('FAILED', `🚨 Failed Login Attempt #${totalFailedCount} (Wrong Password entered for user: "${enteredUser}")`, 'Admin Login', '127.0.0.1 (Client Device)');
+        }
         if (errEl) {
-          errEl.textContent = `❌ Incorrect Username or Password! Access Denied (Attempt ${adminAuthAttempts}/3).`;
+          errEl.innerHTML = `❌ Incorrect Username or Password! Access Denied.<br><span style="font-size:0.8rem;color:#D32F2F;font-weight:700;">⚠️ Failed Attempt #${totalFailedCount} recorded in Security Audit Logs!</span>`;
           errEl.style.display = 'block';
         }
         passInp.value = '';
         passInp.focus();
-        if (typeof showToast === 'function') showToast('❌ Incorrect Username or Password!', 'error');
+        if (typeof showToast === 'function') showToast(`❌ Incorrect Password! (Failed Attempt #${totalFailedCount})`, 'error');
       }
     }
 
