@@ -1165,44 +1165,9 @@ async function syncSettingsFromFirebase() {
         }
       }
     }
-    await syncOrdersFromFirebase();
   } catch (e) {
     console.warn("Failed to sync settings from Firebase:", e);
   }
-}
-
-async function syncOrdersFromFirebase() {
-  try {
-    const res = await fetch(`${FIREBASE_DB_URL}/orders.json`);
-    if (res.ok) {
-      const remoteOrders = await res.json();
-      if (remoteOrders && typeof remoteOrders === 'object') {
-        const localOrders = typeof getAllOrders === 'function' ? getAllOrders() : {};
-        let updated = false;
-        Object.keys(remoteOrders).forEach(tId => {
-          if (remoteOrders[tId]) {
-            const cleanTId = (typeof cleanTableId === 'function' ? cleanTableId(tId) : null) || tId;
-            if (JSON.stringify(remoteOrders[tId]) !== JSON.stringify(localOrders[cleanTId])) {
-              localOrders[cleanTId] = remoteOrders[tId];
-              updated = true;
-            }
-          }
-        });
-        if (updated) {
-          if (typeof saveAllOrders === 'function') saveAllOrders(localOrders);
-          else localStorage.setItem(ORDER_KEY, JSON.stringify(localOrders));
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: localOrders }));
-          }
-        }
-      }
-    }
-  } catch (e) {
-    console.warn("Failed to sync orders from Firebase:", e);
-  }
-}
-if (typeof window !== 'undefined') {
-  window.syncOrdersFromFirebase = syncOrdersFromFirebase;
 }
 
 async function saveSettingsToFirebase(data) {
