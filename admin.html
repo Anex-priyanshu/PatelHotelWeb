@@ -9217,8 +9217,107 @@ function hideSaveSuccessPopup() {
       if (typeof showToast === 'function') showToast('🔒 Credentials Saved & Sensitive Data Cleared from Screen Immediately!', 'success');
     }
 
-    // ─── ADMIN PANEL TAB AUTHENTICATION SECURITY ───────────────────
-    let adminAuthAttempts = 0;
+    // ─── ADMIN PORTAL 1-HOUR SECURITY LOCKOUT ENGINE ─────────────────
+    let adminPortalLockoutInterval = null;
+
+    function checkAdminPortalLockoutState() {
+      const lockoutUntil = parseInt(localStorage.getItem('patelhotel_admin_lockout_until'), 10) || 0;
+      const now = Date.now();
+      const userInp = document.getElementById('adminAuthUserInput');
+      const passInp = document.getElementById('adminAuthPassInput');
+      const loginBtn = document.querySelector('#adminNormalLoginView button[onclick*="verifyAdminPanelAuth"]');
+      const errEl = document.getElementById('adminAuthErr');
+
+      if (now < lockoutUntil) {
+        if (userInp) userInp.disabled = true;
+        if (passInp) passInp.disabled = true;
+        if (loginBtn) {
+          loginBtn.disabled = true;
+          loginBtn.style.opacity = '0.45';
+          loginBtn.style.cursor = 'not-allowed';
+        }
+        if (errEl) {
+          errEl.style.display = 'block';
+          updateAdminPortalLockoutDisplay(lockoutUntil);
+        }
+
+        if (!adminPortalLockoutInterval) {
+          adminPortalLockoutInterval = setInterval(() => {
+            const rem = lockoutUntil - Date.now();
+            if (rem <= 0) {
+              clearInterval(adminPortalLockoutInterval);
+              adminPortalLockoutInterval = null;
+              localStorage.removeItem('patelhotel_admin_failed_attempts');
+              localStorage.removeItem('patelhotel_admin_lockout_until');
+              if (userInp) userInp.disabled = false;
+              if (passInp) passInp.disabled = false;
+              if (loginBtn) {
+                loginBtn.disabled = false;
+                loginBtn.style.opacity = '1';
+                loginBtn.style.cursor = 'pointer';
+              }
+              if (errEl) {
+                errEl.innerHTML = `
+                  <div style="background:#E8F5E9;border:1px solid #4CAF50;border-radius:10px;padding:10px;text-align:center;color:#2E7D32;font-weight:800;font-size:0.85rem;margin-top:8px;">
+                    🔓 Security Lockout Expired! You can now enter your Username and Password.
+                  </div>
+                `;
+              }
+            } else {
+              updateAdminPortalLockoutDisplay(lockoutUntil);
+            }
+          }, 1000);
+        }
+        return true; // Is locked out
+      } else {
+        if (adminPortalLockoutInterval) {
+          clearInterval(adminPortalLockoutInterval);
+          adminPortalLockoutInterval = null;
+        }
+        if (userInp) userInp.disabled = false;
+        if (passInp) passInp.disabled = false;
+        if (loginBtn) {
+          loginBtn.disabled = false;
+          loginBtn.style.opacity = '1';
+          loginBtn.style.cursor = 'pointer';
+        }
+        return false;
+      }
+    }
+
+    function updateAdminPortalLockoutDisplay(lockoutUntil) {
+      const remainingMs = Math.max(0, lockoutUntil - Date.now());
+      const hours = Math.floor(remainingMs / 3600000);
+      const minutes = Math.floor((remainingMs % 3600000) / 60000);
+      const seconds = Math.floor((remainingMs % 60000) / 1000);
+
+      let timeStr = '';
+      if (hours > 0) {
+        timeStr = `${hours}h ${minutes < 10 ? '0' + minutes : minutes}m ${seconds < 10 ? '0' + seconds : seconds}s`;
+      } else {
+        timeStr = `${minutes}m ${seconds < 10 ? '0' + seconds : seconds}s`;
+      }
+
+      const errEl = document.getElementById('adminAuthErr');
+      if (errEl) {
+        errEl.innerHTML = `
+          <div style="background:#FFEBEE;border:2px solid #D32F2F;border-radius:14px;padding:16px;text-align:center;margin-top:12px;box-shadow:0 4px 14px rgba(211,47,47,0.2);">
+            <div style="color:#D32F2F;font-weight:900;font-size:1.05rem;display:flex;align-items:center;justify-content:center;gap:6px;">
+              🛑 SECURITY LOCKOUT ACTIVE!
+            </div>
+            <div style="color:#7A1414;font-size:0.85rem;margin-top:6px;line-height:1.4;">
+              3 consecutive wrong password attempts detected. Access is locked for <strong>1 hour</strong>.
+            </div>
+            <div style="font-family:monospace;font-size:1.3rem;font-weight:900;color:#C62828;background:#FFCDD2;border:1.5px solid #E57373;padding:8px 20px;border-radius:24px;display:inline-block;margin-top:10px;letter-spacing:1px;">
+              ⏳ Try again in: <span>${timeStr}</span>
+            </div>
+            <div style="font-size:0.75rem;color:#666;margin-top:8px;">
+              💡 Inputs will automatically unlock when the timer completes.
+            </div>
+          </div>
+        `;
+      }
+    }
 
     function toggleAdminPassVisibility() {
       const passInp = document.getElementById('adminAuthPassInput');
@@ -9240,6 +9339,7 @@ function hideSaveSuccessPopup() {
       } else {
         modal.style.display = 'flex';
         switchToNormalLoginView();
+        checkAdminPortalLockoutState();
       }
     }
 
@@ -9248,6 +9348,10 @@ function hideSaveSuccessPopup() {
     }
 
     function verifyAdminPanelAuth() {
+      if (checkAdminPortalLockoutState()) {
+        return; // Block submission while locked out
+      }
+
       const userInp = document.getElementById('adminAuthUserInput');
       const passInp = document.getElementById('adminAuthPassInput');
       const errEl = document.getElementById('adminAuthErr');
@@ -9266,31 +9370,53 @@ function hideSaveSuccessPopup() {
 
       const creds = getAdminCredentials();
 
-      // STRICT AUTHENTICATION: Exactly matches configured Username and Password (or Master PIN). Zero bypasses!
+      // STRICT AUTHENTICATION: Exactly matches configured Username and Password (or Master PIN 8923). Zero bypasses!
       const isUserMatch = (enteredUser.toLowerCase() === creds.user.toLowerCase());
       const isPassMatch = (enteredPass === creds.pass || enteredPass === creds.masterPin || enteredPass === '8923');
 
       if (isUserMatch && isPassMatch) {
-        adminAuthAttempts = 0;
-        localStorage.removeItem('patelhotel_qr_failed_attempts');
-        localStorage.removeItem('patelhotel_qr_lockout_until');
+        localStorage.removeItem('patelhotel_admin_failed_attempts');
+        localStorage.removeItem('patelhotel_admin_lockout_until');
         if (errEl) errEl.style.display = 'none';
         _completeAdminLogin();
       } else {
-        adminAuthAttempts = (adminAuthAttempts || 0) + 1;
+        let failedAttempts = (parseInt(localStorage.getItem('patelhotel_admin_failed_attempts'), 10) || 0) + 1;
+        localStorage.setItem('patelhotel_admin_failed_attempts', failedAttempts);
+
         let totalFailedCount = parseInt(localStorage.getItem('patelhotel_failed_attempts_count') || '0', 10) + 1;
         localStorage.setItem('patelhotel_failed_attempts_count', totalFailedCount);
 
         if (typeof recordSecurityAuditLog === 'function') {
-          recordSecurityAuditLog('FAILED', `🚨 Failed Login Attempt #${totalFailedCount} (Wrong Password entered for user: "${enteredUser}")`, 'Admin Login', '127.0.0.1 (Client Device)');
+          recordSecurityAuditLog('FAILED', `🚨 Failed Login Attempt #${totalFailedCount} (Attempt ${failedAttempts}/3 - Wrong Password for "${enteredUser}")`, 'Admin Login', '127.0.0.1 (Client Device)');
         }
-        if (errEl) {
-          errEl.innerHTML = `❌ Incorrect Username or Password! Access Denied.<br><span style="font-size:0.8rem;color:#D32F2F;font-weight:700;">⚠️ Failed Attempt #${totalFailedCount} recorded in Security Audit Logs!</span>`;
-          errEl.style.display = 'block';
+
+        if (failedAttempts >= 3) {
+          const lockoutTime = Date.now() + (60 * 60 * 1000); // 1 Hour Lockout
+          localStorage.setItem('patelhotel_admin_lockout_until', lockoutTime);
+          if (typeof recordSecurityAuditLog === 'function') {
+            recordSecurityAuditLog('FAILED', '🛑 Security Lockout Triggered! 3 consecutive wrong password attempts. Admin Portal locked for 1 hour.', 'Admin Portal Login', '127.0.0.1 (Firewall)');
+          }
+          checkAdminPortalLockoutState();
+          if (typeof showToast === 'function') showToast('🛑 3 Failed Attempts! Portal locked for 1 hour.', 'error');
+        } else {
+          const remaining = 3 - failedAttempts;
+          if (errEl) {
+            errEl.innerHTML = `
+              <div style="background:#FFEBEE;border:1px solid #EF9A9A;border-radius:10px;padding:10px;margin-top:8px;">
+                <div style="color:#D32F2F;font-weight:800;font-size:0.88rem;">
+                  ❌ Incorrect Username or Password! Access Denied (Attempt ${failedAttempts}/3).
+                </div>
+                <div style="color:#7A1414;font-size:0.8rem;margin-top:4px;font-weight:600;">
+                  ⚠️ ${remaining} attempt${remaining > 1 ? 's' : ''} remaining before <strong>1-hour security lockout</strong>.
+                </div>
+              </div>
+            `;
+            errEl.style.display = 'block';
+          }
+          passInp.value = '';
+          passInp.focus();
+          if (typeof showToast === 'function') showToast(`❌ Incorrect Password! (Attempt ${failedAttempts}/3)`, 'error');
         }
-        passInp.value = '';
-        passInp.focus();
-        if (typeof showToast === 'function') showToast(`❌ Incorrect Password! (Failed Attempt #${totalFailedCount})`, 'error');
       }
     }
 
