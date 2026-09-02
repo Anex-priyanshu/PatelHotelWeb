@@ -634,6 +634,11 @@
       transform: none;
     }
 
+    .admin-content-area {
+      flex: 1;
+      min-width: 0;
+    }
+
     /* ─── Tactile Interactive POS Action Buttons ─── */
     .btn-pos-primary {
       background: linear-gradient(135deg, #2E7D32, #1B5E20) !important;
@@ -3327,6 +3332,92 @@
   <script src="order-system.js"></script>
   <script src="thermal-print.js"></script>
   <script>
+    // ─── Global Table & Order State Safe Helpers ─────────────────
+    var currentTableHallFilter = 'all';
+
+    function getSafeAllTables() {
+      if (typeof ALL_TABLES !== 'undefined' && Array.isArray(ALL_TABLES)) return ALL_TABLES;
+      if (window.ALL_TABLES && Array.isArray(window.ALL_TABLES)) return window.ALL_TABLES;
+      if (window.OrderSystem && typeof window.OrderSystem.getAllTablesDynamic === 'function') return window.OrderSystem.getAllTablesDynamic();
+      const acCnt = typeof getAcTableCount === 'function' ? getAcTableCount() : 10;
+      const nonacCnt = typeof getNonAcTableCount === 'function' ? getNonAcTableCount() : 10;
+      const list = [];
+      for (let i = 1; i <= acCnt; i++) list.push({ id: 'AC' + i, label: 'Table ' + i, hall: 'ac' });
+      for (let i = 1; i <= nonacCnt; i++) list.push({ id: 'T-' + String(i).padStart(2, '0'), label: 'Table ' + i, hall: 'nonac' });
+      return list;
+    }
+
+    function getAllOrders() {
+      try {
+        if (window.OrderSystem && typeof window.OrderSystem.getAllOrders === 'function') return window.OrderSystem.getAllOrders();
+        const raw = localStorage.getItem('patelhotel_orders');
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function getAcTableCount() {
+      try {
+        return parseInt(localStorage.getItem('patelhotel_ac_table_count') || '10', 10) || 10;
+      } catch (e) { return 10; }
+    }
+
+    function getNonAcTableCount() {
+      try {
+        return parseInt(localStorage.getItem('patelhotel_nonac_table_count') || '10', 10) || 10;
+      } catch (e) { return 10; }
+    }
+
+    function getCustomDiningSections() {
+      try {
+        const raw = localStorage.getItem('patelhotel_custom_dining_sections');
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+
+    function cleanupBilledOrders() {
+      try {
+        const orders = getAllOrders();
+        let changed = false;
+        Object.keys(orders).forEach(tId => {
+          if (orders[tId] && orders[tId].status === 'billed') {
+            orders[tId] = { status: 'empty', items: [], placedItems: [], draftItems: [] };
+            changed = true;
+          }
+        });
+        if (changed) {
+          localStorage.setItem('patelhotel_orders', JSON.stringify(orders));
+        }
+      } catch (e) {}
+    }
+
+    function getStatusColor(status) {
+      switch (status) {
+        case 'empty': return '#9E9E9E';
+        case 'placed': return '#FF9800';
+        case 'ready': return '#2196F3';
+        case 'served': return '#4CAF50';
+        case 'billed': return '#9C27B0';
+        default: return '#9E9E9E';
+      }
+    }
+
+    function getStatusLabel(status) {
+      switch (status) {
+        case 'empty': return 'Available';
+        case 'placed': return 'Order Placed';
+        case 'ready': return 'Ready / In Kitchen';
+        case 'served': return 'Served / Dining';
+        case 'billed': return 'Billed';
+        default: return status || 'Unknown';
+      }
+    }
+
+    if (typeof ALL_TABLES === 'undefined') {
+      window.ALL_TABLES = getSafeAllTables();
+    }
+
     // ─── Global Admin Credentials Helper ──────────────────────────
     function getAdminCredentials() {
       try {
@@ -5068,7 +5159,7 @@
       });
     }
 
-    let currentTableHallFilter = 'all';
+    currentTableHallFilter = currentTableHallFilter || 'all';
 
     function getAcTableCount() {
       return parseInt(localStorage.getItem('patelhotel_ac_table_count')) || 10;
