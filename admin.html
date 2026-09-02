@@ -405,11 +405,34 @@
   </div>
 </div>
 
-<!-- ═══ ADMIN LOGIN MODAL (HIDDEN BY DEFAULT) ═════════════════ -->
-<div class="modal-overlay" id="adminLoginModal" style="display:none;">
+<!-- ═══ ADMIN LOGIN MODAL (ZERO TRUST GATEWAY) ═════════════════ -->
+<div class="modal-overlay" id="adminLoginModal" style="display:flex;z-index:99999;background:rgba(20,5,5,0.92);backdrop-filter:blur(10px);">
   <div class="modal" style="max-width:420px;border:1px solid var(--gold);box-shadow:0 24px 90px rgba(0,0,0,0.8);">
     <div class="modal-header" style="text-align:center;">
-      <h2 style="justify-content:center;display:flex;align-items:center;gap:8px;">🔐 Admin Portal</h2>
+      <h2 style="justify-content:center;display:flex;align-items:center;gap:8px;">🔐 Admin Portal Login</h2>
+      <div style="font-size:0.82rem;opacity:0.8;margin-top:4px;">Enter credentials to access hotel order system</div>
+    </div>
+    <div class="modal-body" style="padding:24px;">
+      <form id="adminLoginForm" onsubmit="return handleAdminLogin(event)">
+        <div style="margin-bottom:16px;">
+          <label style="display:block;font-size:0.85rem;font-weight:700;color:var(--maroon);margin-bottom:6px;">Username</label>
+          <input type="text" id="adminUsername" class="input-field" placeholder="Enter admin username (e.g. admin)" style="width:100%;padding:10px 14px;border:1.5px solid var(--cream-dk);border-radius:8px;font-size:0.95rem;" />
+        </div>
+        <div style="margin-bottom:20px;">
+          <label style="display:block;font-size:0.85rem;font-weight:700;color:var(--maroon);margin-bottom:6px;">Password</label>
+          <div style="position:relative;display:flex;align-items:center;">
+            <input type="password" id="adminPassword" class="input-field" placeholder="Enter password (e.g. admin)" style="width:100%;padding:10px 42px 10px 14px;border:1.5px solid var(--cream-dk);border-radius:8px;font-size:0.95rem;" />
+            <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()" title="Show/Hide Password" style="position:absolute;right:8px;background:none;border:none;cursor:pointer;font-size:1.2rem;padding:4px 6px;color:var(--maroon);opacity:0.7;transition:opacity 0.2s ease;">👁️</button>
+          </div>
+        </div>
+        <div id="failedAttemptBadge" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:10px;font-size:0.85rem;font-weight:700;text-align:center;background:rgba(211,47,47,0.1);border:1.5px dashed rgba(211,47,47,0.4);color:#D32F2F;">
+          ⚠️ Failed Attempts: <span id="attemptCount">0</span>/5 &nbsp;•&nbsp; <span id="remainingCount">5</span> Remaining
+        </div>
+        <div id="adminLoginError" style="color:#D32F2F;font-size:0.85rem;margin-bottom:14px;display:none;font-weight:600;line-height:1.4;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;font-size:1rem;font-weight:700;justify-content:center;">
+          🔑 Authenticate &amp; Login
+        </button>
+      </form>
     </div>
   </div>
 </div>
@@ -424,34 +447,107 @@
 function togglePasswordVisibility() {
   const pwdInput = document.getElementById('adminPassword');
   const toggleBtn = document.getElementById('togglePasswordBtn');
-  if (pwdInput && pwdInput.type === 'password') {
+  if (pwdInput.type === 'password') {
     pwdInput.type = 'text';
-    if (toggleBtn) toggleBtn.textContent = '🙈';
-  } else if (pwdInput) {
+    toggleBtn.textContent = '🙈';
+  } else {
     pwdInput.type = 'password';
-    if (toggleBtn) toggleBtn.textContent = '👁️';
+    toggleBtn.textContent = '👁️';
   }
 }
 
 // ─── Clock ───────────────────────────────────────────────────
 function updateClock() {
   const now = new Date();
-  const el = document.getElementById('timeClock');
-  if (el) el.textContent = now.toLocaleTimeString('en-IN');
+  document.getElementById('timeClock').textContent = now.toLocaleTimeString('en-IN');
 }
 updateClock();
 setInterval(updateClock, 1000);
 
-// ─── Direct Admin Access ─────────────────────────────────────
+// ─── Zero Trust Admin Authentication Gateway ─────────────────
+let csrfToken = '';
+
+async function fetchCsrfToken() {
+  try {
+    const res = await fetch('/api/auth/csrf');
+    const data = await res.json();
+    if (data && data.csrfToken) csrfToken = data.csrfToken;
+  } catch (e) {}
+}
+fetchCsrfToken();
+
+// ─── Failed Attempts & Lockout Tracker (1 Hour Loop) ────────────────────────
+let localFailedAttempts = parseInt(localStorage.getItem('patel_login_failed_attempts') || '0');
+let lockUntilTime = parseInt(localStorage.getItem('patel_login_lock_until') || '0');
+
+function checkLocalLockout() {
+  const errEl = document.getElementById('adminLoginError');
+  const badgeEl = document.getElementById('failedAttemptBadge');
+  const attemptCountEl = document.getElementById('attemptCount');
+  const remainingCountEl = document.getElementById('remainingCount');
+  const submitBtn = document.querySelector('#adminLoginForm button[type="submit"]');
+
+  lockUntilTime = parseInt(localStorage.getItem('patel_login_lock_until') || '0');
+
+  if (lockUntilTime && lockUntilTime > Date.now()) {
+    const minsLeft = Math.ceil((lockUntilTime - Date.now()) / 60000);
+    if (attemptCountEl) attemptCountEl.textContent = 5;
+    if (remainingCountEl) remainingCountEl.textContent = 0;
+    if (badgeEl) badgeEl.style.display = 'block';
+    if (errEl) {
+      errEl.textContent = `🚫 Account locked due to 5 failed login attempts! Please try again after ${minsLeft} minute(s).`;
+      errEl.style.display = 'block';
+    }
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.5';
+      submitBtn.style.cursor = 'not-allowed';
+    }
+    return true;
+  } else if (lockUntilTime && lockUntilTime <= Date.now()) {
+    // 1 Hour Lockout expired -> Automatically unlock in loop!
+    localStorage.removeItem('patel_login_failed_attempts');
+    localStorage.removeItem('patel_login_lock_until');
+    localFailedAttempts = 0;
+    lockUntilTime = 0;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = '1';
+      submitBtn.style.cursor = 'pointer';
+    }
+    if (badgeEl) badgeEl.style.display = 'none';
+    if (errEl) errEl.style.display = 'none';
+  }
+  return false;
+}
+
 function checkAdminAuth() {
-  const modal = document.getElementById('adminLoginModal');
-  if (modal) modal.style.display = 'none';
-  if (typeof renderAll === 'function') renderAll();
+  // Enforce authentication prompt on every fresh page visit/link open
+  localStorage.removeItem('patel_admin_auth');
+
+  if (checkLocalLockout()) {
+    document.getElementById('adminLoginModal').style.display = 'flex';
+    return;
+  }
+
+  const isAuthed = sessionStorage.getItem('patel_admin_auth') === 'true';
+  if (isAuthed) {
+    document.getElementById('adminLoginModal').style.display = 'none';
+    renderAll();
+    return;
+  }
+
+  document.getElementById('adminLoginModal').style.display = 'flex';
 }
 checkAdminAuth();
 
 function logoutAdmin() {
-  window.location.href = 'index.html';
+  if (confirm('Logout from Admin Portal?')) {
+    localStorage.removeItem('patel_admin_auth');
+    sessionStorage.removeItem('patel_admin_auth');
+    document.getElementById('adminLoginModal').style.display = 'flex';
+    showToast('Logged out from Admin Portal', 'info');
+  }
 }
 
 async function handleAdminLogin(e) {

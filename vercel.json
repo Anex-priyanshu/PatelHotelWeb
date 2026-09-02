@@ -11,35 +11,36 @@
       "status": 301
     },
     {
+      "src": "/admin",
+      "dest": "/admin.html"
+    },
+    {
       "src": "/P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F",
       "dest": "/admin.html"
+    },
+    {
+      "src": "/bill",
+      "dest": "/bill.html"
     },
     {
       "src": "/B4C1D6E3F7F8A2E9B4C1D6E3F7F89B",
       "dest": "/bill.html"
     },
     {
+      "src": "/order",
+      "dest": "/order.html"
+    },
+    {
       "src": "/A2E9B4C1D6E3F8A2E9B4C1D6E3F71D",
       "dest": "/order.html"
     },
     {
-      "src": "/E9B4C1D6E7F8A2E9B4C1D6E3F7F83F",
+      "src": "/waiter",
       "dest": "/waiter.html"
     },
     {
-      "src": "/order\\.html(?:\\?(.*))?$",
-      "headers": { "Location": "/A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?$1" },
-      "status": 301
-    },
-    {
-      "src": "/bill\\.html(?:\\?(.*))?$",
-      "headers": { "Location": "/B4C1D6E3F7F8A2E9B4C1D6E3F7F89B?$1" },
-      "status": 301
-    },
-    {
-      "src": "/(admin|waiter)(\\.html)?$",
-      "headers": { "Location": "/" },
-      "status": 301
+      "src": "/E9B4C1D6E7F8A2E9B4C1D6E3F7F83F",
+      "dest": "/waiter.html"
     },
     {
       "src": "/[A-Za-z0-9]{30}",
