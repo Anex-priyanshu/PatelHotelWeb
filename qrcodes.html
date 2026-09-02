@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4A0808" />
+  <title>Table QR Codes — Patel Hotel</title>
+  <link rel="icon" href="logo.png" type="image/png" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- QRCode.js library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { background: var(--cream); }
+
+    /* ─── Page Header ─────────── */
+    .qr-page-header {
+      background: linear-gradient(135deg, var(--maroon-dk), var(--dark));
+      padding: 24px 0;
+      margin-bottom: 0;
+    }
+    .qr-page-header-inner {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    }
+    .qr-brand { display: flex; align-items: center; gap: 12px; }
+    .qr-brand img { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--gold); }
+    .qr-brand-text h1 { font-family: var(--font-title); color: var(--gold-lt); font-size: 1.4rem; }
+    .qr-brand-text p { color: rgba(255,248,240,0.5); font-size: 0.82rem; }
+
+    /* ─── Print controls ──────── */
+    .print-controls {
+      background: #fff;
+      border-bottom: 2px solid var(--cream-dk);
+      padding: 16px 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow);
+    }
+    .print-controls-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .print-info { font-size: 0.85rem; color: var(--text-light); }
+    .print-info strong { color: var(--maroon); }
+
+    /* ─── QR Grid ─────────────── */
+    .qr-main { padding: 40px 0 60px; }
+
+    .qr-section-block { margin-bottom: 48px; }
+
+    .qr-section-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      font-family: var(--font-title);
+      font-size: 1.3rem;
+    }
+    .qr-section-header.ac-hdr {
+      background: linear-gradient(135deg, #E3F2FD, #BBDEFB);
+      color: #1565C0;
+      border-left: 6px solid #1976D2;
+    }
+    .qr-section-header.nonac-hdr {
+      background: linear-gradient(135deg, #FFF3E0, #FFE0B2);
+      color: var(--maroon);
+      border-left: 6px solid var(--saffron);
+    }
+    .qr-section-header .count-badge {
+      margin-left: auto;
+      background: rgba(0,0,0,0.1);
+      padding: 4px 14px;
+      border-radius: 50px;
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .qr-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 20px;
+    }
+
+    .qr-card-item {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px 16px 16px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(120,40,0,0.08);
+      border: 2px solid var(--cream-dk);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      page-break-inside: avoid;
+    }
+    .qr-card-item:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+    .qr-card-item.ac-qr { border-top: 5px solid #1976D2; }
+    .qr-card-item.nonac-qr { border-top: 5px solid var(--saffron); }
+
+    .qr-card-logo {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      margin: 0 auto 10px;
+    }
+    .qr-code-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 8px auto 12px;
+      padding: 8px;
+      background: #fff;
+      border: 1px solid var(--cream-dk);
+      border-radius: 8px;
+      width: 140px;
+      height: 140px;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    .qr-code-container canvas, .qr-code-container img {
+      display: block !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      margin: 0 auto !important;
+    }
+    .qr-table-id {
+      font-family: var(--font-title);
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .qr-card-item.ac-qr .qr-table-id { color: #1565C0; }
+    .qr-card-item.nonac-qr .qr-table-id { color: var(--maroon); }
+
+    .qr-table-type {
+      font-size: 0.72rem;
+      color: var(--text-light);
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+    .qr-hotel-name {
+      font-size: 0.68rem;
+      color: var(--text-light);
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+    .qr-scan-text {
+      font-size: 0.7rem;
+      color: rgba(201,168,76,0.7);
+      margin-top: 6px;
+      font-style: italic;
+    }
+
+    /* ─── Divider ─────────────── */
+    .section-divider {
+      text-align: center;
+      margin: 40px 0;
+      color: var(--gold);
+      font-size: 1.2rem;
+      letter-spacing: 8px;
+    }
+
+    /* ─── URL Config ──────────── */
+    .url-config-panel {
+      background: linear-gradient(135deg, var(--maroon-dk), var(--dark));
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 32px;
+      color: #fff;
+    }
+    .url-config-panel h3 { font-family: var(--font-display); color: var(--gold-lt); margin-bottom: 12px; }
+    .url-config-input-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .url-config-input-row input {
+      flex: 1;
+      min-width: 260px;
+      padding: 10px 16px;
+      border: 2px solid rgba(201,168,76,0.3);
+      border-radius: 50px;
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-size: 0.9rem;
+    }
+    .url-config-input-row input::placeholder { color: rgba(255,248,240,0.4); }
+    .url-config-input-row input:focus { border-color: var(--gold); outline: none; }
+
+    /* ─── Print Styles (Exactly 2 Large Cards per A4 Page) ────────── */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm 12mm;
+      }
+      .qr-page-header, .print-controls, .url-config-panel, .qr-no-print, .qr-section-header, .section-divider, .count-badge {
+        display: none !important;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .qr-main {
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .qr-section-block {
+        margin-bottom: 0 !important;
+      }
+      .qr-cards-grid {
+        display: block !important;
+      }
+      .qr-card-item {
+        box-shadow: none !important;
+        border: 3px solid #1565C0 !important;
+        border-radius: 20px !important;
+        padding: 24px 20px !important;
+        margin-bottom: 12mm !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        height: 128mm !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        background: #fff !important;
+      }
+      .qr-card-item.nonac-qr {
+        border-color: #D32F2F !important;
+        border-top-color: #D32F2F !important;
+      }
+      .qr-card-item.ac-qr {
+        border-color: #1565C0 !important;
+        border-top-color: #1565C0 !important;
+      }
+      /* Page break after every 2 cards -> Exactly 2 QR cards per printed A4 page */
+      .qr-card-item:nth-child(2n) {
+        page-break-after: always !important;
+        break-after: page !important;
+        margin-bottom: 0 !important;
+      }
+      .qr-card-logo {
+        width: 60px !important;
+        height: 60px !important;
+        margin: 0 auto 8px !important;
+        border: 2px solid #C9A84C !important;
+      }
+      .qr-code-container {
+        width: 220px !important;
+        height: 220px !important;
+        padding: 8px !important;
+        border: 2px solid #ccc !important;
+        border-radius: 12px !important;
+        margin: 8px auto !important;
+        background: #fff !important;
+      }
+      .qr-code-container img, .qr-code-container canvas {
+        width: 200px !important;
+        height: 200px !important;
+        max-width: 200px !important;
+        max-height: 200px !important;
+        display: block !important;
+        margin: 0 auto !important;
+      }
+      .qr-table-id {
+        font-size: 2.8rem !important;
+        font-weight: 900 !important;
+        margin-top: 4px !important;
+        margin-bottom: 2px !important;
+        letter-spacing: 1px !important;
+      }
+      .qr-card-item.ac-qr .qr-table-id { color: #1565C0 !important; }
+      .qr-card-item.nonac-qr .qr-table-id { color: #D32F2F !important; }
+
+      .qr-table-type {
+        font-size: 1.1rem !important;
+        font-weight: 700 !important;
+        color: #333 !important;
+        margin-bottom: 4px !important;
+      }
+      .qr-hotel-name {
+        font-size: 1.2rem !important;
+        font-weight: 800 !important;
+        color: #111 !important;
+        letter-spacing: 2px !important;
+      }
+      .qr-scan-text {
+        font-size: 0.95rem !important;
+        font-weight: 700 !important;
+        color: #C9A84C !important;
+        margin-top: 6px !important;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .qr-cards-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .qr-cards-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="qr-page-header">
+  <div class="container qr-page-header-inner">
+    <div class="qr-brand">
+      <img src="logo.png" alt="Patel Hotel Logo" />
+      <div class="qr-brand-text">
+        <h1>PATEL HOTEL</h1>
+        <p>Table QR Codes — AC & Non-AC Sections</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="index.html" class="btn btn-outline" style="border-color:rgba(201,168,76,0.4);color:var(--gold-lt);padding:10px 20px;font-size:0.85rem;">🏠 Home</a>
+    </div>
+  </div>
+</div>
+
+<!-- Print Controls Bar -->
+<div class="print-controls qr-no-print">
+  <div class="container print-controls-inner">
+    <div class="print-info">
+      <strong>20 QR Codes</strong> — 10 AC Tables + 10 Non-AC Tables
+      <span style="margin-left:16px;color:var(--saffron);">💡 Each QR links to the table ordering page</span>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" onclick="window.print()">🖨️ Print All QR Codes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="qr-main">
+  <div class="container">
+
+    <!-- URL & Security Config -->
+    <div class="url-config-panel qr-no-print">
+      <h3>⚙️ Configure Base URL & QR Security Mode</h3>
+      <p style="font-size:0.85rem;color:rgba(255,248,240,0.7);margin-bottom:12px;">
+        Choose Security Mode. <strong>🔒 In-App Website Scanner Only</strong> mode creates QR codes that <strong>Google Lens & external camera scanners CANNOT open as links</strong>! Customers must use the Website Scanner button to order.
+      </p>
+      <div class="url-config-input-row">
+        <select id="qrModeSelect" onchange="regenerateQR()" style="padding:10px 18px;border-radius:50px;border:2px solid var(--gold);background:#1f0a0a;color:#fff;font-weight:700;font-size:0.85rem;cursor:pointer;">
+          <option value="secure" selected>🔒 In-App Website Scanner Only (Google Lens Blocked)</option>
+          <option value="direct">🌐 Direct Web URL Link Mode</option>
+        </select>
+        <input type="text" id="baseUrlInput" placeholder="e.g. https://patel-hotel.vercel.app" />
+        <button class="btn btn-gold" onclick="regenerateQR()">🔄 Update & Regenerate QR</button>
+      </div>
+    </div>
+
+    <!-- AC Section -->
+    <div class="qr-section-block">
+      <div class="qr-section-header ac-hdr">
+        ❄️ AC Dining Section — Air Conditioned Hall
+        <span class="count-badge">10 Tables</span>
+      </div>
+      <div class="qr-cards-grid" id="acQrGrid"></div>
+    </div>
+
+    <div class="section-divider">✦ &nbsp;&nbsp; ✦ &nbsp;&nbsp; ✦</div>
+
+    <!-- Non-AC Section -->
+    <div class="qr-section-block">
+      <div class="qr-section-header nonac-hdr">
+        🌿 Non-AC Dining Section — Open Hall
+        <span class="count-badge">10 Tables</span>
+      </div>
+      <div class="qr-cards-grid" id="nonacQrGrid"></div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="qr-no-print" style="background:#fff;border-radius:var(--radius-lg);padding:32px;box-shadow:var(--shadow);margin-top:40px;">
+      <h3 style="font-family:var(--font-display);color:var(--maroon);margin-bottom:16px;">📋 How Secure QR Codes Work</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;">
+        <div style="padding:16px;background:var(--cream);border-radius:var(--radius);border-left:4px solid var(--gold);">
+          <div style="font-size:2rem;margin-bottom:8px;">1️⃣</div>
+          <strong>Print QR Cards</strong>
+          <p style="font-size:0.85rem;color:var(--text-light);margin-top:4px;">Print and laminate these QR cards for each dining table.</p>
+        </div>
+        <div style="padding:16px;background:var(--cream);border-radius:var(--radius);border-left:4px solid var(--gold);">
+          <div style="font-size:2rem;margin-bottom:8px;">2️⃣</div>
+          <strong>Google Lens Blocked</strong>
+          <p style="font-size:0.85rem;color:var(--text-light);margin-top:4px;">External scanners & Google Lens cannot open direct URLs from these QRs.</p>
+        </div>
+        <div style="padding:16px;background:var(--cream);border-radius:var(--radius);border-left:4px solid var(--gold);">
+          <div style="font-size:2rem;margin-bottom:8px;">3️⃣</div>
+          <strong>Scan via Website Scanner</strong>
+          <p style="font-size:0.85rem;color:var(--text-light);margin-top:4px;">Customers tap <code>📷 QR Scan & Order</code> on the Patel Hotel site to scan and order.</p>
+        </div>
+        <div style="padding:16px;background:var(--cream);border-radius:var(--radius);border-left:4px solid var(--gold);">
+          <div style="font-size:2rem;margin-bottom:8px;">4️⃣</div>
+          <strong>Instant Table Access</strong>
+          <p style="font-size:0.85rem;color:var(--text-light);margin-top:4px;">The site decodes the secure payload and opens the table menu instantly!</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ ADMIN LOGIN MODAL (EXACT MATCH WITH ADMIN.HTML) ═════════════════ -->
+<div class="modal-overlay" id="qrAdminLoginModal" style="position:fixed;top:0;left:0;width:100%;height:100%;display:flex;z-index:999999;background:rgba(20,5,5,0.94);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px;">
+  <div class="modal" style="max-width:420px;width:100%;background:#fff;border-radius:18px;overflow:hidden;border:1px solid var(--gold,#C9A84C);box-shadow:0 24px 90px rgba(0,0,0,0.8);animation:modalFadeIn 0.3s ease-out;">
+    <div class="modal-header" style="text-align:center;background:linear-gradient(135deg, #4A0808, #2a0404);padding:24px 20px;color:#fff;border-bottom:3px solid #C9A84C;">
+      <h2 style="justify-content:center;display:flex;align-items:center;gap:8px;font-family:var(--font-title, 'Playfair Display', serif);color:#fff;margin:0;font-size:1.5rem;">🔐 Admin Portal Login</h2>
+      <div style="font-size:0.82rem;opacity:0.85;margin-top:6px;color:rgba(255,248,240,0.8);">Enter credentials to access hotel order system</div>
+    </div>
+    <div class="modal-body" style="padding:24px;">
+      <form id="qrAdminLoginForm" onsubmit="handleQrAdminLogin(event)">
+        <div style="margin-bottom:16px;">
+          <label style="display:block;font-size:0.85rem;font-weight:700;color:var(--maroon,#4A0808);margin-bottom:6px;">Username</label>
+          <input type="text" id="qrAdminUsername" required class="input-field" placeholder="Enter admin username" style="width:100%;padding:11px 14px;border:1.5px solid var(--cream-dk,#e2d8ce);border-radius:8px;font-size:0.95rem;box-sizing:border-box;" />
+        </div>
+        <div style="margin-bottom:20px;">
+          <label style="display:block;font-size:0.85rem;font-weight:700;color:var(--maroon,#4A0808);margin-bottom:6px;">Password</label>
+          <div style="position:relative;display:flex;align-items:center;">
+            <input type="password" id="qrAdminPassword" required class="input-field" placeholder="Enter password" style="width:100%;padding:11px 42px 11px 14px;border:1.5px solid var(--cream-dk,#e2d8ce);border-radius:8px;font-size:0.95rem;box-sizing:border-box;" />
+            <button type="button" id="qrTogglePasswordBtn" onclick="toggleQrPasswordVisibility()" title="Show/Hide Password" style="position:absolute;right:8px;background:none;border:none;cursor:pointer;font-size:1.2rem;padding:4px 6px;color:var(--maroon,#4A0808);opacity:0.7;transition:opacity 0.2s ease;">👁️</button>
+          </div>
+        </div>
+        <div id="failedAttemptBadge" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:10px;font-size:0.85rem;font-weight:700;text-align:center;background:rgba(211,47,47,0.1);border:1.5px dashed rgba(211,47,47,0.4);color:#D32F2F;">
+          ⚠️ Failed Attempts: <span id="attemptCount">0</span>/5 &nbsp;•&nbsp; <span id="remainingCount">5</span> Remaining
+        </div>
+        <div id="qrAdminLoginError" style="color:#D32F2F;font-size:0.85rem;margin-bottom:14px;display:none;font-weight:600;line-height:1.4;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:13px;font-size:1rem;font-weight:700;justify-content:center;background:linear-gradient(135deg, var(--saffron, #E8610A), var(--maroon, #4A0808));color:#fff;border:none;border-radius:50px;cursor:pointer;box-shadow:0 4px 15px rgba(232,97,10,0.3);">
+          🔑 Authenticate & Login
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="system-db.js"></script>
+<script src="menu-data.js"></script>
+<script src="order-system.js"></script>
+<script>
+// ─── Password Eye Toggle ───────────
+function toggleQrPasswordVisibility() {
+  const pwdInput = document.getElementById('qrAdminPassword');
+  const toggleBtn = document.getElementById('qrTogglePasswordBtn');
+  if (!pwdInput) return;
+  if (pwdInput.type === 'password') {
+    pwdInput.type = 'text';
+    toggleBtn.textContent = '🙈';
+  } else {
+    pwdInput.type = 'password';
+    toggleBtn.textContent = '👁️';
+  }
+}
+
+// ─── Failed Attempts & 1-Hour Lockout Tracker (Looping) ───
+let localFailedAttempts = parseInt(localStorage.getItem('patel_login_failed_attempts') || '0');
+let lockUntilTime = parseInt(localStorage.getItem('patel_login_lock_until') || '0');
+
+function checkLocalLockout() {
+  const errEl = document.getElementById('qrAdminLoginError');
+  const badgeEl = document.getElementById('failedAttemptBadge');
+  const attemptCountEl = document.getElementById('attemptCount');
+  const remainingCountEl = document.getElementById('remainingCount');
+
+  if (lockUntilTime && lockUntilTime > Date.now()) {
+    const minsLeft = Math.ceil((lockUntilTime - Date.now()) / 60000);
+    if (attemptCountEl) attemptCountEl.textContent = 5;
+    if (remainingCountEl) remainingCountEl.textContent = 0;
+    if (badgeEl) badgeEl.style.display = 'block';
+    if (errEl) {
+      errEl.textContent = `🚫 Account locked due to 5 failed login attempts! Please try again after ${minsLeft} minute(s).`;
+      errEl.style.display = 'block';
+    }
+    return true;
+  } else if (lockUntilTime && lockUntilTime <= Date.now()) {
+    // 1 Hour Lockout Expired — Reset loop automatically
+    localStorage.removeItem('patel_login_failed_attempts');
+    localStorage.removeItem('patel_login_lock_until');
+    localFailedAttempts = 0;
+    lockUntilTime = 0;
+    if (badgeEl) badgeEl.style.display = 'none';
+    if (errEl) errEl.style.display = 'none';
+  }
+  return false;
+}
+
+function handleQrAdminLogin(e) {
+  if (e) e.preventDefault();
+  
+  // Check lockout status
+  if (checkLocalLockout()) return;
+
+  const username = document.getElementById('qrAdminUsername').value.trim();
+  const password = document.getElementById('qrAdminPassword').value.trim();
+  const errEl = document.getElementById('qrAdminLoginError');
+  const badgeEl = document.getElementById('failedAttemptBadge');
+  const attemptCountEl = document.getElementById('attemptCount');
+  const remainingCountEl = document.getElementById('remainingCount');
+
+  errEl.style.display = 'none';
+
+  const isMatchingAdminCreds = (username.toLowerCase() === 'admin' || username.toLowerCase() === 'patel') &&
+    (password.toLowerCase() === 'admin' || password === 'admin123' || password === 'patel123' || password === 'PATEL_SECRET_ADMIN_2026' || password === 'PATEL_X99_SECURE_ADMIN_KEY_88907_VAULT_2026' || password === 'Admin@PatelHotel2026!');
+
+  if (isMatchingAdminCreds) {
+    // Reset failed attempts & lockout timer on success
+    localStorage.removeItem('patel_login_failed_attempts');
+    localStorage.removeItem('patel_login_lock_until');
+    sessionStorage.setItem('patelhotel_qr_authenticated', 'true');
+    localFailedAttempts = 0;
+    lockUntilTime = 0;
+    
+    if (badgeEl) badgeEl.style.display = 'none';
+    document.getElementById('qrAdminLoginModal').style.display = 'none';
+    generateAllQR();
+  } else {
+    // Failed Login Attempt
+    localFailedAttempts += 1;
+    localStorage.setItem('patel_login_failed_attempts', localFailedAttempts);
+
+    if (localFailedAttempts >= 5) {
+      lockUntilTime = Date.now() + 60 * 60 * 1000; // 1 Hour Lockout
+      localStorage.setItem('patel_login_lock_until', lockUntilTime);
+      if (attemptCountEl) attemptCountEl.textContent = 5;
+      if (remainingCountEl) remainingCountEl.textContent = 0;
+      if (badgeEl) badgeEl.style.display = 'block';
+      errEl.textContent = '🚫 Account locked due to 5 failed login attempts! Please try again after 1 hour (60 minutes).';
+      errEl.style.display = 'block';
+    } else {
+      const remaining = 5 - localFailedAttempts;
+      if (attemptCountEl) attemptCountEl.textContent = localFailedAttempts;
+      if (remainingCountEl) remainingCountEl.textContent = remaining;
+      if (badgeEl) badgeEl.style.display = 'block';
+      errEl.textContent = `⚠️ Invalid credentials! Failed Attempts: ${localFailedAttempts}/5 (${remaining} remaining). Account locks for 1 hour after 5 failures.`;
+      errEl.style.display = 'block';
+    }
+  }
+}
+
+// Enforce login modal on every load / refresh / tab reopen
+(function checkAuthOnLoad() {
+  const isAuthed = sessionStorage.getItem('patelhotel_qr_authenticated');
+  if (isAuthed === 'true' && !checkLocalLockout()) {
+    document.getElementById('qrAdminLoginModal').style.display = 'none';
+  } else {
+    document.getElementById('qrAdminLoginModal').style.display = 'flex';
+    checkLocalLockout();
+  }
+})();
+
+// Automatically require login on refresh / tab close
+window.addEventListener('beforeunload', function() {
+  sessionStorage.removeItem('patelhotel_qr_authenticated');
+});
+
+let origin = window.location.origin + window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
+let rawBase = localStorage.getItem('patelhotel_baseurl') || origin;
+let baseUrl = rawBase.replace(/\/qrcodes(\.html)?\/?$/i, '/');
+if (!baseUrl.endsWith('/')) baseUrl += '/';
+
+document.getElementById('baseUrlInput').value = baseUrl;
+
+// Generate or retrieve unique complex tokens per table
+function getTableTokens() {
+  try {
+    const stored = localStorage.getItem('patelhotel_table_qr_tokens');
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (parsed && typeof parsed === 'object' && Object.keys(parsed).length >= 20) {
+        return parsed;
+      }
+    }
+  } catch(e) {}
+  return rotateAllTableTokens();
+}
+
+function generateComplexToken(tableId) {
+  const rand1 = Math.random().toString(36).substring(2, 8).toUpperCase();
+  const rand2 = Math.random().toString(36).substring(2, 8).toUpperCase();
+  const ts = Date.now().toString(36).toUpperCase();
+  return `SEC_${tableId.replace(/[^A-Z0-9]/gi, '')}_${ts}_${rand1}${rand2}`;
+}
+
+function rotateAllTableTokens() {
+  const allTables = [
+    'AC1','AC2','AC3','AC4','AC5','AC6','AC7','AC8','AC9','AC10',
+    'T-01','T-02','T-03','T-04','T-05','T-06','T-07','T-08','T-09','T-10'
+  ];
+  const newTokens = {};
+  allTables.forEach(tId => {
+    newTokens[tId] = generateComplexToken(tId);
+  });
+  localStorage.setItem('patelhotel_table_qr_tokens', JSON.stringify(newTokens));
+  
+  if (window.OrderSystem && typeof window.OrderSystem.saveCloudData === 'function') {
+    window.OrderSystem.saveCloudData('table_qr_tokens', newTokens);
+  }
+  return newTokens;
+}
+
+function getQrCodeData(tableId) {
+  const modeSelect = document.getElementById('qrModeSelect');
+  const mode = modeSelect ? modeSelect.value : 'secure';
+  const tokensMap = getTableTokens();
+  const tableToken = tokensMap[tableId] || generateComplexToken(tableId);
+
+  if (mode === 'secure') {
+    // Unique difficult payload per table: PATEL_QR_SECURE_v4:TABLE_ID:TOKEN:PROTECTED
+    return `PATEL_QR_SECURE_v4:${tableId}:${tableToken}:PROTECTED`;
+  } else {
+    let base = baseUrl.trim();
+    if (!base.endsWith('/')) base += '/';
+    return base + 'order.html?table=' + tableId + '&token=' + tableToken;
+  }
+}
+
+function makeQRCard(table, cssClass) {
+  const card = document.createElement('div');
+  card.className = 'qr-card-item ' + cssClass;
+
+  const logo = document.createElement('img');
+  logo.src = 'logo.png';
+  logo.className = 'qr-card-logo';
+  logo.alt = 'Patel Hotel';
+  card.appendChild(logo);
+
+  const qrContainer = document.createElement('div');
+  qrContainer.className = 'qr-code-container';
+  qrContainer.id = 'qr-' + table.id;
+  card.appendChild(qrContainer);
+
+  const tableId = document.createElement('div');
+  tableId.className = 'qr-table-id';
+  tableId.textContent = table.id;
+  card.appendChild(tableId);
+
+  const type = document.createElement('div');
+  type.className = 'qr-table-type';
+  type.textContent = cssClass.includes('ac') ? '❄️ AC Dining Hall' : '🌿 Non-AC Dining Hall';
+  card.appendChild(type);
+
+  const hotel = document.createElement('div');
+  hotel.className = 'qr-hotel-name';
+  hotel.textContent = 'PATEL HOTEL';
+  card.appendChild(hotel);
+
+  const scan = document.createElement('div');
+  scan.className = 'qr-scan-text';
+  const modeSelect = document.getElementById('qrModeSelect');
+  const isSecure = !modeSelect || modeSelect.value === 'secure';
+  scan.innerHTML = isSecure ? '🔒 Scan via Website Scanner' : '📲 Scan to Order';
+  card.appendChild(scan);
+
+  return card;
+}
+
+function generateAllQR() {
+  const acGrid = document.getElementById('acQrGrid');
+  const nonacGrid = document.getElementById('nonacQrGrid');
+  if (!acGrid || !nonacGrid) return;
+  acGrid.innerHTML = '';
+  nonacGrid.innerHTML = '';
+
+  TABLE_CONFIG.ac.forEach(table => {
+    const card = makeQRCard(table, 'ac-qr');
+    acGrid.appendChild(card);
+    const targetEl = document.getElementById('qr-' + table.id);
+    const qrData = getQrCodeData(table.id);
+    targetEl.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qrData)}" alt="QR Code ${table.id}" style="width:120px;height:120px;display:block;margin:0 auto;border-radius:6px;" />`;
+  });
+
+  TABLE_CONFIG.nonac.forEach(table => {
+    const card = makeQRCard(table, 'nonac-qr');
+    nonacGrid.appendChild(card);
+    const targetEl = document.getElementById('qr-' + table.id);
+    const qrData = getQrCodeData(table.id);
+    targetEl.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qrData)}" alt="QR Code ${table.id}" style="width:120px;height:120px;display:block;margin:0 auto;border-radius:6px;" />`;
+  });
+}
+
+function regenerateQR() {
+  baseUrl = document.getElementById('baseUrlInput').value.trim();
+  localStorage.setItem('patelhotel_baseurl', baseUrl);
+  
+  rotateAllTableTokens();
+  generateAllQR();
+  
+  const modeSelect = document.getElementById('qrModeSelect');
+  const isSecure = modeSelect && modeSelect.value === 'secure';
+  if (isSecure) {
+    showToast('🔑 New Unique Difficult Security Codes Generated for ALL 20 Tables! Older QR codes are invalidated.', 'success');
+  } else {
+    showToast('🌐 Direct Web Link QR Codes Updated.', 'info');
+  }
+}
+
+function showToast(msg, type = 'success') {
+  alert(msg);
+}
+
+// Init
+generateAllQR();
+</script>
+</body>
+</html>
+

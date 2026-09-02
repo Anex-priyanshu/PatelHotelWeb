@@ -1,1 +1,223 @@
-Redirecting...
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4A0808" />
+  <title>Bill — Patel Hotel</title>
+  <link rel="icon" href="logo.png" type="image/png" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body { background: var(--cream-dk); min-height: 100vh; padding: 20px 0; }
+    .bill-page-header {
+      background: linear-gradient(135deg, var(--maroon-dk), var(--dark));
+      padding: 12px 0;
+      margin-bottom: 32px;
+    }
+    .bill-page-header-inner { display: flex; align-items: center; justify-content: space-between; }
+    .bill-page-header .brand { display: flex; align-items: center; gap: 10px; }
+    .bill-page-header .brand img { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--gold); }
+    .bill-page-header .brand span { font-family: var(--font-title); color: var(--gold-lt); }
+    .bill-actions-bar { display: flex; gap: 12px; justify-content: center; margin-bottom: 24px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .bill-page-header, .bill-actions-bar { display: none !important; }
+      .bill-wrapper { max-width: 100%; margin: 0; border-radius: 0; box-shadow: none; }
+    }
+    .thermal-note {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-light);
+      margin-top: 16px;
+      padding: 12px;
+      background: rgba(201,168,76,0.08);
+      border-radius: var(--radius);
+      border: 1px dashed rgba(201,168,76,0.3);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Bill Header Bar -->
+<div class="bill-page-header">
+  <div class="container bill-page-header-inner">
+    <div class="brand">
+      <img src="logo.png" alt="Logo" />
+      <span>PATEL HOTEL — BILL</span>
+    </div>
+    <a href="index.html" class="btn btn-outline" style="padding:8px 16px;font-size:0.85rem;border-color:rgba(201,168,76,0.4);color:var(--gold);">← Back to Home</a>
+  </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="bill-actions-bar">
+  <button class="btn btn-primary" onclick="doPrint()">🖨️ Print Bill</button>
+  <button class="btn btn-gold" onclick="doThermalPrint()">⚡ Thermal Print</button>
+  <button class="btn btn-outline" style="border-color:#2196F3;color:#2196F3;background:rgba(33,150,243,0.1);" onclick="checkPrinter()">🔌 Check Printer</button>
+  <button class="btn btn-outline" onclick="window.close()">✕ Close</button>
+</div>
+
+<!-- Bill -->
+<div class="container" style="max-width:480px;">
+  <div class="bill-wrapper" id="billWrapper">
+
+    <!-- Bill Header -->
+    <div class="bill-header">
+      <img src="logo.png" alt="Patel Hotel Logo" id="billLogo" />
+      <h1 id="billHotelName">PATEL HOTEL</h1>
+      <p id="billAddress">Main Road, Near Bus Stand, City</p>
+      <p id="billPhone"></p>
+      <p id="billEmail" style="display:none;"></p>
+    </div>
+
+    <!-- Bill Info Box -->
+    <div class="bill-info">
+      <div class="bill-info-row"><span>Bill No</span><strong id="billNo">—</strong></div>
+      <div class="bill-info-row"><span>Table</span><strong id="billTable">—</strong></div>
+      <div class="bill-info-row" id="custRow" style="display:none;"><span>Customer</span><strong id="billCustomer">—</strong></div>
+      <div class="bill-info-row"><span>Date</span><strong id="billDate">—</strong></div>
+      <div class="bill-info-row"><span>GSTIN</span><strong id="billGstin">—</strong></div>
+    </div>
+
+    <!-- Items -->
+    <div class="bill-items">
+      <div class="bill-items-header">
+        <div style="flex:1">Item</div>
+        <div style="width:40px;text-align:center;">Qty</div>
+        <div style="width:65px;text-align:right;">Rate</div>
+        <div style="width:75px;text-align:right;">Amount</div>
+      </div>
+      <div id="billItemsList"></div>
+    </div>
+
+    <!-- Totals -->
+    <div class="bill-totals">
+      <div class="bill-total-row grand"><span>TOTAL</span><span id="billTotal">₹0.00</span></div>
+    </div>
+
+    <!-- Bill Footer -->
+    <div class="bill-footer">
+      <p id="billFssai">FSSAI No: 11220000000123</p>
+      <div class="gold-divider"></div>
+      <p class="thank">Thank you for dining with us! 🙏</p>
+      <p style="margin-top:8px;">Aapka swagat hai!</p>
+      <p style="margin-top:12px;font-size:0.75rem;opacity:0.6;">Please pay at the counter. Come again!</p>
+    </div>
+
+  </div>
+
+  <div class="thermal-note">
+    ⚡ <strong>Thermal Printer:</strong> Click "Thermal Print" to print via USB thermal printer (ESC/POS).<br/>
+    Use "Print Bill" for regular browser printing.
+  </div>
+</div>
+
+<script src="system-db.js"></script>
+<script src="menu-data.js"></script>
+<script src="order-system.js"></script>
+<script src="thermal-print.js"></script>
+<script>
+// ─── Load Bill Data ───────────────────────────────────────────
+let billData = null;
+
+function loadBill() {
+  const raw = localStorage.getItem('patelhotel_current_bill');
+  if (!raw) {
+    document.getElementById('billWrapper').innerHTML = `
+      <div style="padding:60px;text-align:center;color:var(--text-light);">
+        <div style="font-size:4rem;margin-bottom:16px;">🧾</div>
+        <h3 style="font-family:var(--font-display);color:var(--maroon);margin-bottom:8px;">No Bill Data</h3>
+        <p>Please generate a bill from the <a href="admin.html" style="color:var(--saffron);text-decoration:underline;">Admin Dashboard</a></p>
+      </div>
+    `;
+    return;
+  }
+
+  billData = JSON.parse(raw);
+  const info = billData.hotelInfo || getSettings();
+
+  // Header
+  document.getElementById('billHotelName').textContent = info.hotelName || 'PATEL HOTEL';
+  document.getElementById('billAddress').textContent = info.address || '';
+  const phones = [info.phone, info.phone2].filter(Boolean).join(' / ');
+  document.getElementById('billPhone').textContent = phones ? 'Tel: ' + phones : '';
+  if (info.email) {
+    document.getElementById('billEmail').style.display = 'block';
+    document.getElementById('billEmail').textContent = 'Email: ' + info.email;
+  }
+  document.getElementById('billGstin').textContent = info.gstin || '';
+  document.getElementById('billFssai').textContent = info.fssai ? 'FSSAI No: ' + info.fssai : '';
+
+  // Info
+  document.getElementById('billNo').textContent = billData.billNo || '—';
+  document.getElementById('billTable').textContent = billData.tableId || '—';
+  document.getElementById('billDate').textContent = billData.billedAt
+    ? new Date(billData.billedAt).toLocaleString('en-IN')
+    : new Date().toLocaleString('en-IN');
+
+  if (billData.customerName) {
+    document.getElementById('custRow').style.display = 'flex';
+    document.getElementById('billCustomer').textContent = billData.customerName;
+  }
+
+  // Items
+  const list = document.getElementById('billItemsList');
+  list.innerHTML = '';
+  (billData.items || []).forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'bill-item-row';
+    row.innerHTML = `
+      <div class="bill-item-name">${item.name}</div>
+      <div class="bill-item-qty">${item.qty}</div>
+      <div class="bill-item-rate">₹${item.price}</div>
+      <div class="bill-item-total">₹${(item.price * item.qty).toFixed(2)}</div>
+    `;
+    list.appendChild(row);
+  });
+
+  // Totals
+  document.getElementById('billTotal').textContent = '₹' + (billData.subtotal || billData.total || 0).toFixed(2);
+}
+
+// ─── Print Functions ──────────────────────────────────────────
+function doPrint() {
+  window.print();
+}
+
+async function doThermalPrint() {
+  if (!billData) { alert('No bill loaded!'); return; }
+  try {
+    await printBillSmart(billData);
+  } catch (err) {
+    alert('Error: ' + err.message);
+  }
+}
+
+async function checkPrinter() {
+  if (!('serial' in navigator)) {
+    alert('WebSerial API is not supported in this browser. Please use Chrome or Edge on Desktop/Android.');
+    return;
+  }
+  try {
+    const port = await navigator.serial.requestPort();
+    const info = port.getInfo();
+    let details = 'Status: ✅ Connected Successfully!\n\n';
+    if (info.usbVendorId) details += `USB Vendor ID: ${info.usbVendorId}\n`;
+    if (info.usbProductId) details += `USB Product ID: ${info.usbProductId}\n`;
+    
+    alert(details + '\nPrinter is ready for thermal printing.');
+  } catch (err) {
+    alert('Printer Connection Failed or Cancelled:\n' + err.message);
+  }
+}
+
+// ─── Auto print if flag set ───────────────────────────────────
+loadBill();
+const params = new URLSearchParams(window.location.search);
+if (params.get('print') === '1') {
+  setTimeout(() => window.print(), 1000);
+}
+</script>
+</body>
+</html>
+

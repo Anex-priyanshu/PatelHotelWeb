@@ -1,1 +1,1876 @@
-Redirecting...
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>window.location.href = "waiter-download.html";</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4A0808" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Waiter App" />
+  <meta name="description" content="Patel Hotel Waiter App — Futuristic Order Management" />
+  <title>Waiter App — Patel Hotel</title>
+  <link rel="icon" href="logo.png" type="image/png" />
+  <link rel="manifest" href="waiter-manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" />
+  <script src="jsQR.min.js"></script>
+
+<style>
+/* ══════════════════════════════════════════════════
+   DESIGN SYSTEM — PATEL HOTEL TRADITIONAL THEME
+══════════════════════════════════════════════════ */
+:root {
+  --bg:        #FFF8F0;
+  --bg2:       #F5E8D5;
+  --bg3:       #EDD9B8;
+  --glass:     rgba(74,8,8,0.04);
+  --glass2:    rgba(74,8,8,0.07);
+  --glass3:    rgba(74,8,8,0.12);
+  --border:    rgba(74,8,8,0.12);
+  --border2:   rgba(74,8,8,0.22);
+  --saffron:   #E8610A;
+  --saffron-lt:#FF8C42;
+  --gold:      #C9A84C;
+  --gold-lt:   #F0D080;
+  --maroon:    #7A1414;
+  --maroon-dk: #4A0808;
+  --text:      #2C1400;
+  --text2:     #7A5C3C;
+  --text3:     #B09070;
+  --pending:   #E8610A;
+  --preparing: #1565C0;
+  --ready:     #6A1B9A;
+  --served:    #2E7D32;
+  --danger:    #C62828;
+  --radius:    12px;
+  --radius-lg: 20px;
+  --blur:      blur(12px);
+  --font:      'Inter', Arial, sans-serif;
+  --tab-h:     70px;
+  --header-h:  68px;
+  --trans:     all 0.3s cubic-bezier(0.4,0,0.2,1);
+  --shadow:    0 4px 20px rgba(74,8,8,0.12);
+  --shadow-lg: 0 12px 40px rgba(74,8,8,0.18);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; overflow: hidden; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Subtle traditional pattern background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(201,168,76,0.08), transparent),
+    radial-gradient(ellipse 60% 30% at 100% 100%, rgba(232,97,10,0.06), transparent),
+    radial-gradient(ellipse 50% 40% at 0% 80%, rgba(122,20,20,0.05), transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Scrollable App Shell ────────────────────────── */
+.app-shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Header ──────────────────────────────────────── */
+.app-header {
+  height: var(--header-h);
+  background: linear-gradient(135deg, #4A0808, #7A1414);
+  backdrop-filter: var(--blur);
+  border-bottom: 1px solid rgba(201,168,76,0.3);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  justify-content: space-between;
+  position: relative;
+  z-index: 100;
+  flex-shrink: 0;
+  box-shadow: 0 4px 20px rgba(74,8,8,0.25);
+}
+.app-header::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--saffron), var(--gold), transparent);
+  opacity: 0.5;
+}
+.header-brand { display: flex; align-items: center; gap: 10px; }
+.header-logo {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 2px solid transparent;
+  background: linear-gradient(var(--bg), var(--bg)) padding-box,
+              linear-gradient(135deg, var(--saffron), var(--gold)) border-box;
+}
+.header-title { font-weight: 800; font-size: 1rem; color: var(--gold-lt); }
+.header-sub { font-size: 0.7rem; color: rgba(240,208,128,0.7); font-weight: 500; }
+
+.conn-pill {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.15); border: 1px solid rgba(201,168,76,0.4);
+  border-radius: 20px; padding: 5px 12px;
+  font-size: 0.72rem; font-weight: 600; color: var(--gold-lt);
+}
+.conn-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #4CAF50;
+  box-shadow: 0 0 6px #4CAF50;
+  animation: pulse-dot 2s infinite;
+}
+.conn-dot.offline { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+@keyframes pulse-dot {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.8); }
+}
+
+/* ── Screen Container ────────────────────────────── */
+.screens-wrap {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 16px 16px calc(var(--tab-h) + 20px);
+  display: none;
+  animation: fadeSlideIn 0.3s ease forwards;
+}
+.screen.active { display: block; }
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* Custom scrollbar */
+.screen::-webkit-scrollbar { width: 3px; }
+.screen::-webkit-scrollbar-track { background: transparent; }
+.screen::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ── Bottom Tab Bar ──────────────────────────────── */
+.tab-bar {
+  height: var(--tab-h);
+  background: #fff;
+  backdrop-filter: var(--blur);
+  border-top: 2px solid rgba(201,168,76,0.3);
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  position: relative;
+  z-index: 100;
+  flex-shrink: 0;
+  box-shadow: 0 -4px 20px rgba(74,8,8,0.08);
+}
+.tab-bar::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), var(--saffron), var(--gold), transparent);
+  opacity: 0.6;
+}
+.tab-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: none;
+  background: none;
+  color: var(--text3);
+  cursor: pointer;
+  border-radius: 12px;
+  transition: var(--trans);
+  position: relative;
+}
+.tab-btn.active { color: var(--maroon-dk); }
+.tab-btn.active .tab-icon { filter: drop-shadow(0 0 6px rgba(74,8,8,0.4)); }
+.tab-icon { font-size: 1.4rem; transition: var(--trans); }
+.tab-label { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.3px; }
+.tab-badge {
+  position: absolute;
+  top: 6px; right: calc(50% - 14px);
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.55rem;
+  font-weight: 900;
+  min-width: 16px; height: 16px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 4px;
+  animation: badge-bounce 0.4s ease;
+  display: none;
+}
+@keyframes badge-bounce {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+/* Scan FAB tab */
+.tab-btn.scan-fab {
+  background: linear-gradient(135deg, #4A0808, #7A1414);
+  border-radius: 50%;
+  width: 56px; height: 56px;
+  flex: 0 0 56px;
+  margin: 0 8px;
+  margin-bottom: 8px;
+  box-shadow: 0 0 16px rgba(74,8,8,0.4), 0 4px 16px rgba(0,0,0,0.2);
+  animation: fab-breathe 3s ease infinite;
+  color: var(--gold-lt);
+}
+.tab-btn.scan-fab .tab-icon { font-size: 1.6rem; }
+.tab-btn.scan-fab .tab-label { display: none; }
+@keyframes fab-breathe {
+  0%,100% { box-shadow: 0 0 16px rgba(74,8,8,0.4), 0 4px 16px rgba(0,0,0,0.2); }
+  50% { box-shadow: 0 0 28px rgba(74,8,8,0.65), 0 4px 20px rgba(0,0,0,0.25); }
+}
+
+/* ── Glass Card ──────────────────────────────────── */
+.glass-card {
+  background: #fff;
+  border: 1px solid rgba(201,168,76,0.25);
+  border-radius: var(--radius);
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(74,8,8,0.08);
+}
+.glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.5;
+}
+
+/* ── Stat Cards ──────────────────────────────────── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: #fff;
+  border: 1px solid rgba(201,168,76,0.2);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  transition: var(--trans);
+  box-shadow: 0 2px 8px rgba(74,8,8,0.06);
+}
+.stat-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0; height: 3px;
+}
+.stat-card.pending::after { background: var(--pending); }
+.stat-card.preparing::after { background: var(--preparing); }
+.stat-card.ready::after { background: var(--ready); }
+.stat-card.served::after { background: var(--served); }
+.stat-num {
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-card.pending .stat-num { color: var(--pending); }
+.stat-card.preparing .stat-num { color: var(--preparing); }
+.stat-card.ready .stat-num { color: var(--ready); }
+.stat-card.served .stat-num { color: var(--served); }
+.stat-label { font-size: 0.68rem; font-weight: 700; color: var(--text2); letter-spacing: 0.5px; text-transform: uppercase; }
+
+/* ── Greeting ────────────────────────────────────── */
+.greeting-bar {
+  margin-bottom: 20px;
+  padding: 18px;
+  background: linear-gradient(135deg, rgba(74,8,8,0.06), rgba(201,168,76,0.08));
+  border: 1px solid rgba(201,168,76,0.3);
+  border-radius: var(--radius-lg);
+  border-left: 4px solid var(--gold);
+}
+.greeting-text { font-size: 1.2rem; font-weight: 800; margin-bottom: 4px; color: var(--maroon-dk); }
+.greeting-sub { font-size: 0.8rem; color: var(--text2); }
+
+/* ── Quick Scan Button ───────────────────────────── */
+.quick-scan-btn {
+  width: 100%;
+  padding: 18px;
+  background: linear-gradient(135deg, #4A0808, #7A1414);
+  border: none;
+  border-radius: var(--radius-lg);
+  color: var(--gold-lt);
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-shadow: 0 8px 24px rgba(74,8,8,0.3);
+  margin-bottom: 20px;
+  font-family: var(--font);
+  animation: fab-breathe 3s ease infinite;
+  letter-spacing: 0.3px;
+}
+
+/* ── Section Header ──────────────────────────────── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* ── Activity Feed ───────────────────────────────── */
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.activity-item:last-child { border-bottom: none; }
+.activity-icon {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.activity-text { flex: 1; }
+.activity-msg { font-size: 0.82rem; font-weight: 600; color: var(--text); }
+.activity-time { font-size: 0.72rem; color: var(--text3); margin-top: 2px; }
+
+/* ── Filter Chips ────────────────────────────────── */
+.filter-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 16px;
+  scrollbar-width: none;
+}
+.filter-chips::-webkit-scrollbar { display: none; }
+.chip {
+  padding: 7px 16px;
+  border-radius: 30px;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  color: var(--text2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--trans);
+  font-family: var(--font);
+}
+.chip.active {
+  background: linear-gradient(135deg, var(--saffron), #C9501E);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(255,140,66,0.3);
+}
+
+/* ── Order Cards ─────────────────────────────────── */
+.orders-grid { display: flex; flex-direction: column; gap: 14px; }
+.order-card {
+  background: #fff;
+  border: 1px solid rgba(201,168,76,0.2);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+  border-left: 4px solid transparent;
+  animation: cardSlideUp 0.4s ease forwards;
+  opacity: 0;
+  box-shadow: 0 2px 12px rgba(74,8,8,0.07);
+}
+@keyframes cardSlideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.order-card.status-placed   { border-left-color: var(--pending); }
+.order-card.status-preparing { border-left-color: var(--preparing); }
+.order-card.status-ready    { border-left-color: var(--ready); }
+.order-card.status-served   { border-left-color: var(--served); }
+
+/* Neon glow on card top */
+.order-card.status-placed::after   { content:''; position:absolute; top:0;left:0;right:0;height:1px; background: linear-gradient(90deg,transparent,var(--pending),transparent); }
+.order-card.status-preparing::after { content:''; position:absolute; top:0;left:0;right:0;height:1px; background: linear-gradient(90deg,transparent,var(--preparing),transparent); }
+.order-card.status-ready::after    { content:''; position:absolute; top:0;left:0;right:0;height:1px; background: linear-gradient(90deg,transparent,var(--ready),transparent); }
+.order-card.status-served::after   { content:''; position:absolute; top:0;left:0;right:0;height:1px; background: linear-gradient(90deg,transparent,var(--served),transparent); }
+
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.card-table { font-size: 1.1rem; font-weight: 900; color: var(--text); }
+.card-order-num { font-size: 0.72rem; color: var(--text2); margin-top: 2px; font-family: monospace; }
+
+.status-pill {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.pill-placed   { background: rgba(255,152,0,0.15); color: var(--pending); border: 1px solid rgba(255,152,0,0.3); }
+.pill-preparing { background: rgba(33,150,243,0.15); color: var(--preparing); border: 1px solid rgba(33,150,243,0.3); }
+.pill-ready    { background: rgba(156,39,176,0.15); color: var(--ready); border: 1px solid rgba(156,39,176,0.3); }
+.pill-served   { background: rgba(76,175,80,0.15); color: var(--served); border: 1px solid rgba(76,175,80,0.3); }
+
+.verified-line { font-size: 0.74rem; margin-bottom: 10px; }
+.items-box {
+  background: rgba(74,8,8,0.03);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(201,168,76,0.15);
+}
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 0.8rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text2);
+}
+.item-row:last-child { border-bottom: none; }
+.item-row .item-name { color: var(--text); font-weight: 600; }
+.subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  font-weight: 800;
+  margin-top: 8px;
+  color: var(--text);
+}
+.subtotal-amt { color: var(--maroon-dk); font-weight: 900; }
+
+.card-actions { display: flex; gap: 8px; }
+.action-btn {
+  flex: 1;
+  padding: 10px 8px;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: var(--trans);
+  letter-spacing: 0.2px;
+}
+.action-btn:active { transform: scale(0.96); }
+.btn-accept   { background: linear-gradient(135deg, #FF9800, #E65100); color: #fff; box-shadow: 0 4px 12px rgba(255,152,0,0.3); }
+.btn-ready    { background: linear-gradient(135deg, #9C27B0, #6A0080); color: #fff; box-shadow: 0 4px 12px rgba(156,39,176,0.3); }
+.btn-serve    { background: linear-gradient(135deg, #4CAF50, #2E7D32); color: #fff; box-shadow: 0 4px 12px rgba(76,175,80,0.3); }
+.btn-done     { background: var(--glass2); color: var(--text3); cursor: default; }
+
+/* ── Table Map ───────────────────────────────────── */
+.table-section-label {
+  font-size: 0.72rem; font-weight: 700; color: var(--text2);
+  text-transform: uppercase; letter-spacing: 1px;
+  margin: 16px 0 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.table-section-label::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+.tables-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.table-tile {
+  aspect-ratio: 1;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--trans);
+  position: relative;
+  border: 1.5px solid var(--border);
+  background: var(--glass);
+  overflow: hidden;
+}
+.table-tile:active { transform: scale(0.93); }
+.table-tile-id { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.3px; }
+.table-tile-status { font-size: 0.55rem; font-weight: 700; margin-top: 2px; text-transform: uppercase; }
+
+.table-tile.empty  { border-color: rgba(255,255,255,0.08); }
+.table-tile.placed { border-color: var(--pending); box-shadow: 0 0 12px rgba(255,152,0,0.25); }
+.table-tile.placed .table-tile-id { color: var(--pending); }
+.table-tile.preparing { border-color: var(--preparing); box-shadow: 0 0 12px rgba(33,150,243,0.25); }
+.table-tile.preparing .table-tile-id { color: var(--preparing); }
+.table-tile.ready  { border-color: var(--ready); box-shadow: 0 0 16px rgba(156,39,176,0.4); }
+.table-tile.ready .table-tile-id { color: var(--ready); }
+.table-tile.served { border-color: var(--served); box-shadow: 0 0 10px rgba(76,175,80,0.2); }
+.table-tile.served .table-tile-id { color: var(--served); }
+
+/* Pulse ring for attention */
+.table-tile.placed::before, .table-tile.ready::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 18px;
+  border: 2px solid currentColor;
+  animation: tile-pulse 2s ease infinite;
+  opacity: 0;
+}
+.table-tile.placed::before { color: var(--pending); }
+.table-tile.ready::before  { color: var(--ready); }
+@keyframes tile-pulse {
+  0%   { opacity: 0.8; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.15); }
+}
+
+/* ── Profile Screen ──────────────────────────────── */
+.avatar-ring {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--saffron), var(--gold));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: #fff;
+  margin: 0 auto 12px;
+  box-shadow: 0 0 24px rgba(255,140,66,0.4);
+}
+.profile-name {
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+.profile-role { text-align: center; font-size: 0.8rem; color: var(--text2); margin-bottom: 20px; }
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.pstat {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+.pstat-num { font-size: 1.5rem; font-weight: 900; color: var(--saffron); }
+.pstat-label { font-size: 0.68rem; color: var(--text2); font-weight: 600; margin-top: 2px; }
+
+.waiter-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.waiter-pick-btn {
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--glass);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font);
+  transition: var(--trans);
+}
+.waiter-pick-btn.selected {
+  border-color: var(--saffron);
+  background: rgba(255,140,66,0.1);
+  color: var(--saffron);
+}
+.waiter-pick-btn:active { transform: scale(0.97); }
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.toggle-row:last-child { border-bottom: none; }
+.toggle-label { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.toggle-sub { font-size: 0.72rem; color: var(--text2); margin-top: 2px; }
+
+.toggle-switch {
+  width: 44px; height: 24px;
+  border-radius: 12px;
+  background: var(--glass2);
+  border: 1px solid var(--border2);
+  position: relative;
+  cursor: pointer;
+  transition: var(--trans);
+  flex-shrink: 0;
+}
+.toggle-switch.on { background: var(--saffron); border-color: var(--saffron); }
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: var(--trans);
+}
+.toggle-switch.on::after { transform: translateX(20px); }
+
+.install-banner {
+  background: linear-gradient(135deg, rgba(255,140,66,0.15), rgba(201,168,76,0.1));
+  border: 1px solid rgba(255,140,66,0.3);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  cursor: pointer;
+  transition: var(--trans);
+}
+.install-banner:active { transform: scale(0.98); }
+.install-banner-text { flex: 1; }
+.install-banner-title { font-size: 0.9rem; font-weight: 800; margin-bottom: 2px; }
+.install-banner-sub { font-size: 0.75rem; color: var(--text2); }
+.install-btn {
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--saffron), #C9501E);
+  border: none;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: var(--font);
+  white-space: nowrap;
+}
+
+/* ── QR Scanner Overlay ──────────────────────────── */
+.scanner-overlay {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 9999;
+  display: none;
+  flex-direction: column;
+}
+.scanner-overlay.open { display: flex; }
+
+.scanner-topbar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  padding: 48px 20px 16px;
+  background: linear-gradient(#000, transparent);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.scanner-title { font-size: 1.1rem; font-weight: 800; color: #fff; }
+.scanner-close-btn {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: #fff;
+}
+
+#scannerVideo {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+#scannerCanvas { display: none; }
+
+.scan-frame {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -58%);
+  width: 240px; height: 240px;
+  z-index: 3;
+  pointer-events: none;
+}
+/* Animated corner brackets */
+.scan-frame::before, .scan-frame::after,
+.scan-frame-inner::before, .scan-frame-inner::after {
+  content: '';
+  position: absolute;
+  width: 32px; height: 32px;
+  border-color: var(--saffron);
+  border-style: solid;
+}
+.scan-frame::before    { top:-1px;    left:-1px;    border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+.scan-frame::after     { top:-1px;    right:-1px;   border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+.scan-frame-inner::before { bottom:-1px; left:-1px;  border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+.scan-frame-inner::after  { bottom:-1px; right:-1px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+.scan-frame-inner { position: absolute; inset: 0; }
+
+.scan-laser {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #FF3B3B, transparent);
+  box-shadow: 0 0 8px #FF3B3B, 0 0 20px rgba(255,59,59,0.5);
+  z-index: 4;
+  animation: laser-sweep 2s ease-in-out infinite;
+}
+@keyframes laser-sweep {
+  0%   { top: 0; opacity: 1; }
+  50%  { top: 238px; opacity: 0.8; }
+  100% { top: 0; opacity: 1; }
+}
+
+.scanner-status-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 20px 20px 48px;
+  background: linear-gradient(transparent, rgba(0,0,0,0.9));
+  z-index: 3;
+  text-align: center;
+}
+.scanner-hint { font-size: 0.85rem; color: rgba(255,255,255,0.8); margin-bottom: 16px; }
+.scanner-torch-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 24px;
+  border-radius: 30px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: var(--font);
+}
+
+/* ── Scan Success Overlay ────────────────────────── */
+.scan-success-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 10;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+}
+.scan-success-overlay.show { display: flex; animation: successFade 0.4s ease; }
+@keyframes successFade { from { opacity: 0; } to { opacity: 1; } }
+.success-circle {
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--served), #1B5E20);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.5rem;
+  animation: successPop 0.5s cubic-bezier(0.17,0.89,0.32,1.28);
+  box-shadow: 0 0 40px rgba(76,175,80,0.6);
+}
+@keyframes successPop {
+  0%   { transform: scale(0); }
+  60%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+.success-msg { font-size: 1.1rem; font-weight: 800; color: #fff; text-align: center; }
+.success-sub { font-size: 0.82rem; color: rgba(255,255,255,0.7); text-align: center; }
+
+/* ── Table Bottom Sheet ──────────────────────────── */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 8000;
+  display: none;
+  align-items: flex-end;
+}
+.sheet-overlay.open { display: flex; }
+.bottom-sheet {
+  background: var(--bg2);
+  border-top: 1px solid var(--border2);
+  border-radius: 24px 24px 0 0;
+  padding: 20px 20px 40px;
+  width: 100%;
+  max-height: 75vh;
+  overflow-y: auto;
+  animation: sheetUp 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.sheet-handle {
+  width: 40px; height: 4px;
+  background: var(--border2);
+  border-radius: 2px;
+  margin: 0 auto 18px;
+}
+.sheet-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
+.sheet-status { font-size: 0.8rem; color: var(--text2); margin-bottom: 16px; }
+.sheet-actions { display: flex; gap: 10px; margin-top: 16px; }
+
+/* ── Custom Input ────────────────────────────────── */
+.custom-input {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--glass2);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-family: var(--font);
+  outline: none;
+  transition: var(--trans);
+  margin-bottom: 10px;
+}
+.custom-input:focus { border-color: var(--saffron); background: rgba(255,140,66,0.05); }
+
+/* ── Primary Button ──────────────────────────────── */
+.prim-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(135deg, #4A0808, #7A1414);
+  color: var(--gold-lt);
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: var(--trans);
+  box-shadow: 0 6px 20px rgba(74,8,8,0.25);
+}
+.prim-btn:active { transform: scale(0.97); }
+
+/* ── Toast Notifications ─────────────────────────── */
+.toast-container {
+  position: fixed;
+  top: calc(var(--header-h) + 8px);
+  left: 0; right: 0;
+  z-index: 99999;
+  padding: 0 16px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  animation: toastIn 0.4s cubic-bezier(0.4,0,0.2,1);
+  pointer-events: all;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-20px) scale(0.9); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.toast.hide { animation: toastOut 0.3s ease forwards; }
+@keyframes toastOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-10px) scale(0.95); }
+}
+.toast-icon { font-size: 1.3rem; }
+.toast-body { flex: 1; }
+.toast-title { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+.toast-msg   { font-size: 0.74rem; color: var(--text2); }
+.toast.new-order { border-color: rgba(255,152,0,0.4); }
+.toast.accepted  { border-color: rgba(33,150,243,0.4); }
+.toast.food-ready { border-color: rgba(156,39,176,0.4); }
+.toast.served    { border-color: rgba(76,175,80,0.4); }
+
+/* ── Empty State ─────────────────────────────────── */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text3);
+}
+.empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+.empty-state h3 { font-size: 1rem; font-weight: 700; color: var(--text2); margin-bottom: 6px; }
+.empty-state p { font-size: 0.82rem; line-height: 1.5; }
+
+/* ── Shake animation for scan error ─────────────── */
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%  { transform: translateX(-8px); }
+  40%  { transform: translateX(8px); }
+  60%  { transform: translateX(-6px); }
+  80%  { transform: translateX(6px); }
+}
+.shake { animation: shake 0.4s ease; }
+</style>
+</head>
+<body>
+
+<!-- ═══ APP SHELL ═══════════════════════════════════ -->
+<div class="app-shell">
+
+  <!-- Header -->
+  <div class="app-header">
+    <div class="header-brand">
+      <img src="logo.png" alt="Patel Hotel" class="header-logo" />
+      <div>
+        <div class="header-title">PATEL HOTEL</div>
+        <div class="header-sub">Waiter App</div>
+      </div>
+    </div>
+    <div class="conn-pill">
+      <div class="conn-dot" id="connDot"></div>
+      <span id="connText">Online</span>
+    </div>
+  </div>
+
+  <!-- Screens -->
+  <div class="screens-wrap">
+
+    <!-- ════ SCREEN 1: HOME ════════════════════════ -->
+    <div class="screen active" id="screen-home">
+
+      <!-- Greeting -->
+      <div class="greeting-bar">
+        <div class="greeting-text" id="greetingText">Good Morning, Rahul 👋</div>
+        <div class="greeting-sub" id="greetingDate"></div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card pending">
+          <div class="stat-num" id="stat-pending">0</div>
+          <div class="stat-label">⏳ Pending Scan</div>
+        </div>
+        <div class="stat-card preparing">
+          <div class="stat-num" id="stat-preparing">0</div>
+          <div class="stat-label">🍳 Preparing</div>
+        </div>
+        <div class="stat-card ready">
+          <div class="stat-num" id="stat-ready">0</div>
+          <div class="stat-label">🔔 Ready to Serve</div>
+        </div>
+        <div class="stat-card served">
+          <div class="stat-num" id="stat-served">0</div>
+          <div class="stat-label">✅ Served Today</div>
+        </div>
+      </div>
+
+      <!-- Quick Scan -->
+      <button class="quick-scan-btn" onclick="openScanner()">
+        <span style="font-size:1.4rem">📷</span>
+        SCAN ORDER QR CODE
+      </button>
+
+      <!-- Recent Activity -->
+      <div class="glass-card">
+        <div class="section-header" style="margin-bottom:14px;">
+          <div class="section-title">⚡ Recent Activity</div>
+        </div>
+        <div id="activityFeed">
+          <div class="empty-state" style="padding:20px 0;">
+            <div class="empty-icon" style="font-size:1.8rem;">📋</div>
+            <p style="font-size:0.8rem;">Activity will appear here</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ════ SCREEN 2: ORDERS ═══════════════════════ -->
+    <div class="screen" id="screen-orders">
+      <div class="filter-chips" id="filterChips">
+        <button class="chip active" data-filter="all" onclick="setFilter('all', this)">All</button>
+        <button class="chip" data-filter="placed" onclick="setFilter('placed', this)">⏳ Pending</button>
+        <button class="chip" data-filter="preparing" onclick="setFilter('preparing', this)">🍳 Preparing</button>
+        <button class="chip" data-filter="ready" onclick="setFilter('ready', this)">🔔 Ready</button>
+        <button class="chip" data-filter="served" onclick="setFilter('served', this)">✅ Served</button>
+      </div>
+      <div class="orders-grid" id="ordersGrid">
+        <div class="empty-state">
+          <div class="empty-icon">🍽️</div>
+          <h3>No Active Orders</h3>
+          <p>New orders appear here in real-time!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SCREEN 3: SCANNER (FAB) ════════════════ -->
+    <!-- Handled by scanner overlay -->
+
+    <!-- ════ SCREEN 4: TABLES ═══════════════════════ -->
+    <div class="screen" id="screen-tables">
+
+      <div class="table-section-label">🧊 AC Section</div>
+      <div class="tables-grid" id="acTablesMap"></div>
+
+      <div class="table-section-label">🌿 Non-AC Section</div>
+      <div class="tables-grid" id="nonacTablesMap"></div>
+
+    </div>
+
+    <!-- ════ SCREEN 5: PROFILE ══════════════════════ -->
+    <div class="screen" id="screen-profile">
+
+      <!-- Install Banner -->
+      <div class="install-banner" id="installBanner" style="display:none;" onclick="triggerInstall()">
+        <span style="font-size:2rem;">📲</span>
+        <div class="install-banner-text">
+          <div class="install-banner-title">Install Waiter App</div>
+          <div class="install-banner-sub">Add to Home Screen for native Android experience</div>
+        </div>
+        <button class="install-btn">Install</button>
+      </div>
+
+      <!-- Avatar -->
+      <div style="text-align:center; padding: 10px 0 24px;">
+        <div class="avatar-ring" id="profileAvatar">R</div>
+        <div class="profile-name" id="profileName">Waiter Rahul</div>
+        <div class="profile-role">🧑‍🍳 Active Waiter</div>
+      </div>
+
+      <!-- Shift Stats -->
+      <div class="section-title" style="margin-bottom:10px;">📊 Today's Stats</div>
+      <div class="profile-stats">
+        <div class="pstat">
+          <div class="pstat-num" id="pstat-accepted">0</div>
+          <div class="pstat-label">Orders Accepted</div>
+        </div>
+        <div class="pstat">
+          <div class="pstat-num" id="pstat-served">0</div>
+          <div class="pstat-label">Tables Served</div>
+        </div>
+      </div>
+
+      <!-- Waiter Select -->
+      <div class="section-title" style="margin-bottom:10px;">👤 Switch Waiter</div>
+      <div class="waiter-list" id="waiterPickList">
+        <button class="waiter-pick-btn" onclick="pickWaiter('Waiter Rahul', this)">👤 Waiter Rahul</button>
+        <button class="waiter-pick-btn" onclick="pickWaiter('Waiter Amit', this)">👤 Waiter Amit</button>
+        <button class="waiter-pick-btn" onclick="pickWaiter('Waiter Vikram', this)">👤 Waiter Vikram</button>
+        <button class="waiter-pick-btn" onclick="pickWaiter('Waiter Suresh', this)">👤 Waiter Suresh</button>
+      </div>
+      <input class="custom-input" id="customNameInput" type="text" placeholder="✏️ Enter custom waiter name..." />
+      <button class="prim-btn" onclick="saveCustomName()" style="margin-bottom:24px;">Save Name</button>
+
+      <!-- Settings Toggles -->
+      <div class="section-title" style="margin-bottom:10px;">⚙️ App Settings</div>
+      <div class="glass-card">
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">🔊 Sound Alerts</div>
+            <div class="toggle-sub">2-second alert on every order event</div>
+          </div>
+          <div class="toggle-switch on" id="soundToggle" onclick="toggleSetting('sound', this)"></div>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">🔔 Push Notifications</div>
+            <div class="toggle-sub">Browser notifications for order updates</div>
+          </div>
+          <div class="toggle-switch on" id="notifToggle" onclick="toggleSetting('notif', this)"></div>
+        </div>
+      </div>
+
+      <!-- App Info -->
+      <div class="glass-card" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text2);padding:4px 0;">
+          <span>App Version</span><span style="color:var(--text);">v2.0 Futuristic</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text2);padding:4px 0;border-top:1px solid var(--border);margin-top:8px;">
+          <span>Hotel</span><span style="color:var(--text);">Patel Hotel</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text2);padding:4px 0;border-top:1px solid var(--border);margin-top:8px;">
+          <span>Firebase Sync</span><span id="fbStatusProfile" style="color:var(--served);">🟢 Connected</span>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /screens-wrap -->
+
+  <!-- Bottom Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-home" onclick="switchTab('home')">
+      <span class="tab-icon">🏠</span>
+      <span class="tab-label">Home</span>
+    </button>
+    <button class="tab-btn" id="tab-orders" onclick="switchTab('orders')">
+      <span class="tab-icon">📋</span>
+      <span class="tab-label">Orders</span>
+      <span class="tab-badge" id="ordersBadge"></span>
+    </button>
+    <button class="tab-btn scan-fab" onclick="openScanner()">
+      <span class="tab-icon">📷</span>
+    </button>
+    <button class="tab-btn" id="tab-tables" onclick="switchTab('tables')">
+      <span class="tab-icon">🪑</span>
+      <span class="tab-label">Tables</span>
+    </button>
+    <button class="tab-btn" id="tab-profile" onclick="switchTab('profile')">
+      <span class="tab-icon">👤</span>
+      <span class="tab-label">Profile</span>
+    </button>
+  </div>
+
+</div><!-- /app-shell -->
+
+<!-- ═══ QR SCANNER OVERLAY ══════════════════════════ -->
+<div class="scanner-overlay" id="scannerOverlay">
+  <video id="scannerVideo" autoplay playsinline muted></video>
+  <canvas id="scannerCanvas"></canvas>
+
+  <div class="scanner-topbar">
+    <div class="scanner-title">📷 Scan Order QR</div>
+    <div class="scanner-close-btn" onclick="closeScanner()">✕</div>
+  </div>
+
+  <div class="scan-frame" id="scanFrame" style="pointer-events:none;">
+    <div class="scan-frame-inner"></div>
+    <div class="scan-laser" id="scanLaser"></div>
+  </div>
+
+  <div class="scanner-status-bar">
+    <div class="scanner-hint" id="scannerHint">Align the QR code inside the frame</div>
+    <button class="scanner-torch-btn" onclick="toggleTorch()">💡 Toggle Torch</button>
+  </div>
+
+  <!-- Success Overlay -->
+  <div class="scan-success-overlay" id="scanSuccessOverlay">
+    <div class="success-circle">✅</div>
+    <div class="success-msg" id="successMsg">Order Accepted!</div>
+    <div class="success-sub" id="successSub">Processing your order...</div>
+  </div>
+</div>
+
+<!-- ═══ TABLE BOTTOM SHEET ══════════════════════════ -->
+<div class="sheet-overlay" id="sheetOverlay" onclick="closeSheet(event)">
+  <div class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="sheetTitle">Table T-01</div>
+    <div class="sheet-status" id="sheetStatus">Status: —</div>
+    <div id="sheetBody"></div>
+    <div class="sheet-actions" id="sheetActions"></div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Scripts -->
+<script src="system-db.js"></script>
+<script src="order-system.js"></script>
+<script>
+'use strict';
+
+// ── Constants ─────────────────────────────────────
+const WAITERS = ['Waiter Rahul', 'Waiter Amit', 'Waiter Vikram', 'Waiter Suresh'];
+const AC_TABLES   = ['AC-1','AC-2','AC-3','AC-4','AC-5','AC-6','AC-7','AC-8','AC-9','AC-10'];
+const NONAC_TABLES = ['T-01','T-02','T-03','T-04','T-05','T-06','T-07','T-08','T-09','T-10'];
+const ALL_TABLE_IDS = [...AC_TABLES, ...NONAC_TABLES];
+
+// ── State ─────────────────────────────────────────
+let activeWaiter = localStorage.getItem('patelhotel_current_waiter') || 'Waiter Rahul';
+let currentFilter = 'all';
+let activeTab = 'home';
+let scannerStream = null;
+let scannerAnimFrame = null;
+let isScanning = false;
+let scanExpectedCode = '';
+let torchEnabled = false;
+let soundEnabled = localStorage.getItem('wt_sound') !== 'false';
+let notifEnabled = localStorage.getItem('wt_notif') !== 'false';
+let pwaInstallPrompt = null;
+let prevOrderSnapshot = {};
+let activityLog = [];
+let todayAccepted = parseInt(localStorage.getItem('wt_today_accepted') || '0');
+let todayServed   = parseInt(localStorage.getItem('wt_today_served') || '0');
+
+// ── PWA Install ───────────────────────────────────
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  pwaInstallPrompt = e;
+  document.getElementById('installBanner').style.display = 'flex';
+});
+function triggerInstall() {
+  if (pwaInstallPrompt) {
+    pwaInstallPrompt.prompt();
+    pwaInstallPrompt.userChoice.then(r => {
+      if (r.outcome === 'accepted') {
+        document.getElementById('installBanner').style.display = 'none';
+        showToast('success', '📲 App Installed!', 'Added to your Home Screen', '📲');
+      }
+      pwaInstallPrompt = null;
+    });
+  }
+}
+
+// ── Service Worker ────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('waiter-sw.js').catch(() => {});
+}
+
+// ── Push Notification Permission ──────────────────
+async function requestNotifPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    await Notification.requestPermission();
+  }
+}
+
+// ── Tab Navigation ────────────────────────────────
+function switchTab(name) {
+  if (name === 'scan') { openScanner(); return; }
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const screen = document.getElementById('screen-' + name);
+  if (screen) screen.classList.add('active');
+  const tabBtn = document.getElementById('tab-' + name);
+  if (tabBtn) tabBtn.classList.add('active');
+  activeTab = name;
+  if (name === 'tables') renderTableMap();
+  if (name === 'profile') renderProfile();
+  if (name === 'home') renderHome();
+  if (name === 'orders') renderOrders();
+}
+
+// ── Greeting ──────────────────────────────────────
+function updateGreeting() {
+  const h = new Date().getHours();
+  const timeGreet = h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : 'Good Evening';
+  const shortName = activeWaiter.replace('Waiter ', '');
+  document.getElementById('greetingText').textContent = `${timeGreet}, ${shortName} 👋`;
+  document.getElementById('greetingDate').textContent =
+    new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long' });
+}
+
+// ── Animated Counter ──────────────────────────────
+function animateCounter(el, target) {
+  const start = parseInt(el.textContent) || 0;
+  if (start === target) return;
+  const step = target > start ? 1 : -1;
+  let cur = start;
+  const iv = setInterval(() => {
+    cur += step;
+    el.textContent = cur;
+    if (cur === target) clearInterval(iv);
+  }, 40);
+}
+
+// ── Render Home ───────────────────────────────────
+function renderHome() {
+  updateGreeting();
+  const orders = getAllOrders ? getAllOrders() : {};
+  let p=0, pr=0, rd=0, sv=0;
+  Object.values(orders).forEach(o => {
+    if (o.status === 'placed') p++;
+    else if (o.status === 'preparing') pr++;
+    else if (o.status === 'ready') rd++;
+    else if (o.status === 'served') sv++;
+  });
+  animateCounter(document.getElementById('stat-pending'), p);
+  animateCounter(document.getElementById('stat-preparing'), pr);
+  animateCounter(document.getElementById('stat-ready'), rd);
+  animateCounter(document.getElementById('stat-served'), sv);
+  renderActivityFeed();
+}
+
+// ── Activity Feed ─────────────────────────────────
+function addActivity(icon, msg, bg) {
+  activityLog.unshift({ icon, msg, bg, time: Date.now() });
+  if (activityLog.length > 10) activityLog.pop();
+  if (activeTab === 'home') renderActivityFeed();
+}
+function renderActivityFeed() {
+  const feed = document.getElementById('activityFeed');
+  if (!feed) return;
+  if (activityLog.length === 0) {
+    feed.innerHTML = `<div class="empty-state" style="padding:20px 0;"><div style="font-size:1.8rem;">📋</div><p style="font-size:0.8rem;">Activity will appear here</p></div>`;
+    return;
+  }
+  feed.innerHTML = activityLog.map(a => `
+    <div class="activity-item">
+      <div class="activity-icon" style="background:${a.bg};">${a.icon}</div>
+      <div class="activity-text">
+        <div class="activity-msg">${a.msg}</div>
+        <div class="activity-time">${timeAgo(a.time)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'Just now';
+  if (s < 3600) return Math.floor(s/60) + ' min ago';
+  return Math.floor(s/3600) + ' hr ago';
+}
+
+// ── Render Orders ─────────────────────────────────
+function renderOrders() {
+  const grid = document.getElementById('ordersGrid');
+  if (!grid) return;
+  const orders = getAllOrders ? getAllOrders() : {};
+  const batches = [];
+
+  Object.keys(orders).forEach(tid => {
+    const o = orders[tid];
+    if (!o || !o.items || o.items.length === 0) return;
+    if (!['placed','preparing','ready','served'].includes(o.status)) return;
+    if (o.batches && o.batches.length > 0) {
+      o.batches.forEach(b => {
+        const bs = b.status || o.status;
+        if (!['placed','preparing','ready','served'].includes(bs)) return;
+        batches.push({ tid, order: o, batch: b, status: bs, items: b.items, code: b.orderCode, batchId: b.batchId, verified: b.waiterVerified, waiterName: b.waiterName });
+      });
+    } else {
+      batches.push({ tid, order: o, batch: null, status: o.status, items: o.items, code: o.orderCode, batchId: 1, verified: o.waiterVerified, waiterName: o.waiterName });
+    }
+  });
+
+  const filtered = currentFilter === 'all' ? batches : batches.filter(b => b.status === currentFilter);
+
+  // Badge
+  const badge = document.getElementById('ordersBadge');
+  const pending = batches.filter(b => b.status === 'placed').length;
+  if (pending > 0) { badge.textContent = pending; badge.style.display = 'flex'; }
+  else { badge.style.display = 'none'; }
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">🍽️</div><h3>No Orders</h3><p>Active orders appear here in real-time!</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = '';
+  filtered.forEach((bInfo, idx) => {
+    const card = document.createElement('div');
+    card.className = `order-card status-${bInfo.status}`;
+    card.style.animationDelay = (idx * 60) + 'ms';
+    const numOnly = (bInfo.code || '').split('_').pop() || '—';
+    const total = bInfo.items.reduce((s,i) => s + i.price * i.qty, 0);
+    const pillClass = `pill-${bInfo.status}`;
+    const pillText = {placed:'⏳ Pending Scan', preparing:'🍳 Preparing', ready:'🔔 Food Ready', served:'🍽️ Served'}[bInfo.status] || bInfo.status;
+
+    let actionHtml = '';
+    if (bInfo.status === 'placed') {
+      actionHtml = `<button class="action-btn btn-accept" onclick="acceptOrder('${bInfo.tid}', '${bInfo.code}')">📷 Scan & Accept</button>`;
+    } else if (bInfo.status === 'preparing') {
+      actionHtml = `<button class="action-btn btn-ready" onclick="markReadyBtn('${bInfo.tid}', '${bInfo.code}')">🔔 Mark Ready</button>`;
+    } else if (bInfo.status === 'ready') {
+      actionHtml = `<button class="action-btn btn-serve" onclick="markServedBtn('${bInfo.tid}', '${bInfo.code}')">🍽️ Mark Served</button>`;
+    } else if (bInfo.status === 'served') {
+      actionHtml = `<button class="action-btn btn-done" disabled>✅ Served</button>`;
+    }
+
+    card.innerHTML = `
+      <div class="card-header">
+        <div>
+          <div class="card-table">Table ${bInfo.tid} <span style="font-size:0.75rem;color:var(--text2);">(Order ${bInfo.batchId})</span></div>
+          <div class="card-order-num">ORD-${numOnly}</div>
+        </div>
+        <div class="status-pill ${pillClass}">${pillText}</div>
+      </div>
+      <div class="verified-line" style="color:${bInfo.verified ? 'var(--served)' : 'var(--pending)'};">
+        ${bInfo.verified ? `✅ Verified: ${bInfo.waiterName || activeWaiter}` : '⏳ Awaiting Waiter Scan'}
+      </div>
+      <div class="items-box">
+        ${bInfo.items.map(i => `
+          <div class="item-row">
+            <span class="item-name">${i.name} <strong style="color:var(--text2);">×${i.qty}</strong></span>
+            <span style="color:var(--gold);">₹${i.price * i.qty}</span>
+          </div>
+        `).join('')}
+        <div class="subtotal-row">
+          <span>Subtotal</span>
+          <span class="subtotal-amt">₹${total}</span>
+        </div>
+      </div>
+      <div class="card-actions">${actionHtml}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ── Filter ─────────────────────────────────────────
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderOrders();
+}
+
+// ── Accept Order (opens scanner) ──────────────────
+function acceptOrder(tid, code) {
+  scanExpectedCode = code;
+  openScanner();
+}
+
+// ── Mark Ready ────────────────────────────────────
+async function markReadyBtn(tid, code) {
+  await markReady(tid, code);
+  renderOrders();
+  renderHome();
+  playAlertSound('ready');
+  showToast('food-ready', '🔔 Food Ready!', `Table ${tid} is ready to serve`, '🔔');
+  sendNotification('🔔 Food Ready!', `Table ${tid} order is ready to serve`);
+  addActivity('🔔', `Marked Ready — Table ${tid}`, 'rgba(156,39,176,0.2)');
+}
+
+// ── Mark Served ───────────────────────────────────
+async function markServedBtn(tid, code) {
+  await markServed(tid, code);
+  todayServed++;
+  localStorage.setItem('wt_today_served', todayServed);
+  renderOrders();
+  renderHome();
+  playAlertSound('served');
+  showToast('served', '🍽️ Order Served!', `Table ${tid} has been served`, '🍽️');
+  sendNotification('🍽️ Order Served', `Table ${tid} has been served successfully`);
+  addActivity('🍽️', `Served — Table ${tid}`, 'rgba(76,175,80,0.2)');
+}
+
+// ── Scanner ───────────────────────────────────────
+function openScanner() {
+  document.getElementById('scannerOverlay').classList.add('open');
+  document.getElementById('scanSuccessOverlay').classList.remove('show');
+  document.getElementById('scannerHint').textContent = 'Align the QR code inside the frame';
+  startScannerCamera();
+}
+
+function closeScanner() {
+  isScanning = false;
+  scanExpectedCode = '';
+  if (scannerAnimFrame) cancelAnimationFrame(scannerAnimFrame);
+  if (scannerStream) {
+    scannerStream.getTracks().forEach(t => t.stop());
+    scannerStream = null;
+  }
+  const v = document.getElementById('scannerVideo');
+  if (v) v.srcObject = null;
+  document.getElementById('scannerOverlay').classList.remove('open');
+}
+
+async function startScannerCamera() {
+  const video = document.getElementById('scannerVideo');
+  document.getElementById('scannerHint').textContent = '🎥 Starting camera...';
+  try {
+    scannerStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    video.srcObject = scannerStream;
+    await video.play();
+    isScanning = true;
+    document.getElementById('scannerHint').textContent = 'Align the QR code inside the frame';
+    scannerAnimFrame = requestAnimationFrame(doScanFrame);
+  } catch(e) {
+    document.getElementById('scannerHint').textContent = '🚫 Camera permission denied! Please allow camera access.';
+  }
+}
+
+async function doScanFrame() {
+  if (!isScanning) return;
+  const video = document.getElementById('scannerVideo');
+  const canvas = document.getElementById('scannerCanvas');
+  if (video && video.readyState === video.HAVE_ENOUGH_DATA) {
+    let detected = null;
+    if ('BarcodeDetector' in window) {
+      try {
+        const det = new BarcodeDetector({ formats: ['qr_code','code_128','code_39','ean_13'] });
+        const barcodes = await det.detect(video);
+        if (barcodes.length > 0) detected = barcodes[0].rawValue;
+      } catch(e) {}
+    }
+    if (!detected && typeof jsQR !== 'undefined') {
+      const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const qr = jsQR(imgData.data, imgData.width, imgData.height);
+      if (qr && qr.data) detected = qr.data;
+    }
+    if (detected) {
+      isScanning = false;
+      if (navigator.vibrate) navigator.vibrate(200);
+      await handleScanResult(detected);
+      return;
+    }
+  }
+  if (isScanning) scannerAnimFrame = requestAnimationFrame(doScanFrame);
+}
+
+async function handleScanResult(raw) {
+  let tableId = null, code = null;
+  const m1 = raw.match(/PATEL_ORD_([A-Z0-9_-]+)_([0-9]+)/i);
+  if (m1) { tableId = m1[1]; code = raw; }
+  else {
+    const m2 = raw.match(/(?:PATEL_QR_SECURE|PATEL_SECURE_QR|PHQR)[-_:v0-9]*([A-Z0-9_-]+)/i);
+    if (m2) tableId = m2[1];
+  }
+  if (!tableId && typeof parseTableIdFromQr === 'function') tableId = parseTableIdFromQr(raw);
+
+  if (!tableId) {
+    showScanError('❌ Invalid QR Code! Please scan a valid order QR code.');
+    return;
+  }
+  if (scanExpectedCode && code && code !== scanExpectedCode) {
+    const expNum = scanExpectedCode.split('_').pop();
+    const gotNum = code.split('_').pop();
+    showScanError(`❌ Wrong QR scanned!\nExpected ORD-${expNum}\nScanned ORD-${gotNum}`);
+    return;
+  }
+
+  try {
+    const res = await verifyOrderByWaiter(tableId, code || scanExpectedCode || '', activeWaiter);
+    todayAccepted++;
+    localStorage.setItem('wt_today_accepted', todayAccepted);
+    showScanSuccess(tableId, res.message);
+    playAlertSound('accepted');
+    showToast('accepted', '✅ Order Accepted!', `Table ${tableId} — Verified by ${activeWaiter}`, '✅');
+    sendNotification('✅ Order Accepted', `Table ${tableId} verified by ${activeWaiter}`);
+    addActivity('✅', `Accepted — Table ${tableId}`, 'rgba(33,150,243,0.2)');
+    renderOrders();
+    renderHome();
+    setTimeout(closeScanner, 2200);
+  } catch(e) {
+    showScanError('❌ Error: ' + (e.message || 'Could not accept order'));
+  }
+}
+
+function showScanSuccess(tid, msg) {
+  const overlay = document.getElementById('scanSuccessOverlay');
+  document.getElementById('successMsg').textContent = `✅ Order Accepted!`;
+  document.getElementById('successSub').textContent = `Table ${tid} — ${activeWaiter}`;
+  overlay.classList.add('show');
+}
+
+function showScanError(msg) {
+  const frame = document.getElementById('scanFrame');
+  frame.classList.add('shake');
+  document.getElementById('scannerHint').textContent = msg;
+  setTimeout(() => {
+    frame.classList.remove('shake');
+    document.getElementById('scannerHint').textContent = 'Align the QR code inside the frame';
+    isScanning = true;
+    scannerAnimFrame = requestAnimationFrame(doScanFrame);
+  }, 1500);
+}
+
+function toggleTorch() {
+  if (!scannerStream) return;
+  const track = scannerStream.getVideoTracks()[0];
+  if (!track || !track.applyConstraints) return;
+  torchEnabled = !torchEnabled;
+  track.applyConstraints({ advanced: [{ torch: torchEnabled }] }).catch(() => {});
+}
+
+// ── Table Map ─────────────────────────────────────
+function renderTableMap() {
+  const orders = getAllOrders ? getAllOrders() : {};
+  renderTableGrid(AC_TABLES, 'acTablesMap', orders);
+  renderTableGrid(NONAC_TABLES, 'nonacTablesMap', orders);
+}
+
+function renderTableGrid(tables, containerId, orders) {
+  const cont = document.getElementById(containerId);
+  if (!cont) return;
+  cont.innerHTML = '';
+  tables.forEach(tid => {
+    const o = orders[tid] || { status: 'empty' };
+    const effStatus = o.status === 'ordering' ? 'empty' : o.status;
+    const tile = document.createElement('div');
+    tile.className = `table-tile ${effStatus}`;
+    const statusEmoji = { empty:'🟤', placed:'🟡', preparing:'🔵', ready:'🟣', served:'🟢', billed:'⚫' }[effStatus] || '⚫';
+    tile.innerHTML = `
+      <div class="table-tile-id">${tid.replace('AC-','AC').replace('T-','T')}</div>
+      <div class="table-tile-status">${statusEmoji}</div>
+    `;
+    tile.onclick = () => openTableSheet(tid, o);
+    cont.appendChild(tile);
+  });
+}
+
+function openTableSheet(tid, order) {
+  const sheet = document.getElementById('sheetOverlay');
+  document.getElementById('sheetTitle').textContent = `Table ${tid}`;
+  const status = order.status || 'empty';
+  const statusLabel = { empty:'Available',placed:'Pending Scan',preparing:'Preparing',ready:'Ready to Serve',served:'Served',billed:'Billed' }[status] || status;
+  document.getElementById('sheetStatus').textContent = `Status: ${statusLabel}`;
+
+  const body = document.getElementById('sheetBody');
+  if (!order.items || order.items.length === 0) {
+    body.innerHTML = `<div class="empty-state" style="padding:20px 0;"><div class="empty-icon" style="font-size:2rem;">🪑</div><p>No active order</p></div>`;
+  } else {
+    const total = order.items.reduce((s,i) => s + i.price * i.qty, 0);
+    body.innerHTML = `
+      <div class="items-box">
+        ${order.items.map(i => `
+          <div class="item-row">
+            <span class="item-name">${i.name} ×${i.qty}</span>
+            <span style="color:var(--gold);">₹${i.price * i.qty}</span>
+          </div>
+        `).join('')}
+        <div class="subtotal-row"><span>Total</span><span class="subtotal-amt">₹${total}</span></div>
+      </div>
+    `;
+  }
+
+  const actions = document.getElementById('sheetActions');
+  actions.innerHTML = '';
+  if (status === 'placed') {
+    actions.innerHTML = `<button class="prim-btn" style="background:linear-gradient(135deg,#FF9800,#E65100);" onclick="acceptOrderSheet('${tid}', '${order.orderCode||''}')">📷 Scan & Accept</button>`;
+  } else if (status === 'preparing') {
+    actions.innerHTML = `<button class="prim-btn" style="background:linear-gradient(135deg,#9C27B0,#6A0080);" onclick="markReadySheet('${tid}')">🔔 Mark Ready</button>`;
+  } else if (status === 'ready') {
+    actions.innerHTML = `<button class="prim-btn" style="background:linear-gradient(135deg,#4CAF50,#2E7D32);" onclick="markServedSheet('${tid}')">🍽️ Mark Served</button>`;
+  }
+
+  sheet.classList.add('open');
+}
+
+function closeSheet(e) {
+  if (e.target === document.getElementById('sheetOverlay')) {
+    document.getElementById('sheetOverlay').classList.remove('open');
+  }
+}
+
+async function acceptOrderSheet(tid, code) {
+  document.getElementById('sheetOverlay').classList.remove('open');
+  scanExpectedCode = code;
+  openScanner();
+}
+async function markReadySheet(tid) {
+  await markReadyBtn(tid, '');
+  document.getElementById('sheetOverlay').classList.remove('open');
+  renderTableMap();
+}
+async function markServedSheet(tid) {
+  await markServedBtn(tid, '');
+  document.getElementById('sheetOverlay').classList.remove('open');
+  renderTableMap();
+}
+
+// ── Profile ───────────────────────────────────────
+function renderProfile() {
+  const shortName = activeWaiter.replace('Waiter ', '');
+  const initials = shortName.substring(0,2).toUpperCase();
+  document.getElementById('profileAvatar').textContent = initials;
+  document.getElementById('profileName').textContent = activeWaiter;
+  document.getElementById('pstat-accepted').textContent = todayAccepted;
+  document.getElementById('pstat-served').textContent = todayServed;
+
+  document.querySelectorAll('.waiter-pick-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.textContent.trim() === `👤 ${activeWaiter.replace('Waiter ','')}`);
+  });
+
+  document.getElementById('soundToggle').classList.toggle('on', soundEnabled);
+  document.getElementById('notifToggle').classList.toggle('on', notifEnabled);
+}
+
+function pickWaiter(name, el) {
+  activeWaiter = name;
+  localStorage.setItem('patelhotel_current_waiter', name);
+  document.querySelectorAll('.waiter-pick-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  renderProfile();
+  updateGreeting();
+  showToast('accepted', '👤 Profile Switched', `Active: ${name}`, '👤');
+}
+
+function saveCustomName() {
+  const val = document.getElementById('customNameInput').value.trim();
+  if (!val) return;
+  activeWaiter = 'Waiter ' + val;
+  localStorage.setItem('patelhotel_current_waiter', activeWaiter);
+  document.getElementById('customNameInput').value = '';
+  renderProfile();
+  updateGreeting();
+  showToast('accepted', '✅ Name Saved', `Active: ${activeWaiter}`, '✅');
+}
+
+function toggleSetting(type, el) {
+  if (type === 'sound') {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem('wt_sound', soundEnabled);
+    el.classList.toggle('on', soundEnabled);
+  } else if (type === 'notif') {
+    notifEnabled = !notifEnabled;
+    localStorage.setItem('wt_notif', notifEnabled);
+    el.classList.toggle('on', notifEnabled);
+    if (notifEnabled) requestNotifPermission();
+  }
+}
+
+// ── Sound Alerts ──────────────────────────────────
+function playAlertSound(type) {
+  if (!soundEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    const patterns = {
+      new_order: [[440,0],[554,0.3],[659,0.6],[880,0.9]],
+      accepted:  [[523,0],[659,0.15],[784,0.3],[1047,0.5]],
+      ready:     [[659,0],[784,0.2],[988,0.4],[784,0.7],[988,0.9]],
+      served:    [[523,0],[659,0.25],[784,0.5]]
+    };
+    const notes = patterns[type] || patterns.accepted;
+    notes.forEach(([freq, delay]) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + delay);
+      gain.gain.setValueAtTime(0.4, now + delay);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + delay + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + delay);
+      osc.stop(now + delay + 0.45);
+    });
+    // Stop after 2 seconds max
+    setTimeout(() => { try { ctx.close(); } catch(e) {} }, 2000);
+  } catch(e) {}
+}
+
+// ── Push Notification ─────────────────────────────
+function sendNotification(title, body) {
+  if (!notifEnabled) return;
+  if (typeof Notification === 'undefined') return;
+  if (Notification.permission !== 'granted') return;
+  new Notification(title, {
+    body,
+    icon: 'logo.png',
+    badge: 'logo.png',
+    vibrate: [200, 100, 200],
+    tag: 'waiter-order-' + Date.now()
+  });
+}
+
+// ── Toast Notification ────────────────────────────
+function showToast(type, title, msg, icon) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `
+    <div class="toast-icon">${icon}</div>
+    <div class="toast-body">
+      <div class="toast-title">${title}</div>
+      <div class="toast-msg">${msg}</div>
+    </div>
+  `;
+  container.prepend(toast);
+  setTimeout(() => {
+    toast.classList.add('hide');
+    setTimeout(() => toast.remove(), 400);
+  }, 3500);
+}
+
+// ── Real-Time Order Watcher ───────────────────────
+let prevStatuses = {};
+function watchOrderChanges() {
+  const orders = getAllOrders ? getAllOrders() : {};
+  Object.keys(orders).forEach(tid => {
+    const o = orders[tid];
+    if (!o) return;
+    const prev = prevStatuses[tid];
+    if (prev !== o.status) {
+      if (prev !== undefined) {
+        // Status changed
+        if (o.status === 'placed') {
+          playAlertSound('new_order');
+          showToast('new-order', '🆕 New Order!', `Table ${tid} — ₹${(o.items||[]).reduce((s,i)=>s+i.price*i.qty,0)}`, '🆕');
+          sendNotification('🆕 New Order!', `Table ${tid} placed a new order`);
+          addActivity('🆕', `New Order — Table ${tid}`, 'rgba(255,152,0,0.2)');
+        } else if (o.status === 'ready') {
+          playAlertSound('ready');
+          showToast('food-ready', '🔔 Food Ready!', `Table ${tid} is ready to serve`, '🔔');
+          sendNotification('🔔 Food Ready', `Table ${tid} order is ready to serve`);
+        } else if (o.status === 'served') {
+          playAlertSound('served');
+          showToast('served', '🍽️ Served!', `Table ${tid} order served`, '🍽️');
+        }
+      }
+      prevStatuses[tid] = o.status;
+    }
+  });
+}
+
+// ── Connection Status ─────────────────────────────
+function updateConnStatus(online) {
+  const dot = document.getElementById('connDot');
+  const txt = document.getElementById('connText');
+  const fb = document.getElementById('fbStatusProfile');
+  dot.classList.toggle('offline', !online);
+  txt.textContent = online ? 'Online' : 'Offline';
+  if (fb) fb.textContent = online ? '🟢 Connected' : '🔴 Offline';
+}
+window.addEventListener('online',  () => updateConnStatus(true));
+window.addEventListener('offline', () => updateConnStatus(false));
+
+// ── Real-Time Loop ────────────────────────────────
+setInterval(() => {
+  watchOrderChanges();
+  if (activeTab === 'home')    renderHome();
+  if (activeTab === 'orders')  renderOrders();
+  if (activeTab === 'tables')  renderTableMap();
+}, 500);
+
+
+window.addEventListener('ordersUpdated', () => {
+  watchOrderChanges();
+  renderOrders();
+  renderHome();
+  if (activeTab === 'tables') renderTableMap();
+});
+
+
+// ── Initialize ────────────────────────────────────
+(function init() {
+  updateGreeting();
+  renderHome();
+  requestNotifPermission();
+
+  // Set initial waiter states
+  const orders = getAllOrders ? getAllOrders() : {};
+  Object.keys(orders).forEach(tid => {
+    if (orders[tid]) prevStatuses[tid] = orders[tid].status;
+  });
+
+  // Highlight selected waiter
+  document.querySelectorAll('.waiter-pick-btn').forEach(btn => {
+    const n = btn.textContent.trim().replace('👤 ', '');
+    if (`Waiter ${n}` === activeWaiter) btn.classList.add('selected');
+  });
+})();
+</script>
+</body>
+</html>

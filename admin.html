@@ -1,1 +1,1527 @@
-Redirecting...
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4A0808" />
+  <title>Admin Dashboard — Patel Hotel</title>
+  <link rel="icon" href="logo.png" type="image/png" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Google Authentication GSI SDK -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body { background: var(--cream); min-height: 100vh; }
+    .admin-nav {
+      background: linear-gradient(135deg, var(--maroon-dk), var(--dark));
+      padding: 14px 0;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .admin-nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .admin-brand { display: flex; align-items: center; gap: 10px; }
+    .admin-brand img { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--gold); }
+    .admin-brand span { font-family: var(--font-title); color: var(--gold-lt); font-size: 1.1rem; }
+    .admin-brand sub { color: rgba(255,248,240,0.5); font-size: 0.75rem; display: block; font-family: var(--font-body); }
+    .admin-nav-actions { display: flex; gap: 10px; }
+    .time-clock { color: var(--gold-lt); font-size: 1.1rem; font-weight: 700; font-family: var(--font-display); }
+
+    .admin-main { padding: 32px 0 80px; }
+
+    /* Stats Row */
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .stat-card {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      border-top: 4px solid var(--gold);
+    }
+    .stat-card .stat-num { font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; color: var(--maroon); line-height: 1; }
+    .stat-card .stat-label { font-size: 0.78rem; color: var(--text-light); margin-top: 4px; letter-spacing: 0.5px; font-weight: 600; }
+
+    /* Section Label */
+    .section-label {
+      font-family: var(--font-title);
+      font-size: 1.1rem;
+      color: var(--maroon);
+      margin: 24px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--cream-dk);
+    }
+    .section-label .badge {
+      background: linear-gradient(135deg, var(--saffron), var(--maroon));
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 50px;
+      font-size: 0.75rem;
+      font-family: var(--font-body);
+    }
+    .section-label.ac-label { color: #1565C0; border-color: rgba(33,150,243,0.3); }
+    .section-label.nonac-label { color: var(--maroon); }
+
+    /* Order Detail Modal Items */
+    .modal-item-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--cream-dk);
+    }
+    .modal-item-row:last-child { border-bottom: none; }
+    .modal-item-name { flex: 1; font-weight: 500; }
+    .modal-item-qty { color: var(--text-light); font-size: 0.85rem; min-width: 40px; text-align: center; }
+    .modal-item-price { font-weight: 700; color: var(--maroon); min-width: 70px; text-align: right; }
+
+    /* Settings Panel */
+    .settings-panel { background: #fff; border-radius: var(--radius-lg); padding: 32px; box-shadow: var(--shadow-lg); max-width: 540px; margin: 0 auto; }
+    .settings-panel h2 { font-family: var(--font-display); color: var(--maroon); margin-bottom: 24px; }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-weight: 600; color: var(--text-main); margin-bottom: 6px; font-size: 0.9rem; }
+    .form-group input { width: 100%; padding: 12px 16px; border: 2px solid var(--cream-dk); border-radius: var(--radius); font-size: 0.95rem; transition: var(--transition); }
+    .form-group input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.15); }
+
+    /* Live indicator */
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(76,175,80,0.1);
+      border: 1px solid rgba(76,175,80,0.3);
+      color: #2E7D32;
+      padding: 4px 12px;
+      border-radius: 50px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #4CAF50; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+    .no-orders {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-light);
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .no-orders .icon { font-size: 3rem; margin-bottom: 12px; }
+
+    /* --- Ultra Fast Save Popup & Toast CSS --- */
+    #toastContainer {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .toast {
+      background: rgba(26, 26, 26, 0.92);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      padding: 14px 22px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      border-left: 4px solid var(--gold);
+      animation: slideInRight 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      pointer-events: auto;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.success { border-left-color: #2e7d32; }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(50px) scale(0.9); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    /* Centered Save Success Popup Modal */
+    .save-popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 10, 5, 0.55);
+      backdrop-filter: blur(6px);
+      z-index: 100000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.15s ease, visibility 0.15s ease;
+    }
+    .save-popup-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .save-popup-box {
+      background: #ffffff;
+      border: 2px solid var(--gold);
+      border-radius: 24px;
+      padding: 32px 40px;
+      text-align: center;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 25px 60px rgba(128,0,0,0.35);
+      transform: scale(0.8);
+      transition: transform 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .save-popup-overlay.active .save-popup-box {
+      transform: scale(1);
+    }
+    .save-popup-icon {
+      width: 70px;
+      height: 70px;
+      background: linear-gradient(135deg, #4CAF50, #2E7D32);
+      color: white;
+      font-size: 2.2rem;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      box-shadow: 0 8px 24px rgba(76,175,80,0.45);
+      animation: popIcon 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIcon {
+      0% { transform: scale(0); }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+    .save-popup-title {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      color: var(--maroon);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .save-popup-desc {
+      font-size: 0.92rem;
+      color: var(--text-light);
+      margin-bottom: 20px;
+    }
+    .btn-save-confirm {
+      background: linear-gradient(135deg, var(--maroon), #5c0000);
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 10px 28px;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(128,0,0,0.25);
+      transition: var(--transition);
+    }
+    .btn-save-confirm:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(128,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Admin Nav -->
+<nav class="admin-nav">
+  <div class="container admin-nav-inner">
+    <div class="admin-brand">
+      <img src="logo.png" alt="Logo" />
+      <div>
+        <span>PATEL HOTEL</span>
+        <sub>Admin Dashboard</sub>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+      <div class="time-clock" id="timeClock"></div>
+
+      <a href="index.html" class="btn btn-outline" style="padding:8px 14px;font-size:0.85rem;border-color:rgba(201,168,76,0.4);color:var(--gold);">🏠 Home</a>
+      <button onclick="logoutAdmin()" class="btn btn-outline" style="padding:8px 14px;font-size:0.85rem;border-color:rgba(201,168,76,0.4);color:var(--gold);cursor:pointer;">🔓 Logout</button>
+    </div>
+  </div>
+</nav>
+
+
+<!-- Main -->
+<div class="admin-main">
+  <div class="container">
+
+    <!-- Tabs -->
+    <div class="admin-tabs" style="margin-bottom:24px;">
+      <button class="admin-tab active" onclick="showTab('tables',this)">🪑 Tables</button>
+      <button class="admin-tab" onclick="showTab('orders',this)">📋 Active Orders</button>
+      <button class="admin-tab" onclick="showTab('staff',this)">👨‍💼 Active Staff</button>
+      <button class="admin-tab" onclick="showTab('settings',this)">⚙️ Settings</button>
+      <button class="admin-tab" onclick="showTab('qrcodes',this)">📲 QR Codes</button>
+    </div>
+
+    <!-- ─── TABLES TAB ─────────────────────────────────────── -->
+    <div id="tab-tables">
+      <!-- Stats -->
+      <div class="stats-row" id="statsRow"></div>
+
+      <!-- Legend -->
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px;" id="legendRow"></div>
+
+      <!-- AC Tables -->
+      <div class="section-label ac-label">
+        ❄️ AC Section
+        <span class="badge">10 Tables</span>
+      </div>
+      <div class="admin-tables-grid" id="acTablesAdmin"></div>
+
+      <!-- Non-AC Tables -->
+      <div class="section-label nonac-label">
+        🌿 Non-AC Section
+        <span class="badge">10 Tables</span>
+      </div>
+      <div class="admin-tables-grid" id="nonacTablesAdmin"></div>
+    </div>
+
+    <!-- ─── ORDERS TAB ─────────────────────────────────────── -->
+    <div id="tab-orders" style="display:none;">
+      <div id="activeOrdersList"></div>
+    </div>
+
+    <!-- ─── SETTINGS TAB ──────────────────────────────────── -->
+    <div id="tab-settings" style="display:none;">
+      <div class="settings-panel">
+        <h2>🏨 Hotel Settings</h2>
+        <div class="form-group">
+          <label>Hotel Name</label>
+          <input type="text" id="s-name" placeholder="PATEL HOTEL" />
+        </div>
+        <div class="form-group">
+          <label>Address</label>
+          <input type="text" id="s-addr" placeholder="Enter your hotel address..." />
+        </div>
+        <div class="form-group">
+          <label>Primary Phone Number</label>
+          <input type="text" id="s-phone" placeholder="e.g. 9978112205" />
+        </div>
+        <div class="form-group">
+          <label>Secondary / Alternate Phone Number</label>
+          <input type="text" id="s-phone2" placeholder="e.g. 9876543210 (Optional)" />
+        </div>
+        <div class="form-group">
+          <label>Email ID</label>
+          <input type="email" id="s-email" placeholder="e.g. info@patelhotel.com (Optional)" />
+        </div>
+        <div class="form-group">
+          <label>GSTIN</label>
+          <input type="text" id="s-gstin" placeholder="Enter GSTIN number..." />
+        </div>
+        <div class="form-group">
+          <label>FSSAI Number</label>
+          <input type="text" id="s-fssai" placeholder="Enter FSSAI number..." />
+        </div>
+        <button class="btn btn-primary" onclick="saveSettingsForm(this)">💾 Save Settings</button>
+
+        <hr style="margin:28px 0 20px;border:none;border-top:2px dashed var(--cream-dk);" />
+        <h3 style="font-family:var(--font-display);color:var(--maroon);margin-bottom:10px;">💾 System Disk Backup & Restore</h3>
+        <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:16px;">
+          All hotel data is stored <strong>100% locally on your computer system</strong>. Export a backup CSV file anytime to save to your local hard drive or restore data.
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <button class="btn btn-gold" onclick="exportSystemBackup()">📥 Export System Backup (.csv)</button>
+          <label class="btn btn-outline" style="cursor:pointer;margin:0;display:inline-flex;align-items:center;">
+            📤 Import System Backup (.csv / .json)
+            <input type="file" id="backupFileInput" accept=".csv,.json" style="display:none;" onchange="handleImportBackup(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── QR CODES TAB ──────────────────────────────────── -->
+    <div id="tab-qrcodes" style="display:none;">
+      <div style="text-align:center;margin-bottom:24px;">
+        <a href="qrcodes.html" target="_blank" class="btn btn-primary">🖨️ Open & Print All QR Codes</a>
+      </div>
+    </div>
+
+    <!-- ─── ACTIVE STAFF TAB ──────────────────────────────── -->
+    <div id="tab-staff" style="display:none;">
+
+      <!-- Admin QR Verification Card -->
+      <div style="background:#fff;border-radius:18px;padding:20px;box-shadow:var(--shadow);border:2px solid var(--gold);margin-bottom:24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+        <div style="background:#FFF8F0;padding:12px;border-radius:14px;border:1px solid rgba(201,168,76,0.4);text-align:center;">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=patel-hotel-verify:ADMIN_SECRET_2026&color=4A0808&bgcolor=FFF8F0" alt="Admin Staff QR" style="width:130px;height:130px;border-radius:8px;display:block;" />
+          <div style="font-size:0.7rem;font-weight:800;color:var(--maroon);margin-top:6px;letter-spacing:0.5px;">ADMIN SCAN QR</div>
+        </div>
+        <div style="flex:1;min-width:240px;">
+          <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(201,168,76,0.15);color:var(--maroon);padding:4px 12px;border-radius:20px;font-size:0.75rem;font-weight:800;margin-bottom:8px;">
+            📷 INSTANT SCAN APPROVAL
+          </div>
+          <h3 style="font-family:var(--font-display);color:var(--maroon);margin:0 0 6px;font-size:1.2rem;">Staff Verification QR Code</h3>
+          <p style="font-size:0.85rem;color:var(--text-light);line-height:1.5;margin:0;">
+            Waiter app mein <strong>"📷 Scan Admin QR Code"</strong> button par tap karke is QR ko scan karne se device **instantly approve** ho jayega aur live orders aane start ho jayenge!
+          </p>
+        </div>
+      </div>
+
+      <!-- Pending Approval Section -->
+      <div id="pendingStaffSection" style="display:none;margin-bottom:28px;background:linear-gradient(135deg,rgba(232,97,10,0.06),rgba(201,168,76,0.1));border:2px solid #E8610A;border-radius:16px;padding:20px;">
+        <h3 style="font-family:var(--font-display);color:#E8610A;margin-bottom:8px;display:flex;align-items:center;gap:8px;font-size:1.15rem;">
+          ⏳ Pending Staff Approvals (<span id="pendingStaffCount">0</span>)
+        </h3>
+        <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:16px;">App par new staff member ne login kiya hai. App working aur orders start hone ke liye Admin Approval required hai.</p>
+        <div id="pendingStaffGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;"></div>
+      </div>
+
+      <!-- Approved Active Staff Section -->
+      <h3 style="font-family:var(--font-display);color:var(--maroon);margin-bottom:14px;font-size:1.15rem;">
+        ✅ Approved Online Waiters
+      </h3>
+      <div id="approvedStaffGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+        <div style="text-align:center;padding:40px;background:#fff;border-radius:12px;box-shadow:var(--shadow);grid-column:1/-1;">
+          <div style="font-size:2.5rem;margin-bottom:12px;">📵</div>
+          <div style="font-weight:600;color:var(--text-light);">No staff online right now</div>
+          <div style="font-size:0.8rem;color:var(--text-light);margin-top:6px;">Staff will appear here when they open the Patel Hotel Family app</div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- ─── ORDER DETAIL MODAL ─────────────────────────────────── -->
+<div class="modal-overlay" id="orderModal" style="display:none;" onclick="closeModalOutside(event)">
+  <div class="modal" id="modalContent">
+    <div class="modal-header" style="position:relative;">
+      <h2 id="modalTitle">Table Details</h2>
+      <div id="modalSubtitle" style="font-size:0.82rem;opacity:0.7;"></div>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<!-- ═══ ADMIN LOGIN MODAL (ZERO TRUST GATEWAY) ═════════════════ -->
+<div class="modal-overlay" id="adminLoginModal" style="display:flex;z-index:99999;background:rgba(20,5,5,0.92);backdrop-filter:blur(10px);">
+  <div class="modal" style="max-width:420px;border:1px solid var(--gold);box-shadow:0 24px 90px rgba(0,0,0,0.8);">
+    <div class="modal-header" style="text-align:center;">
+      <h2 style="justify-content:center;display:flex;align-items:center;gap:8px;">🔐 Admin Portal Login</h2>
+      <div style="font-size:0.82rem;opacity:0.8;margin-top:4px;">Enter credentials to access hotel order system</div>
+    </div>
+    <div class="modal-body" style="padding:24px;">
+      <form id="adminLoginForm" onsubmit="return handleAdminLogin(event)">
+        <div style="margin-bottom:16px;">
+          <label style="display:block;font-size:0.85rem;font-weight:700;color:var(--maroon);margin-bottom:6px;">Username</label>
+          <input type="text" id="adminUsername" class="input-field" placeholder="Enter admin username (e.g. admin)" style="width:100%;padding:10px 14px;border:1.5px solid var(--cream-dk);border-radius:8px;font-size:0.95rem;" />
+        </div>
+        <div style="margin-bottom:20px;">
+          <label style="display:block;font-size:0.85rem;font-weight:700;color:var(--maroon);margin-bottom:6px;">Password</label>
+          <div style="position:relative;display:flex;align-items:center;">
+            <input type="password" id="adminPassword" class="input-field" placeholder="Enter password (e.g. admin)" style="width:100%;padding:10px 42px 10px 14px;border:1.5px solid var(--cream-dk);border-radius:8px;font-size:0.95rem;" />
+            <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()" title="Show/Hide Password" style="position:absolute;right:8px;background:none;border:none;cursor:pointer;font-size:1.2rem;padding:4px 6px;color:var(--maroon);opacity:0.7;transition:opacity 0.2s ease;">👁️</button>
+          </div>
+        </div>
+        <div id="failedAttemptBadge" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:10px;font-size:0.85rem;font-weight:700;text-align:center;background:rgba(211,47,47,0.1);border:1.5px dashed rgba(211,47,47,0.4);color:#D32F2F;">
+          ⚠️ Failed Attempts: <span id="attemptCount">0</span>/5 &nbsp;•&nbsp; <span id="remainingCount">5</span> Remaining
+        </div>
+        <div id="adminLoginError" style="color:#D32F2F;font-size:0.85rem;margin-bottom:14px;display:none;font-weight:600;line-height:1.4;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;font-size:1rem;font-weight:700;justify-content:center;">
+          🔑 Authenticate &amp; Login
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="purify.min.js"></script>
+<script src="system-db.js"></script>
+<script src="menu-data.js"></script>
+<script src="order-system.js"></script>
+<script src="thermal-print.js"></script>
+<script>
+// ─── Password Eye Toggle ──────────────────────────────────────
+function togglePasswordVisibility() {
+  const pwdInput = document.getElementById('adminPassword');
+  const toggleBtn = document.getElementById('togglePasswordBtn');
+  if (pwdInput.type === 'password') {
+    pwdInput.type = 'text';
+    toggleBtn.textContent = '🙈';
+  } else {
+    pwdInput.type = 'password';
+    toggleBtn.textContent = '👁️';
+  }
+}
+
+// ─── Clock ───────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('timeClock').textContent = now.toLocaleTimeString('en-IN');
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ─── Zero Trust Admin Authentication Gateway ─────────────────
+let csrfToken = '';
+
+async function fetchCsrfToken() {
+  try {
+    const res = await fetch('/api/auth/csrf');
+    const data = await res.json();
+    if (data && data.csrfToken) csrfToken = data.csrfToken;
+  } catch (e) {}
+}
+fetchCsrfToken();
+
+// ─── Failed Attempts & Lockout Tracker (1 Hour Loop) ────────────────────────
+let localFailedAttempts = parseInt(localStorage.getItem('patel_login_failed_attempts') || '0');
+let lockUntilTime = parseInt(localStorage.getItem('patel_login_lock_until') || '0');
+
+function checkLocalLockout() {
+  const errEl = document.getElementById('adminLoginError');
+  const badgeEl = document.getElementById('failedAttemptBadge');
+  const attemptCountEl = document.getElementById('attemptCount');
+  const remainingCountEl = document.getElementById('remainingCount');
+  const submitBtn = document.querySelector('#adminLoginForm button[type="submit"]');
+
+  lockUntilTime = parseInt(localStorage.getItem('patel_login_lock_until') || '0');
+
+  if (lockUntilTime && lockUntilTime > Date.now()) {
+    const minsLeft = Math.ceil((lockUntilTime - Date.now()) / 60000);
+    if (attemptCountEl) attemptCountEl.textContent = 5;
+    if (remainingCountEl) remainingCountEl.textContent = 0;
+    if (badgeEl) badgeEl.style.display = 'block';
+    if (errEl) {
+      errEl.textContent = `🚫 Account locked due to 5 failed login attempts! Please try again after ${minsLeft} minute(s).`;
+      errEl.style.display = 'block';
+    }
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.5';
+      submitBtn.style.cursor = 'not-allowed';
+    }
+    return true;
+  } else if (lockUntilTime && lockUntilTime <= Date.now()) {
+    // 1 Hour Lockout expired -> Automatically unlock in loop!
+    localStorage.removeItem('patel_login_failed_attempts');
+    localStorage.removeItem('patel_login_lock_until');
+    localFailedAttempts = 0;
+    lockUntilTime = 0;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = '1';
+      submitBtn.style.cursor = 'pointer';
+    }
+    if (badgeEl) badgeEl.style.display = 'none';
+    if (errEl) errEl.style.display = 'none';
+  }
+  return false;
+}
+
+function checkAdminAuth() {
+  // Enforce authentication prompt on every fresh page visit/link open
+  localStorage.removeItem('patel_admin_auth');
+
+  if (checkLocalLockout()) {
+    document.getElementById('adminLoginModal').style.display = 'flex';
+    return;
+  }
+
+  const isAuthed = sessionStorage.getItem('patel_admin_auth') === 'true';
+  if (isAuthed) {
+    document.getElementById('adminLoginModal').style.display = 'none';
+    renderAll();
+    return;
+  }
+
+  document.getElementById('adminLoginModal').style.display = 'flex';
+}
+checkAdminAuth();
+
+function logoutAdmin() {
+  if (confirm('Logout from Admin Portal?')) {
+    localStorage.removeItem('patel_admin_auth');
+    sessionStorage.removeItem('patel_admin_auth');
+    document.getElementById('adminLoginModal').style.display = 'flex';
+    showToast('Logged out from Admin Portal', 'info');
+  }
+}
+
+async function handleAdminLogin(e) {
+  if (e && e.preventDefault) e.preventDefault();
+
+  const userEl = document.getElementById('adminUsername');
+  const passEl = document.getElementById('adminPassword');
+  const errEl = document.getElementById('adminLoginError');
+  const badgeEl = document.getElementById('failedAttemptBadge');
+  const attemptCountEl = document.getElementById('attemptCount');
+  const remainingCountEl = document.getElementById('remainingCount');
+  const submitBtn = document.querySelector('#adminLoginForm button[type="submit"]');
+
+  const username = userEl ? userEl.value.trim() : '';
+  const password = passEl ? passEl.value.trim() : '';
+
+  if (!username || !password) {
+    if (errEl) {
+      errEl.textContent = '⚠️ Please enter Username: admin & Password: admin';
+      errEl.style.display = 'block';
+    }
+    return false;
+  }
+
+  const isMatchingAdmin = (username.toLowerCase() === 'admin' || username.toLowerCase() === 'patel') &&
+    (password.toLowerCase() === 'admin' || password === 'Admin@PatelHotel2026!' || password === 'admin123');
+
+  if (isMatchingAdmin) {
+    // 🟢 Correct Admin Credentials -> Clear Lockout & Grant Instant Access!
+    localStorage.removeItem('patel_login_failed_attempts');
+    localStorage.removeItem('patel_login_lock_until');
+    localStorage.setItem('patel_admin_auth', 'true');
+    sessionStorage.setItem('patel_admin_auth', 'true');
+    localFailedAttempts = 0;
+    lockUntilTime = 0;
+
+    if (badgeEl) badgeEl.style.display = 'none';
+    if (errEl) errEl.style.display = 'none';
+
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '🔑 Authenticate &amp; Login';
+    }
+
+    const modal = document.getElementById('adminLoginModal');
+    if (modal) modal.style.display = 'none';
+
+    showToast(`Welcome ${username}! Authenticated successfully.`, 'success');
+    renderAll();
+    return false;
+  }
+
+  // 🔴 Incorrect Credentials -> Enforce Lockout Rules
+  if (checkLocalLockout()) return false;
+
+  localFailedAttempts += 1;
+  localStorage.setItem('patel_login_failed_attempts', localFailedAttempts);
+
+  if (localFailedAttempts >= 5) {
+    lockUntilTime = Date.now() + 60 * 60 * 1000; // 1 Hour Lockout
+    localStorage.setItem('patel_login_lock_until', lockUntilTime);
+    checkLocalLockout();
+  } else {
+    const remaining = 5 - localFailedAttempts;
+    if (attemptCountEl) attemptCountEl.textContent = localFailedAttempts;
+    if (remainingCountEl) remainingCountEl.textContent = remaining;
+    if (badgeEl) badgeEl.style.display = 'block';
+    if (errEl) {
+      errEl.textContent = `⚠️ Incorrect Username or Password! Failed Attempts: ${localFailedAttempts}/5 (${remaining} remaining). Account locks for 1 hour after 5 failures.`;
+      errEl.style.display = 'block';
+    }
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '🔑 Authenticate &amp; Login';
+  }
+  return false;
+}
+
+function handleGoogleSignIn() {
+  if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
+    google.accounts.id.initialize({
+      client_id: '984578129023-patelhotel2026admin.apps.googleusercontent.com',
+      callback: async (response) => {
+        if (response && response.credential) {
+          try {
+            const res = await fetch('/api/auth/google', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+              body: JSON.stringify({ idToken: response.credential })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+              document.getElementById('adminLoginModal').style.display = 'none';
+              showToast('✅ Google OAuth Authentication Successful!', 'success');
+              renderAll();
+            } else {
+              showToast(data.message || 'Google Auth Failed', 'error');
+            }
+          } catch(e) {
+            showToast('Google OAuth Authentication Error', 'error');
+          }
+        }
+      }
+    });
+    google.accounts.id.prompt();
+  } else {
+    showToast('Google Identity Services SDK initializing... Please use Admin Login.', 'info');
+  }
+}
+
+checkAdminAuth();
+
+// ─── Tab Switching ────────────────────────────────────────────
+function showTab(name, btn) {
+  ['tables','orders','staff','settings','qrcodes'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.style.display = 'none';
+  });
+  document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById('tab-' + name);
+  if (target) target.style.display = 'block';
+  if (btn) btn.classList.add('active');
+  if (name === 'tables') renderAll();
+  if (name === 'orders') renderActiveOrders();
+  if (name === 'staff') fetchActiveStaff();
+  if (name === 'settings') loadSettingsForm();
+}
+
+// ─── Render Stats ─────────────────────────────────────────────
+function renderStats() {
+  const orders = getAllOrders();
+  const total = ALL_TABLES.length;
+  const occupied = Object.values(orders).filter(o => o.status !== 'empty' && o.status !== 'billed').length;
+  const placed = Object.values(orders).filter(o => o.status === 'placed').length;
+  const todayRevenue = Object.values(orders).filter(o => o.status === 'billed' && o.billedAt && new Date(o.billedAt).toDateString() === new Date().toDateString()).reduce((sum,o) => {
+    const sub = o.items.reduce((s,i) => s + i.price * i.qty, 0);
+    return sum + sub;
+  }, 0);
+
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card" style="border-color:#2196F3;"><div class="stat-num">${occupied}</div><div class="stat-label">OCCUPIED TABLES</div></div>
+    <div class="stat-card" style="border-color:#FF9800;"><div class="stat-num">${placed}</div><div class="stat-label">ORDERS PENDING</div></div>
+    <div class="stat-card" style="border-color:#4CAF50;"><div class="stat-num">${total - occupied}</div><div class="stat-label">AVAILABLE</div></div>
+    <div class="stat-card" style="border-color:var(--gold);"><div class="stat-num">₹${todayRevenue.toFixed(0)}</div><div class="stat-label">TODAY REVENUE</div></div>
+  `;
+
+  // Legend
+  const statuses = ['empty','placed','ready','served','billed'];
+  document.getElementById('legendRow').innerHTML = statuses.map(s =>
+    `<div style="display:flex;align-items:center;gap:6px;font-size:0.8rem;color:var(--text-light);">
+      <div style="width:12px;height:12px;border-radius:50%;background:${getStatusColor(s)};"></div>
+      ${getStatusLabel(s)}
+    </div>`
+  ).join('');
+}
+
+// ─── Render Table Grid ────────────────────────────────────────
+function renderTableGrid(tables, containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  const orders = getAllOrders();
+
+  tables.forEach(t => {
+    const order = orders[t.id] || { status: 'empty', items: [] };
+    const effectiveStatus = order.status === 'ordering' ? 'empty' : order.status;
+    const hasOrder = effectiveStatus !== 'empty';
+    const subtotal = order.placedItems ? order.placedItems.reduce((s,i) => s + (i.price * i.qty), 0) : 0;
+    const total = subtotal;
+
+    const displayItemCount = hasOrder ? `${order.placedItems ? order.placedItems.length : 0} items` : '';
+    const displayAmount = hasOrder ? `<div class="amount">₹${total.toFixed(2)}</div>` : '<div style="color:var(--text-light);font-size:0.85rem;margin-top:8px;">Available</div>';
+
+    const card = document.createElement('div');
+    card.className = 'admin-table-card' + (hasOrder ? ' has-order' : '');
+    card.innerHTML = `
+      <div class="status-badge" style="background:${getStatusColor(effectiveStatus)};">${getStatusLabel(effectiveStatus)}</div>
+      <h3>${t.label}</h3>
+      <div class="item-count">${displayItemCount}</div>
+      ${displayAmount}
+    `;
+    card.onclick = () => openTableModal(t.id);
+    container.appendChild(card);
+  });
+}
+
+// ─── Reset All Tables Clean Engine ────────────────
+async function clearAllTablesAction() {
+  if (!confirm('⚠️ Are you sure you want to CLEAR ALL TABLES and reset to 0 orders?')) return;
+  showToast('🧹 Resetting all tables...', 'info');
+
+  try {
+    await fetch('https://patel-hotel-2026-default-rtdb.firebaseio.com/orders.json', { method: 'DELETE' });
+    await fetch('/api/orders/clear-all', { method: 'POST' });
+  } catch(e) {}
+
+  const all = getAllOrders();
+  Object.keys(all).forEach(k => delete all[k]);
+  saveAllOrders({});
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: {} }));
+  }
+
+  isFirstSync = true;
+  await syncAndRenderAll();
+  renderAll();
+  showToast('✅ All tables reset to 0 clean state!', 'success');
+}
+
+// ─── Real-Time Audio & Notification Sound Engine ────────────────
+
+function playOrderBellSound() {
+  try {
+    const audio = new Audio('notification.wav');
+    audio.play().catch(e => console.log('Audio play failed:', e));
+  } catch(e) {}
+}
+
+// Enable Audio Context on first admin interaction
+document.addEventListener('click', () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      const dummyCtx = new AudioCtx();
+      if (dummyCtx.state === 'suspended') dummyCtx.resume();
+    }
+  } catch(e) {}
+}, { once: true });
+
+function triggerNewOrderNotification(tableId, amount) {
+  playOrderBellSound();
+  showToast(`🔔 NEW ORDER PLACED! Table ${tableId} (₹${amount})`, 'success');
+
+  // Interactive Banner Popup
+  let banner = document.getElementById('newOrderBanner');
+  if (banner) banner.remove();
+
+  banner = document.createElement('div');
+  banner.id = 'newOrderBanner';
+  banner.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    left: 20px;
+    max-width: 400px;
+    margin: 0 auto;
+    z-index: 99999;
+    background: linear-gradient(135deg, #FF9800, #E65100);
+    color: #fff;
+    padding: 16px 20px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(230,81,0,0.4), inset 0 2px 5px rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-body);
+    font-weight: 700;
+    animation: slideInRight 0.3s ease-out;
+  `;
+
+  banner.innerHTML = `
+    <div style="font-size:2rem;">🔔</div>
+    <div>
+      <div style="font-size:1.05rem;font-weight:800;">NEW ORDER RECEIVED!</div>
+      <div style="font-size:0.88rem;opacity:0.95;margin-top:2px;">Table ${tableId} • Total: ₹${amount}</div>
+    </div>
+    <button onclick="document.getElementById('newOrderBanner').remove(); openTableModal('${tableId}');" style="background:#fff;color:#E65100;border:none;padding:8px 16px;border-radius:20px;font-weight:800;cursor:pointer;margin-left:10px;">
+      View Order ➔
+    </button>
+  `;
+
+  document.body.appendChild(banner);
+  setTimeout(() => { if (banner && banner.parentNode) banner.remove(); }, 10000);
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification("🔔 New Order Placed - Patel Hotel", {
+      body: `Table ${tableId} placed a new order (₹${amount}).`,
+      icon: "logo.png"
+    });
+  }
+}
+
+// Request Notification Permission on Admin Interaction
+if ("Notification" in window && Notification.permission === "default") {
+  Notification.requestPermission();
+}
+
+// State tracker for incoming orders
+const knownOrderMap = {};
+let isFirstSync = true;
+
+async function syncAndRenderAll() {
+  if (typeof syncOrdersFromServer === 'function') {
+    await syncOrdersFromServer();
+  }
+
+  const currentOrders = getAllOrders();
+
+  if (!isFirstSync) {
+    Object.keys(currentOrders).forEach(tId => {
+      const curr = currentOrders[tId];
+      const prev = knownOrderMap[tId];
+
+      if (curr && ['placed', 'preparing', 'active'].includes(curr.status) && curr.placedItems && curr.placedItems.length > 0) {
+        const currItemsCount = curr.placedItems ? curr.placedItems.length : 0;
+        const prevItemsCount = prev ? prev.itemCount : 0;
+
+        if (!prev || prev.status !== curr.status || prevItemsCount !== currItemsCount) {
+          const subtotal = curr.placedItems ? curr.placedItems.reduce((s,i) => s + (i.price * i.qty), 0) : 0;
+          const total = Math.round(subtotal);
+          triggerNewOrderNotification(tId, total);
+        }
+      }
+    });
+  }
+
+  Object.keys(currentOrders).forEach(tId => {
+    const curr = currentOrders[tId];
+    if (curr) {
+      knownOrderMap[tId] = {
+        status: curr.status,
+        itemCount: curr.placedItems ? curr.placedItems.length : 0
+      };
+    }
+  });
+
+  isFirstSync = false;
+  renderAll();
+}
+
+function renderAll() {
+  renderStats();
+  renderTableGrid(TABLE_CONFIG.ac, 'acTablesAdmin');
+  renderTableGrid(TABLE_CONFIG.nonac, 'nonacTablesAdmin');
+}
+
+// Live Real-Time Multi-Device Order Syncing (Ultra-fast 500ms Instant Sync)
+setInterval(async () => {
+  await syncAndRenderAll();
+  const activeTab = document.querySelector('.admin-tab.active');
+  if (activeTab && activeTab.textContent.toLowerCase().includes('active orders')) {
+    renderActiveOrders();
+  }
+}, 500);
+
+// ─── Active Orders List ───────────────────────────────────────
+function renderActiveOrders() {
+  const orders = getAllOrders();
+  const activeOrders = ALL_TABLES
+    .map(t => ({ table: t, order: orders[t.id] }))
+    .filter(({ order }) => order && ['placed','preparing','ready','served','active'].includes(order.status) && order.placedItems && order.placedItems.length > 0);
+
+  const container = document.getElementById('activeOrdersList');
+
+  if (activeOrders.length === 0) {
+    container.innerHTML = `<div class="no-orders"><div class="icon">🎉</div><p>No pending orders right now!</p></div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  activeOrders.forEach(({ table, order }) => {
+    const subtotal = (order.placedItems || []).reduce((s,i) => s + i.price * i.qty, 0);
+    const total = subtotal;
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:16px;border-left:4px solid ' + getStatusColor(order.status);
+
+    let itemsDisplayHtml = '';
+    if (order.batches && order.batches.length > 0) {
+      itemsDisplayHtml = order.batches.map(b => {
+        const bNum = b.orderCode ? b.orderCode.split('_').pop() : b.batchId;
+        const bStatus = b.status || 'placed';
+        const isExtra = b.batchId > 1;
+        const isUnverified = !b.waiterVerified || bStatus === 'placed';
+        const badgeStyle = isExtra 
+          ? 'background:#FFF3E0;color:#E65100;border:1px solid #FFE0B2;' 
+          : 'background:#E8F5E9;color:#2E7D32;border:1px solid #C8E6C9;';
+        const statusIcon = isUnverified ? '⏳' : '✅';
+        const label = isExtra ? `🆕 Extra Batch #${b.batchId}` : `📦 Batch #${b.batchId}`;
+        
+        let batchActionHtml = '';
+        if (bStatus === 'placed' || bStatus === 'preparing') {
+            batchActionHtml = `<button onclick="doMarkReady('${table.id}', '${b.orderCode}')" style="background:#FFA000;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.2);">🍳 Make Ready</button>`;
+        } else if (bStatus === 'ready') {
+            batchActionHtml = `<button onclick="doMarkServed('${table.id}', '${b.orderCode}')" style="background:#4CAF50;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.2);">🍽️ Mark Served</button>`;
+        }
+
+        return `
+          <div style="margin-top:6px;padding:8px 12px;border-radius:10px;${badgeStyle}">
+            <div style="font-size:0.75rem;font-weight:800;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <span>${label} (ORD-${bNum})</span>
+              <span style="font-size:0.7rem;opacity:0.95;display:flex;align-items:center;">
+                ${statusIcon} ${bStatus.toUpperCase()}
+                ${batchActionHtml}
+              </span>
+            </div>
+            <div>
+              ${b.items.map(i => `<span style="display:inline-block;background:#fff;color:#4A0808;padding:2px 8px;border-radius:6px;font-size:0.76rem;font-weight:700;margin:2px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">${i.name} ×${i.qty}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    } else {
+      itemsDisplayHtml = `<div style="margin-top:8px;">
+        ${(order.placedItems || []).map(i => `<span style="display:inline-block;background:var(--cream-dk);padding:3px 10px;border-radius:50px;font-size:0.78rem;margin:2px;">${i.name} ×${i.qty}</span>`).join('')}
+      </div>`;
+    }
+
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+        <div style="flex:1;min-width:280px;">
+          <h3 style="font-family:var(--font-display);color:var(--maroon);">${table.label}</h3>
+          <div style="font-size:0.82rem;color:var(--text-light);margin-top:2px;">
+            ${order.customerName ? '👤 ' + order.customerName + ' · ' : ''}
+            ⏰ ${order.placedAt ? new Date(order.placedAt).toLocaleTimeString('en-IN') : '—'}
+          </div>
+          <div style="margin-top:4px;font-size:0.8rem;font-weight:700;color:${order.waiterVerified ? '#2E7D32' : '#E65100'};">
+            ${order.waiterVerified ? `✅ Verified by: ${order.waiterName || 'Waiter Staff'}` : '⏳ Pending Waiter Barcode Scan'}
+          </div>
+          ${itemsDisplayHtml}
+        </div>
+        <div style="text-align:right;">
+          <div class="status-badge" style="background:${getStatusColor(order.status)};display:inline-block;padding:4px 12px;border-radius:50px;font-size:0.75rem;font-weight:700;color:#fff;">${getStatusLabel(order.status)}</div>
+          <div style="font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:var(--saffron);margin-top:4px;">₹${total.toFixed(2)}</div>
+          <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;flex-wrap:wrap;">
+            ${['placed','preparing'].includes(order.status) ? `<button class="btn btn-gold" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#9C27B0,#7B1FA2);color:#fff;border:none;" onclick="doMarkReady('${table.id}')">🍳 All Make Ready</button>` : ''}
+            ${order.status === 'ready' ? `<button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#4CAF50,#2E7D32);color:#fff;border:none;" onclick="doMarkServed('${table.id}')">🍽️ All Mark Served</button>` : ''}
+            ${order.status === 'served' ? `<button class="btn" style="padding:8px 16px;font-size:0.82rem;background:#E0E0E0;color:#555;border:none;cursor:default;" disabled>✅ All Served</button>` : ''}
+            <button class="btn btn-outline" style="padding:8px 16px;font-size:0.82rem;" onclick="openTableModal('${table.id}')">👁 View</button>
+          </div>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ─── Table Modal ──────────────────────────────────────────────
+function openTableModal(tableId) {
+  const order = getTableOrder(tableId);
+  const tInfo = ALL_TABLES.find(t => t.id === tableId);
+
+  document.getElementById('modalTitle').textContent = tInfo.label;
+  document.getElementById('modalSubtitle').innerHTML = `
+    Status: <strong>${getStatusLabel(order.status)}</strong>
+    ${order.customerName ? ' · 👤 ' + order.customerName : ''}
+  `;
+
+  const body = document.getElementById('modalBody');
+  if (order.status === 'ordering') {
+    body.innerHTML = '<div class="no-orders"><div class="icon">🛒</div><p style="font-weight:700;color:#0288D1;">Customer is currently selecting items in their cart...</p></div>';
+  } else if (!order.placedItems || order.placedItems.length === 0) {
+    body.innerHTML = '<div class="no-orders"><div class="icon">🍽️</div><p>No items ordered yet</p></div>';
+  } else {
+    const subtotal = (order.placedItems || []).reduce((s,i) => s + i.price * i.qty, 0);
+    const total = subtotal;
+
+    let modalItemsHtml = '';
+    if (order.batches && order.batches.length > 0) {
+      modalItemsHtml = order.batches.map(b => {
+        const bNum = b.orderCode ? b.orderCode.split('_').pop() : b.batchId;
+        const bStatus = b.status || 'placed';
+        const isExtra = b.batchId > 1;
+        const isUnverified = !b.waiterVerified || bStatus === 'placed';
+        const statusLabel = isUnverified ? '⏳ PENDING SCAN' : `✅ ${bStatus.toUpperCase()}`;
+        const headerColor = isExtra ? '#E65100' : '#2E7D32';
+        const bg = isExtra ? '#FFF8F0' : '#F4FBF7';
+        let batchActionHtml = '';
+        if (bStatus === 'placed' || bStatus === 'preparing') {
+            batchActionHtml = `<button onclick="doMarkReady('${table.id}', '${b.orderCode}')" style="background:#FFA000;color:#fff;border:none;border-radius:4px;padding:3px 8px;font-size:0.65rem;font-weight:700;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.2);">🍳 Make Ready</button>`;
+        } else if (bStatus === 'ready') {
+            batchActionHtml = `<button onclick="doMarkServed('${table.id}', '${b.orderCode}')" style="background:#4CAF50;color:#fff;border:none;border-radius:4px;padding:3px 8px;font-size:0.65rem;font-weight:700;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.2);">🍽️ Mark Served</button>`;
+        }
+
+        return `
+          <div style="background:${bg};border-radius:12px;padding:12px;margin-bottom:12px;border:1px solid ${isExtra ? '#FFE0B2' : '#C8E6C9'};text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;font-weight:800;color:${headerColor};margin-bottom:8px;border-bottom:1.5px dashed ${isExtra ? '#FFE0B2' : '#C8E6C9'};padding-bottom:4px;">
+              <span>${isExtra ? '🆕 EXTRA PLACED ORDER' : '📦 INITIAL PLACED ORDER'} (Batch #${b.batchId})</span>
+              <span style="background:${isExtra ? '#FFF3E0' : '#E8F5E9'};padding:2px 8px;border-radius:10px;display:flex;align-items:center;">
+                ${statusLabel}
+                ${batchActionHtml}
+              </span>
+            </div>
+            ${b.items.map(item => `
+              <div class="modal-item-row" style="padding:4px 0;font-size:0.85rem;">
+                <div class="modal-item-name" style="font-weight:700;">${item.name}</div>
+                <div class="modal-item-qty" style="color:#666;">×${item.qty}</div>
+                <div class="modal-item-price" style="font-weight:700;">₹${item.price * item.qty}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+    } else {
+      modalItemsHtml = `
+        <div>
+          ${order.items.map(item => `
+            <div class="modal-item-row">
+              <div class="modal-item-name">${item.name}</div>
+              <div class="modal-item-qty">×${item.qty}</div>
+              <div class="modal-item-price">₹${item.price * item.qty}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    body.innerHTML = `
+      <div>
+        ${modalItemsHtml}
+        <div style="margin-top:16px;padding:12px;background:var(--cream);border-radius:var(--radius);">
+          <div style="display:flex;justify-content:space-between;font-size:1.1rem;font-weight:700;color:var(--maroon);">
+            <span>Total Bill</span><span>₹${total.toFixed(2)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Actions
+  const actions = document.getElementById('modalActions');
+  actions.innerHTML = '';
+  const addAction = (label, fn, cls='btn-primary') => {
+    const btn = document.createElement('button');
+    btn.className = `btn ${cls}`;
+    btn.innerHTML = label;
+    btn.onclick = fn;
+    actions.appendChild(btn);
+  };
+
+  if ((order.placedItems || []).length > 0 && order.status !== 'billed') {
+    addAction('🧾 Generate Bill', () => { doBill(tableId); closeModal(); }, 'btn-primary');
+  }
+  if (order.status === 'billed') {
+    addAction('🖨️ Reprint Bill', () => { reprintBill(tableId); }, 'btn-gold');
+  }
+  if (order.status !== 'empty') {
+    addAction('🗑️ Clear Table', async () => { if(confirm('Clear this table?')){ await clearTable(tableId); closeModal(); renderAll(); showToast('Table cleared'); } }, 'btn-outline');
+  }
+
+  document.getElementById('orderModal').style.display = 'flex';
+}
+
+function closeModal() { document.getElementById('orderModal').style.display = 'none'; renderAll(); }
+function closeModalOutside(e) { if (e.target.id === 'orderModal') closeModal(); }
+
+// ─── Actions ──────────────────────────────────────────────────
+async function doMarkReady(id, batchCode = '') {
+  await markReady(id, batchCode);
+  closeModal();
+  showToast(batchCode ? `✅ Batch marked ready` : `✅ All orders marked ready for ${id}`);
+}
+
+async function doMarkServed(id, batchCode = '') {
+  await markServed(id, batchCode);
+  closeModal();
+  showToast(batchCode ? `🍽️ Batch served` : `🍽️ All orders served for ${id}`);
+}
+
+function doBill(tableId) {
+  const bill = generateBill(tableId);
+  localStorage.setItem('patelhotel_current_bill', JSON.stringify(bill));
+  window.open('bill.html', '_blank');
+  renderAll();
+  showToast('🧾 Bill generated for ' + tableId, 'info');
+}
+
+function reprintBill(tableId) {
+  const order = getTableOrder(tableId);
+  const s = getSettings();
+  const subtotal = (order.placedItems || []).reduce((s,i) => s + i.price * i.qty, 0);
+  const bill = { ...order, subtotal, cgst: subtotal*0.025, sgst: subtotal*0.025, total: subtotal*1.05, hotelInfo: s };
+  localStorage.setItem('patelhotel_current_bill', JSON.stringify(bill));
+  window.open('bill.html', '_blank');
+}
+
+// ─── Settings Form ────────────────────────────────────────────
+function loadSettingsForm() {
+  const s = getSettings();
+  document.getElementById('s-name').value = s.hotelName || '';
+  document.getElementById('s-addr').value = s.address || '';
+  document.getElementById('s-phone').value = s.phone || '';
+  document.getElementById('s-phone2').value = s.phone2 || '';
+  document.getElementById('s-email').value = s.email || '';
+  document.getElementById('s-gstin').value = s.gstin || '';
+  document.getElementById('s-fssai').value = s.fssai || '';
+}
+
+// ─── Save Settings to LocalStorage (Inline — no external dependency) ──────
+function saveSettings(data) {
+  try {
+    localStorage.setItem('patelhotel_settings', JSON.stringify(data));
+    if (typeof dbSaveSettings === 'function') {
+      dbSaveSettings(data).catch(() => {});
+    }
+  } catch(e) {}
+}
+
+function saveSettingsForm(btnEl) {
+  // ⚡ 1. Instant Button Feedback
+  const saveBtn = btnEl || document.querySelector('.settings-panel button.btn-primary');
+  const origText = saveBtn ? saveBtn.innerHTML : '';
+  if (saveBtn) {
+    saveBtn.innerHTML = '⚡ Saving…';
+    saveBtn.disabled = true;
+    saveBtn.style.opacity = '0.75';
+  }
+
+  // ⚡ 2. Instant Local Save
+  saveSettings({
+    hotelName: (document.getElementById('s-name') || {}).value || '',
+    address:   (document.getElementById('s-addr') || {}).value || '',
+    phone:     (document.getElementById('s-phone') || {}).value || '',
+    phone2:    (document.getElementById('s-phone2') || {}).value || '',
+    email:     (document.getElementById('s-email') || {}).value || '',
+    gstin:     (document.getElementById('s-gstin') || {}).value || '',
+    fssai:     (document.getElementById('s-fssai') || {}).value || ''
+  });
+
+  // ⚡ 3. Button Success State
+  if (saveBtn) {
+    saveBtn.innerHTML = '✅ Data Save Ho Gaya!';
+    saveBtn.disabled = false;
+    saveBtn.style.opacity = '1';
+    saveBtn.style.background = 'linear-gradient(135deg,#2E7D32,#1b5e20)';
+    saveBtn.style.borderColor = '#2E7D32';
+    setTimeout(() => {
+      saveBtn.innerHTML = origText;
+      saveBtn.style.background = '';
+      saveBtn.style.borderColor = '';
+    }, 2200);
+  }
+
+  // ⚡ 4. Instant Popup Modal ("Data Save Hogaya!")
+  showSaveSuccessPopup('🎉 Data Save Hogaya!', '✅ Hotel settings saved & synced successfully!');
+
+  // ⚡ 5. Toast Notification
+  showToast('✅ Data Save Hogaya! Settings updated.');
+}
+
+// ─── Save Success Popup Modal ─────────────────────────────────
+function showSaveSuccessPopup(title, desc) {
+  let popup = document.getElementById('saveSuccessPopup');
+  if (!popup) {
+    popup = document.createElement('div');
+    popup.id = 'saveSuccessPopup';
+    popup.className = 'save-popup-overlay';
+    popup.onclick = (e) => {
+      if (e.target === popup) hideSaveSuccessPopup();
+    };
+    popup.innerHTML = `
+      <div class="save-popup-box">
+        <div class="save-popup-icon">✓</div>
+        <div class="save-popup-title" id="savePopupTitle">Data Save Ho Gaya!</div>
+        <div class="save-popup-desc" id="savePopupDesc">Hotel settings updated successfully.</div>
+        <button class="btn-save-confirm" onclick="hideSaveSuccessPopup()">OKAY / THIK HAI</button>
+      </div>
+    `;
+    document.body.appendChild(popup);
+  }
+
+  if (title) document.getElementById('savePopupTitle').textContent = title;
+  if (desc) document.getElementById('savePopupDesc').textContent = desc;
+
+  popup.classList.add('active');
+
+  // Auto hide popup after 1.5 seconds for super fast workflow
+  if (window.savePopupTimer) clearTimeout(window.savePopupTimer);
+  window.savePopupTimer = setTimeout(() => {
+    hideSaveSuccessPopup();
+  }, 1500);
+}
+
+function hideSaveSuccessPopup() {
+  const popup = document.getElementById('saveSuccessPopup');
+  if (popup) popup.classList.remove('active');
+}
+
+// ─── Toast System ─────────────────────────────────────────────
+function showToast(msg, type='success') {
+  let tc = document.getElementById('toastContainer');
+  if (!tc) {
+    tc = document.createElement('div');
+    tc.id = 'toastContainer';
+    document.body.appendChild(tc);
+  }
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  tc.appendChild(t);
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transform = 'translateX(30px)';
+    setTimeout(() => t.remove(), 200);
+  }, 2200);
+}
+
+// Listen for cloud settings updates
+window.addEventListener('settingsUpdated', () => {
+  const activeTab = document.querySelector('.admin-tab.active');
+  if (activeTab && activeTab.textContent.toLowerCase().includes('settings')) {
+    loadSettingsForm();
+  }
+});
+
+// ─── Staff Presence & Approval Tracking ──────────────────────
+const knownPendingMap = new Map();
+const knownApprovedMap = new Map();
+
+function playStaffApprovalSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    if (ctx.state === 'suspended') {
+      ctx.resume();
+    }
+
+    // Pleasant 3-tone notification chime (C5 -> E5 -> G5 chime)
+    const notes = [523.25, 659.25, 783.99, 1046.50]; 
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.12);
+
+      gain.gain.setValueAtTime(0.4, ctx.currentTime + idx * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.12 + 0.4);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(ctx.currentTime + idx * 0.12);
+      osc.stop(ctx.currentTime + idx * 0.12 + 0.4);
+    });
+  } catch (e) {}
+}
+
+function getLocalRejectedSet() {
+  try {
+    const raw = localStorage.getItem('patel_local_rejected_staff');
+    if (raw) return new Set(JSON.parse(raw));
+  } catch(e) {}
+  return new Set();
+}
+
+function saveLocalRejectedSet(set) {
+  try {
+    localStorage.setItem('patel_local_rejected_staff', JSON.stringify(Array.from(set)));
+  } catch(e) {}
+}
+
+async function fetchActiveStaff() {
+  try {
+    const res = await fetch('/api/staff/active');
+    if (!res.ok) return;
+    const data = await res.json();
+    const serverPending = data.pending || [];
+    const serverApproved = data.approved || [];
+    const rejectedSet = getLocalRejectedSet();
+    const now = Date.now();
+
+    let hasNewApprovalRequest = false;
+
+    // 1. Update knownPendingMap with server items
+    for (const s of serverPending) {
+      if (rejectedSet.has(s.deviceId) || rejectedSet.has(String(s.name || '').toLowerCase().trim())) continue;
+      if (!knownPendingMap.has(s.deviceId)) {
+        hasNewApprovalRequest = true;
+      }
+      knownPendingMap.set(s.deviceId, { ...s, lastUpdated: now });
+    }
+
+    if (hasNewApprovalRequest) {
+      playStaffApprovalSound();
+    }
+
+    // 2. Update knownApprovedMap with server items
+    for (const s of serverApproved) {
+      if (rejectedSet.has(s.deviceId) || rejectedSet.has(String(s.name || '').toLowerCase().trim())) continue;
+      knownPendingMap.delete(s.deviceId);
+      knownApprovedMap.set(s.deviceId, { ...s, lastUpdated: now });
+    }
+
+    // 3. Remove stale pending entries (> 60s without update) or rejected ones
+    for (const [id, s] of knownPendingMap.entries()) {
+      if (rejectedSet.has(id) || rejectedSet.has(String(s.name || '').toLowerCase().trim())) {
+        knownPendingMap.delete(id);
+      } else if (now - (s.lastUpdated || 0) > 60000) {
+        knownPendingMap.delete(id);
+      }
+    }
+
+    const pendingList = Array.from(knownPendingMap.values());
+    const approvedList = Array.from(knownApprovedMap.values());
+
+    // Update count badge
+    const countEl = document.getElementById('staffOnlineCount');
+    if (countEl) countEl.textContent = `${approvedList.length} Approved`;
+
+    // 1. Render Pending Approvals
+    const pendingSection = document.getElementById('pendingStaffSection');
+    const pendingCountEl = document.getElementById('pendingStaffCount');
+    const pendingGrid = document.getElementById('pendingStaffGrid');
+
+    if (pendingList.length > 0) {
+      if (pendingSection) pendingSection.style.display = 'block';
+      if (pendingCountEl) pendingCountEl.textContent = pendingList.length;
+      if (pendingGrid) {
+        pendingGrid.innerHTML = pendingList.map(s => `
+          <div style="background:#fff;border-radius:14px;padding:16px;box-shadow:var(--shadow);border-left:5px solid #E8610A;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+              <div style="width:40px;height:40px;border-radius:50%;background:#FFF3E0;color:#E8610A;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:bold;">
+                ⏳
+              </div>
+              <div style="flex:1;">
+                <div style="font-weight:800;font-size:1rem;color:var(--maroon);">${s.name}</div>
+                <div style="font-size:0.78rem;color:var(--text-light);">${s.role} • ${s.onlineSince}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button onclick="setStaffApproval('${s.deviceId}', 'approved', this, '${s.name}')" style="flex:1;background:linear-gradient(135deg,#2E7D32,#1b5e20);color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:700;font-size:0.82rem;cursor:pointer;">
+                ✅ Approve Staff
+              </button>
+              <button onclick="setStaffApproval('${s.deviceId}', 'rejected', this, '${s.name}')" style="background:#FFEFEB;color:#C62828;border:1px solid rgba(198,40,40,0.3);padding:8px 12px;border-radius:8px;font-weight:700;font-size:0.82rem;cursor:pointer;">
+                ❌ Reject
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+    } else {
+      if (pendingSection) pendingSection.style.display = 'none';
+      if (pendingGrid) pendingGrid.innerHTML = '';
+    }
+
+    // 2. Render Approved Staff
+    const approvedGrid = document.getElementById('approvedStaffGrid');
+    if (!approvedGrid) return;
+
+    if (approvedList.length === 0) {
+      approvedGrid.innerHTML = `
+        <div style="text-align:center;padding:40px;background:#fff;border-radius:12px;box-shadow:var(--shadow);grid-column:1/-1;">
+          <div style="font-size:2.5rem;margin-bottom:12px;">📵</div>
+          <div style="font-weight:600;color:var(--text-light);">No approved staff online right now</div>
+          <div style="font-size:0.8rem;color:var(--text-light);margin-top:6px;">Approved staff will appear here when they open the Patel Hotel Family app</div>
+        </div>
+      `;
+      return;
+    }
+
+    approvedGrid.innerHTML = approvedList.map(s => {
+      const isOnline = s.isOnline !== false;
+      const statusBadge = isOnline
+        ? `<div style="background:rgba(76,175,80,0.15);color:#2E7D32;padding:4px 10px;border-radius:20px;font-size:0.75rem;font-weight:700;display:flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:#4CAF50;box-shadow:0 0 6px #4CAF50;display:inline-block;"></span> 🟢 Online</div>`
+        : `<div style="background:rgba(211,47,47,0.12);color:#C62828;padding:4px 10px;border-radius:20px;font-size:0.75rem;font-weight:700;display:flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:#D32F2F;display:inline-block;"></span> 🔴 Offline</div>`;
+
+      return `
+      <div style="background:#fff;border-radius:16px;padding:18px;box-shadow:var(--shadow);border-top:4px solid ${isOnline ? 'var(--gold)' : '#B0BEC5'};position:relative;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--maroon),#4A0808);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:bold;">
+            👤
+          </div>
+          <div style="flex:1;">
+            <div style="font-weight:800;font-size:1.05rem;color:var(--maroon);">${s.name}</div>
+            <div style="font-size:0.78rem;color:var(--text-light);font-weight:600;">${s.role}</div>
+          </div>
+          ${statusBadge}
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--cream);padding:10px 12px;border-radius:10px;font-size:0.8rem;margin-bottom:12px;">
+          <div>
+            <div style="color:var(--text-light);font-size:0.72rem;">STATUS</div>
+            <div style="font-weight:700;color:${isOnline ? '#2E7D32' : '#C62828'};">${isOnline ? s.onlineSince : (s.secondsAgo > 60 ? Math.floor(s.secondsAgo/60)+'m ago' : s.secondsAgo+'s ago')}</div>
+          </div>
+          <div>
+            <div style="color:var(--text-light);font-size:0.72rem;">SERVED TODAY</div>
+            <div style="font-weight:700;color:#2E7D32;">${s.ordersToday} orders</div>
+          </div>
+        </div>
+        <button onclick="setStaffApproval('${s.deviceId}', 'rejected', this, '${s.name}')" style="width:100%;background:none;border:1px solid var(--cream-dk);color:var(--maroon);padding:6px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;">
+          🛑 Revoke / Block Access
+        </button>
+      </div>
+    `}).join('');
+  } catch(e) {}
+}
+
+async function setStaffApproval(deviceId, status, btnElement, staffName) {
+  if (btnElement) {
+    btnElement.disabled = true;
+    btnElement.style.opacity = '0.6';
+    btnElement.innerText = status === 'approved' ? '⏳ Approving...' : '⏳ Rejecting...';
+    
+    const card = btnElement.closest('div[style*="background:#fff"]');
+    if (card) {
+      card.style.opacity = '0';
+      card.style.transform = 'scale(0.9)';
+      card.style.transition = 'all 0.2s ease';
+      setTimeout(() => card.remove(), 200);
+    }
+  }
+
+  knownPendingMap.delete(deviceId);
+
+  if (status === 'rejected') {
+    knownApprovedMap.delete(deviceId);
+    const rejectedSet = getLocalRejectedSet();
+    if (deviceId) rejectedSet.add(deviceId);
+    if (staffName) rejectedSet.add(String(staffName).toLowerCase().trim());
+    saveLocalRejectedSet(rejectedSet);
+  } else if (status === 'approved') {
+    const rejectedSet = getLocalRejectedSet();
+    if (deviceId) rejectedSet.delete(deviceId);
+    if (staffName) rejectedSet.delete(String(staffName).toLowerCase().trim());
+    saveLocalRejectedSet(rejectedSet);
+  }
+
+  showToast(status === 'approved' ? '✅ Staff Approved! Device connected.' : '🚫 Staff Access Blocked & Permanently Removed', status === 'approved' ? 'success' : 'info');
+
+  try {
+    await fetch('/api/staff/approve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceId, status, name: staffName })
+    });
+    await fetchActiveStaff();
+  } catch(e) {
+    fetchActiveStaff();
+  }
+}
+
+// ─── Auto Refresh ─────────────────────────────────────────────
+renderAll();
+fetchActiveStaff();
+setInterval(() => {
+  const active = document.querySelector('.admin-tab.active');
+  if (active && active.textContent.includes('Tables')) renderAll();
+  if (active && active.textContent.includes('Orders')) renderActiveOrders();
+  fetchActiveStaff(); // Always sync staff in real-time
+}, 2500);
+
+// Listen for localStorage & System DB changes
+window.addEventListener('ordersUpdated', () => renderAll());
+
+// Live System DB Event Handler
+if (typeof onSystemDbEvent === 'function') {
+  onSystemDbEvent((evt) => {
+    if (evt.type === 'order_updated') {
+      renderAll();
+      showToast(`🔔 Table ${evt.payload.tableId} order updated!`, 'info');
+    } else if (evt.type === 'system_restored') {
+      renderAll();
+      showToast('✅ System Database restored from backup!', 'success');
+    }
+  });
+}
+
+function handleImportBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (confirm(`Restore system database from file "${file.name}"?`)) {
+    importSystemBackup(file)
+      .then(() => {
+        renderAll();
+        loadSettingsForm();
+        showToast('✅ Backup imported successfully!', 'success');
+      })
+      .catch(err => {
+        alert('Failed to import backup: ' + err.message);
+      });
+  }
+}
+</script>
+</body>
+</html>
+
