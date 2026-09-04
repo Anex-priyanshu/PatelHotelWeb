@@ -7179,24 +7179,32 @@
     // ─── Table Modal ──────────────────────────────────────────────
     function openTableModal(tableId) {
       try {
-        const order = typeof getTableOrder === 'function' ? getTableOrder(tableId) : { status: 'empty', items: [], placedItems: [] };
+        const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
+        const order = typeof getTableOrder === 'function' ? getTableOrder(tableId) : (orders[tableId] || { status: 'empty', items: [], placedItems: [] });
+        const realTableId = order.tableId || tableId;
         const allTables = typeof ALL_TABLES !== 'undefined' ? ALL_TABLES : [];
-        const tInfo = allTables.find(t => t.id === tableId || t.id === tableId.replace('-', '') || t.id.replace('-', '') === tableId.replace('-', '')) || { id: tableId, label: 'Table ' + tableId };
+        const tInfo = allTables.find(t => t.id === realTableId || t.id === tableId || t.id === tableId.replace('-', '') || t.id.replace('-', '') === tableId.replace('-', '')) || { id: tableId, label: 'Table ' + tableId };
 
         const titleEl = document.getElementById('modalTitle');
         if (titleEl) titleEl.textContent = tInfo.label || ('Table ' + tableId);
 
+        const placedItems = (order.placedItems && order.placedItems.length > 0) ? order.placedItems : (order.items && order.items.length > 0 ? order.items : []);
+        let effectiveStatus = order.status || 'empty';
+        if (placedItems.length > 0 && (effectiveStatus === 'empty' || !effectiveStatus)) {
+          effectiveStatus = 'placed';
+        }
+
         const subEl = document.getElementById('modalSubtitle');
         if (subEl) {
           subEl.innerHTML = `
-        Status: <strong>${typeof getStatusLabel === 'function' ? getStatusLabel(order.status) : order.status}</strong>
+        Status: <strong>${typeof getStatusLabel === 'function' ? getStatusLabel(effectiveStatus) : effectiveStatus}</strong>
         ${order.customerName ? ' · 👤 ' + order.customerName : ''}
+        ${order.placedAt ? ' · ⏰ ' + new Date(order.placedAt).toLocaleTimeString('en-IN') : ''}
       `;
         }
 
         const body = document.getElementById('modalBody');
-        const placedItems = order.placedItems || order.items || [];
-        if (order.status === 'ordering') {
+        if (effectiveStatus === 'ordering') {
           if (body) body.innerHTML = '<div class="no-orders"><div class="icon">🛒</div><p style="font-weight:700;color:#0288D1;">Customer is currently selecting items in their cart...</p></div>';
         } else if (!placedItems || placedItems.length === 0) {
           if (body) body.innerHTML = '<div class="no-orders"><div class="icon">🍽️</div><p>No items ordered yet</p></div>';

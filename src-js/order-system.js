@@ -426,24 +426,65 @@ function saveAllOrders(orders) {
 
 function getTableOrder(tableId) {
   if (!tableId) tableId = 'AC1';
-  tableId = tableId.replace(/^T(\d{2})$/i, 'T-$1');
+  const clean = String(tableId).trim();
+  const upper = clean.toUpperCase();
+  const withHyphen = upper.replace(/^T(\d{2})$/i, 'T-$1');
+  const noHyphen = upper.replace(/-/g, '');
+  const numOnly = clean.replace(/[^0-9]/g, '');
+
   const all = getAllOrders();
-  const order = all[tableId];
-  if (!order || order.status === 'billed') {
-    return { tableId, items: [], placedItems: [], draftItems: [], status: 'empty', createdAt: null, customerName: '' };
+  let order = all[clean] || all[upper] || all[withHyphen] || all[noHyphen];
+
+  if (!order && numOnly) {
+    order = all['AC' + numOnly] || all['T-' + numOnly.padStart(2, '0')] || all['T' + numOnly.padStart(2, '0')] || all[numOnly];
   }
 
-  const items = Array.isArray(order.items) ? order.items : [];
-  const placedItems = Array.isArray(order.placedItems) ? order.placedItems : (['placed','preparing','ready','served'].includes(order.status) ? [...items] : []);
-  const draftItems = Array.isArray(order.draftItems) ? order.draftItems : (['placed','preparing','ready','served'].includes(order.status) ? [] : [...items]);
+  if (!order) {
+    for (const k of Object.keys(all)) {
+      const o = all[k];
+      if (o && (o.tableId === clean || o.tableId === upper || o.tableId === withHyphen || o.tableId === noHyphen)) {
+        order = o;
+        break;
+      }
+    }
+  }
+
+  if (!order || order.status === 'billed') {
+    return { tableId: withHyphen, items: [], placedItems: [], draftItems: [], status: 'empty', createdAt: null, customerName: '' };
+  }
+
+  // Robust item extraction from placedItems, items, or batches
+  let rawItems = Array.isArray(order.items) ? order.items : [];
+  let rawPlaced = Array.isArray(order.placedItems) ? order.placedItems : [];
+  let rawDrafts = Array.isArray(order.draftItems) ? order.draftItems : [];
+  let batchItems = [];
+  if (Array.isArray(order.batches) && order.batches.length > 0) {
+    order.batches.forEach(b => {
+      if (Array.isArray(b.items)) batchItems = batchItems.concat(b.items);
+    });
+  }
+
+  let placedItems = rawPlaced.length > 0 ? rawPlaced : (batchItems.length > 0 ? batchItems : (['placed', 'preparing', 'ready', 'served', 'active'].includes(order.status) ? rawItems : []));
+  let draftItems = rawDrafts.length > 0 ? rawDrafts : (order.status === 'ordering' ? rawItems : []);
+
+  if (placedItems.length === 0 && draftItems.length === 0 && rawItems.length > 0) {
+    if (order.status === 'ordering') {
+      draftItems = rawItems;
+    } else {
+      placedItems = rawItems;
+    }
+  }
 
   if (placedItems.length === 0 && draftItems.length === 0) {
-    return { tableId, items: [], placedItems: [], draftItems: [], status: 'empty', createdAt: null, customerName: '' };
+    return { tableId: order.tableId || withHyphen, items: [], placedItems: [], draftItems: [], status: order.status || 'empty', createdAt: null, customerName: order.customerName || '' };
   }
+
+  const effectiveStatus = (placedItems.length > 0 && (order.status === 'empty' || !order.status)) ? 'placed' : (order.status || 'placed');
 
   return {
     ...order,
-    tableId,
+    tableId: order.tableId || withHyphen,
+    status: effectiveStatus,
     items: placedItems.concat(draftItems),
     placedItems,
     draftItems
