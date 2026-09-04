@@ -442,7 +442,8 @@ function getTableOrder(tableId) {
   if (!order) {
     for (const k of Object.keys(all)) {
       const o = all[k];
-      if (o && (o.tableId === clean || o.tableId === upper || o.tableId === withHyphen || o.tableId === noHyphen)) {
+      if (o && (o.tableId === clean || o.tableId === upper || o.tableId === withHyphen || o.tableId === noHyphen ||
+                String(o.tableId || '').replace(/[^0-9]/g, '') === numOnly)) {
         order = o;
         break;
       }
@@ -473,6 +474,10 @@ function getTableOrder(tableId) {
     } else {
       placedItems = rawItems;
     }
+  }
+
+  if (placedItems.length === 0 && batchItems.length > 0) {
+    placedItems = batchItems;
   }
 
   if (placedItems.length === 0 && draftItems.length === 0) {

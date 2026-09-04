@@ -4979,7 +4979,7 @@
       <div class="item-count" style="font-size:0.8rem;color:#666;font-weight:700;">${displayItemCount}</div>
       ${displayAmount}
     `;
-        card.onclick = () => openTableModal(t.id);
+        card.onclick = () => openTableModal(t.id, (order && order.status !== 'empty') ? order : null);
         container.appendChild(card);
       });
     }
@@ -6921,7 +6921,11 @@
       }
 
       container.innerHTML = '';
+      window.__activeOrdersCache = window.__activeOrdersCache || {};
       activeOrders.forEach(({ table, order }) => {
+        window.__activeOrdersCache[table.id] = order;
+        if (order.tableId) window.__activeOrdersCache[order.tableId] = order;
+        if (table.id.replace('-', '')) window.__activeOrdersCache[table.id.replace('-', '')] = order;
         const placedList = order.placedItems || order.items || [];
         const subtotal = placedList.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
         const total = (typeof order.totalAmount === 'number' && order.totalAmount > 0) ? order.totalAmount : subtotal;
@@ -7177,10 +7181,45 @@
     }
 
     // ─── Table Modal ──────────────────────────────────────────────
-    function openTableModal(tableId) {
+    function openTableModal(tableId, passedOrder = null) {
       try {
         const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
-        const order = typeof getTableOrder === 'function' ? getTableOrder(tableId) : (orders[tableId] || { status: 'empty', items: [], placedItems: [] });
+        let order = passedOrder || (window.__activeOrdersCache && (window.__activeOrdersCache[tableId] || window.__activeOrdersCache[String(tableId).replace('-', '')]));
+
+        if (!order || (order.status === 'empty' && (!order.placedItems || order.placedItems.length === 0) && (!order.batches || order.batches.length === 0))) {
+          if (typeof getTableOrder === 'function') {
+            order = getTableOrder(tableId);
+          }
+        }
+
+        const cleanTid = String(tableId || '').trim();
+        const upperTid = cleanTid.toUpperCase();
+        const numOnly = cleanTid.replace(/[^0-9]/g, '');
+        const withHyphen = upperTid.replace(/^T(\d{2})$/i, 'T-$1');
+        const noHyphen = upperTid.replace(/-/g, '');
+
+        if (!order || order.status === 'empty' || ((!order.placedItems || order.placedItems.length === 0) && (!order.items || order.items.length === 0) && (!order.batches || order.batches.length === 0))) {
+          order = orders[cleanTid] || orders[upperTid] || orders[withHyphen] || orders[noHyphen];
+          if (!order && numOnly) {
+            order = orders['AC' + numOnly] || orders['T-' + numOnly.padStart(2, '0')] || orders['T' + numOnly.padStart(2, '0')] || orders[numOnly];
+          }
+          if (!order) {
+            for (const k of Object.keys(orders)) {
+              const o = orders[k];
+              if (o && (o.tableId === cleanTid || o.tableId === upperTid || o.tableId === withHyphen || o.tableId === noHyphen ||
+                        String(o.tableId || '').replace(/[^0-9]/g, '') === numOnly ||
+                        (o.orderCode && o.orderCode.includes(upperTid)))) {
+                order = o;
+                break;
+              }
+            }
+          }
+        }
+
+        if (!order) {
+          order = { status: 'empty', items: [], placedItems: [], batches: [] };
+        }
+
         const realTableId = order.tableId || tableId;
         const allTables = typeof ALL_TABLES !== 'undefined' ? ALL_TABLES : [];
         const tInfo = allTables.find(t => t.id === realTableId || t.id === tableId || t.id === tableId.replace('-', '') || t.id.replace('-', '') === tableId.replace('-', '')) || { id: tableId, label: 'Table ' + tableId };
@@ -7188,25 +7227,43 @@
         const titleEl = document.getElementById('modalTitle');
         if (titleEl) titleEl.textContent = tInfo.label || ('Table ' + tableId);
 
-        const placedItems = (order.placedItems && order.placedItems.length > 0) ? order.placedItems : (order.items && order.items.length > 0 ? order.items : []);
+        // Robust item extraction across placedItems, items, AND batches
+        let placedItems = [];
+        if (Array.isArray(order.placedItems) && order.placedItems.length > 0) {
+          placedItems = order.placedItems;
+        } else if (Array.isArray(order.items) && order.items.length > 0) {
+          placedItems = order.items;
+        } else if (Array.isArray(order.batches) && order.batches.length > 0) {
+          order.batches.forEach(b => {
+            if (Array.isArray(b.items)) placedItems = placedItems.concat(b.items);
+          });
+        }
+        if (placedItems.length === 0 && typeof getOrderItemsList === 'function') {
+          placedItems = getOrderItemsList(order);
+        }
+
         let effectiveStatus = order.status || 'empty';
-        if (placedItems.length > 0 && (effectiveStatus === 'empty' || !effectiveStatus)) {
+        if ((placedItems.length > 0 || (order.batches && order.batches.length > 0)) && (effectiveStatus === 'empty' || !effectiveStatus)) {
           effectiveStatus = 'placed';
         }
 
         const subEl = document.getElementById('modalSubtitle');
         if (subEl) {
+          const displayStatus = typeof getStatusLabel === 'function' ? getStatusLabel(effectiveStatus) : effectiveStatus;
+          const displayCust = order.customerName || (order.assignedWaiter ? 'Staff Order' : 'Guest');
+          const displayTime = order.placedAt ? (' · ⏰ ' + new Date(order.placedAt).toLocaleTimeString('en-IN')) : (order.updatedAt ? (' · ⏰ ' + new Date(order.updatedAt).toLocaleTimeString('en-IN')) : '');
           subEl.innerHTML = `
-        Status: <strong>${typeof getStatusLabel === 'function' ? getStatusLabel(effectiveStatus) : effectiveStatus}</strong>
-        ${order.customerName ? ' · 👤 ' + order.customerName : ''}
-        ${order.placedAt ? ' · ⏰ ' + new Date(order.placedAt).toLocaleTimeString('en-IN') : ''}
+        Status: <strong>${displayStatus}</strong>
+        ${displayCust ? ' · 👤 ' + displayCust : ''}
+        ${displayTime}
       `;
         }
 
         const body = document.getElementById('modalBody');
+        const hasOrderContent = (placedItems && placedItems.length > 0) || (Array.isArray(order.batches) && order.batches.length > 0);
         if (effectiveStatus === 'ordering') {
           if (body) body.innerHTML = '<div class="no-orders"><div class="icon">🛒</div><p style="font-weight:700;color:#0288D1;">Customer is currently selecting items in their cart...</p></div>';
-        } else if (!placedItems || placedItems.length === 0) {
+        } else if (!hasOrderContent) {
           if (body) body.innerHTML = '<div class="no-orders"><div class="icon">🍽️</div><p>No items ordered yet</p></div>';
         } else {
           const subtotal = placedItems.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
