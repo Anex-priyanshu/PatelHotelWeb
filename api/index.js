@@ -192,8 +192,8 @@ app.post('/api/orders', async (req, res) => {
 
     await fetchCloudOrders();
 
-    if (rawOrder && (!orderItems || orderItems.length === 0)) {
-      // Direct whole-order state sync (e.g. status change / clear table)
+    if (rawOrder) {
+      // Direct whole-order state sync (e.g. status change / ready / served / clear table / batch updates)
       memoryOrders[cleanTableId] = {
         ...rawOrder,
         tableId: cleanTableId,

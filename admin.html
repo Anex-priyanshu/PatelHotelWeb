@@ -8018,14 +8018,51 @@
     // ─── Actions ──────────────────────────────────────────────────
     async function doMarkReady(id, batchCode = '') {
       try {
+        // 1. Instant local order mutation for zero-latency UI response
+        let order = (window.__activeOrdersCache && (window.__activeOrdersCache[id] || window.__activeOrdersCache[String(id).replace('-', '')])) || (typeof getTableOrder === 'function' ? getTableOrder(id) : null);
+        if (!order || order.status === 'empty') {
+          const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
+          const numOnly = String(id || '').replace(/[^0-9]/g, '');
+          order = orders[id] || orders['AC' + numOnly] || orders['T-' + numOnly.padStart(2, '0')] || orders[numOnly];
+        }
+
+        if (order) {
+          if (batchCode && order.batches && order.batches.length > 0) {
+            const b = order.batches.find(x => x.orderCode === batchCode || String(x.orderCode).includes(batchCode) || String(x.batchId) === String(batchCode));
+            if (b) b.status = 'ready';
+            const activeStatuses = order.batches.map(x => x.status || 'placed');
+            if (activeStatuses.every(s => s === 'ready' || s === 'served')) {
+              order.status = activeStatuses.every(s => s === 'served') ? 'served' : 'ready';
+            }
+          } else {
+            order.status = 'ready';
+            if (order.batches) {
+              order.batches.forEach(b => {
+                if (b.status === 'placed' || b.status === 'preparing') b.status = 'ready';
+              });
+            }
+          }
+          order.updatedAt = Date.now();
+          const all = typeof getAllOrders === 'function' ? getAllOrders() : {};
+          all[order.tableId || id] = order;
+          if (typeof saveAllOrders === 'function') saveAllOrders(all);
+          if (window.__activeOrdersCache) {
+            window.__activeOrdersCache[id] = order;
+            if (order.tableId) window.__activeOrdersCache[order.tableId] = order;
+          }
+        }
+
         if (typeof markReady === 'function') {
           await markReady(id, batchCode);
         }
+        
         closeModal();
+        if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
+        if (typeof renderAll === 'function') renderAll();
         if (typeof syncAndRenderAll === 'function') {
           await syncAndRenderAll(true);
         }
-        showToast(batchCode ? `✅ Batch marked ready` : `✅ All orders marked ready for ${id}`, 'success');
+        showToast(batchCode ? `🍳 Batch marked ready!` : `🍳 Order marked ready for ${id}!`, 'success');
       } catch (e) {
         console.error('doMarkReady error:', e);
       }
@@ -8033,14 +8070,51 @@
 
     async function doMarkServed(id, batchCode = '') {
       try {
+        let order = (window.__activeOrdersCache && (window.__activeOrdersCache[id] || window.__activeOrdersCache[String(id).replace('-', '')])) || (typeof getTableOrder === 'function' ? getTableOrder(id) : null);
+        if (!order || order.status === 'empty') {
+          const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
+          const numOnly = String(id || '').replace(/[^0-9]/g, '');
+          order = orders[id] || orders['AC' + numOnly] || orders['T-' + numOnly.padStart(2, '0')] || orders[numOnly];
+        }
+
+        if (order) {
+          if (batchCode && order.batches && order.batches.length > 0) {
+            const b = order.batches.find(x => x.orderCode === batchCode || String(x.orderCode).includes(batchCode) || String(x.batchId) === String(batchCode));
+            if (b) b.status = 'served';
+            const activeStatuses = order.batches.map(x => x.status || 'placed');
+            if (activeStatuses.every(s => s === 'served')) {
+              order.status = 'served';
+            }
+          } else {
+            order.status = 'served';
+            if (order.batches) {
+              order.batches.forEach(b => {
+                b.status = 'served';
+              });
+            }
+          }
+          order.servedAt = new Date().toISOString();
+          order.updatedAt = Date.now();
+          const all = typeof getAllOrders === 'function' ? getAllOrders() : {};
+          all[order.tableId || id] = order;
+          if (typeof saveAllOrders === 'function') saveAllOrders(all);
+          if (window.__activeOrdersCache) {
+            window.__activeOrdersCache[id] = order;
+            if (order.tableId) window.__activeOrdersCache[order.tableId] = order;
+          }
+        }
+
         if (typeof markServed === 'function') {
           await markServed(id, batchCode);
         }
+        
         closeModal();
+        if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
+        if (typeof renderAll === 'function') renderAll();
         if (typeof syncAndRenderAll === 'function') {
           await syncAndRenderAll(true);
         }
-        showToast(batchCode ? `🍽️ Batch served` : `🍽️ All orders served for ${id}`, 'success');
+        showToast(batchCode ? `🍽️ Batch served!` : `🍽️ Order marked served for ${id}!`, 'success');
       } catch (e) {
         console.error('doMarkServed error:', e);
       }

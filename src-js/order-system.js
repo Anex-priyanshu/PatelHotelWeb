@@ -950,11 +950,21 @@ async function verifyOrderByWaiter(tableId, orderCode = '', waiterName = 'Waiter
 
 // ─── Mark as Served ─────────────────────────────────────────────
 async function markServed(tableId, batchCode = '') {
-  const order = getTableOrder(tableId);
+  const cleanId = String(tableId || 'AC1').trim();
+  const normId = cleanId.replace(/^T(\d{2})$/i, 'T-$1');
+  let order = getTableOrder(cleanId);
+  if (!order || order.status === 'empty') {
+    order = getTableOrder(normId);
+  }
+  if (!order || order.status === 'empty') {
+    const all = getAllOrders();
+    const numOnly = cleanId.replace(/[^0-9]/g, '');
+    order = all[cleanId] || all[normId] || all['AC' + numOnly] || all['T-' + numOnly.padStart(2, '0')] || all[numOnly];
+  }
   if (!order) return;
   if (order.batches && order.batches.length > 0) {
     if (batchCode) {
-      const b = order.batches.find(x => x.orderCode === batchCode);
+      const b = order.batches.find(x => x.orderCode === batchCode || String(x.orderCode).includes(batchCode) || String(x.batchId) === String(batchCode));
       if (b) b.status = 'served';
     } else {
       order.batches.forEach(b => { b.status = 'served'; });
@@ -972,16 +982,30 @@ async function markServed(tableId, batchCode = '') {
     order.status = 'served';
     order.servedAt = new Date().toISOString();
   }
-  await setTableOrder(tableId, order);
+  order.updatedAt = Date.now();
+  await setTableOrder(normId, order);
+  if (cleanId !== normId) {
+    await setTableOrder(cleanId, order);
+  }
 }
 
 // ─── Mark as Ready ──────────────────────────────────────────────
 async function markReady(tableId, batchCode = '') {
-  const order = getTableOrder(tableId);
+  const cleanId = String(tableId || 'AC1').trim();
+  const normId = cleanId.replace(/^T(\d{2})$/i, 'T-$1');
+  let order = getTableOrder(cleanId);
+  if (!order || order.status === 'empty') {
+    order = getTableOrder(normId);
+  }
+  if (!order || order.status === 'empty') {
+    const all = getAllOrders();
+    const numOnly = cleanId.replace(/[^0-9]/g, '');
+    order = all[cleanId] || all[normId] || all['AC' + numOnly] || all['T-' + numOnly.padStart(2, '0')] || all[numOnly];
+  }
   if (!order) return;
   if (order.batches && order.batches.length > 0) {
     if (batchCode) {
-      const b = order.batches.find(x => x.orderCode === batchCode);
+      const b = order.batches.find(x => x.orderCode === batchCode || String(x.orderCode).includes(batchCode) || String(x.batchId) === String(batchCode));
       if (b) b.status = 'ready';
     } else {
       order.batches.forEach(b => {
@@ -1005,7 +1029,11 @@ async function markReady(tableId, batchCode = '') {
   } else {
     order.status = 'ready';
   }
-  await setTableOrder(tableId, order);
+  order.updatedAt = Date.now();
+  await setTableOrder(normId, order);
+  if (cleanId !== normId) {
+    await setTableOrder(cleanId, order);
+  }
 }
 
 // ─── Generate Bill Data ──────────────────────────────────────────
