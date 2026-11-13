@@ -272,10 +272,15 @@
       </div>
     </div>
 
-    <!-- Primary Download Button -->
-    <a href="javascript:void(0)" onclick="downloadAdminLauncher()" class="btn-download" id="mainDownloadBtn">
-      <span>🚀 Download &amp; Launch PC Software (.bat)</span>
+    <!-- Primary Download Button (.EXE) -->
+    <a href="/PatelHotelAdmin.exe" download="PatelHotelAdmin.exe" class="btn-download" id="mainDownloadBtn">
+      <span>🚀 Download Official PC Software (PatelHotelAdmin.exe)</span>
     </a>
+
+    <!-- Secondary Download Option (.BAT) -->
+    <button type="button" onclick="downloadAdminLauncher()" style="margin-top:10px;width:100%;padding:10px 14px;border-radius:12px;background:#FFF3E0;color:#C25400;border:1px dashed #FFA726;font-size:0.82rem;font-weight:700;cursor:pointer;">
+      ⚡ Alternative: Download Lightweight Launcher (.bat)
+    </button>
 
     <!-- Manual Cloud Sweep Button -->
     <button type="button" class="btn-sweep" onclick="triggerManualCloudSweep(this)">
@@ -287,15 +292,15 @@
       <div class="steps-title">📋 3 Simple Setup Steps:</div>
       <div class="step-row">
         <div class="step-circle">1</div>
-        <div>Upar wale <strong>Download button</strong> par click karein. Ek <code>Start-PatelHotel-Admin.bat</code> file download hogi.</div>
+        <div>Upar wale <strong>"Download Official PC Software (.exe)"</strong> button par click karein. <code>PatelHotelAdmin.exe</code> file download hogi.</div>
       </div>
       <div class="step-row">
         <div class="step-circle">2</div>
-        <div>Downloaded file ko apne PC/Laptop par double-click karke open karein.</div>
+        <div>Downloaded <code>PatelHotelAdmin.exe</code> ko double-click karke open karein.</div>
       </div>
       <div class="step-row">
         <div class="step-circle">3</div>
-        <div>Software automatically start ho jayega, local storage create karega aur full-screen POS window khol dega!</div>
+        <div>Software hotel logo ke saath animated splash screen dikhayega, local PC storage configure karega aur full-screen POS open kar dega!</div>
       </div>
     </div>
 
@@ -371,3 +376,4 @@ exit
   </script>
 </body>
 </html>
+
