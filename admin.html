@@ -1035,6 +1035,18 @@
       }
     }
 
+    function toggleSettingsPassVisibility(inputId, btnEl) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        if (btnEl) btnEl.textContent = '🙈';
+      } else {
+        inp.type = 'password';
+        if (btnEl) btnEl.textContent = '👁️';
+      }
+    }
+
     function switchToGoogleAuthLoginView() {
       const normView = document.getElementById('adminNormalLoginView');
       const gView = document.getElementById('adminGoogleAuthInlineView');
@@ -1986,8 +1998,13 @@
                       Admin Panel Password <span style="font-size:0.75rem;color:#D32F2F;font-weight:800;">(Min 8
                         Characters Required @#$%)</span>
                     </label>
-                    <input type="text" id="s-adminPassword" placeholder="Enter Admin Password (min 8 chars)..." value=""
-                      minlength="8" style="width:100%;" oninput="checkLivePassStrength(this.value)" required />
+                    <div style="position:relative;display:flex;align-items:center;">
+                      <input type="password" id="s-adminPassword" placeholder="Enter Admin Password (min 8 chars)..." value=""
+                        minlength="8" style="width:100%;padding-right:44px;" oninput="checkLivePassStrength(this.value)" required />
+                      <button type="button" id="toggleSettingPassBtn" onclick="toggleSettingsPassVisibility('s-adminPassword', this)"
+                        style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.2rem;padding:4px 6px;color:var(--maroon);opacity:0.75;line-height:1;"
+                        title="Show/Hide Password">👁️</button>
+                    </div>
                     <!-- Live Password Strength Meter -->
                     <div style="margin-top:6px;display:flex;align-items:center;gap:10px;">
                       <div style="flex:1;height:6px;background:#e0e0e0;border-radius:4px;overflow:hidden;">
@@ -2006,9 +2023,14 @@
                         style="font-size:0.75rem;color:#1565C0;font-weight:800;">(EXACTLY 4 Characters e.g. 8923 or
                         @d12)</span>
                     </label>
-                    <input type="text" id="s-adminMasterPin" placeholder="Enter 4-Digit Master Key..." value=""
-                      maxlength="4" minlength="4" style="width:100%;font-weight:800;letter-spacing:2px;"
-                      oninput="this.value=this.value.slice(0,4);checkLiveMasterPinStrength(this.value)" required />
+                    <div style="position:relative;display:flex;align-items:center;">
+                      <input type="password" id="s-adminMasterPin" placeholder="Enter 4-Digit Master Key..." value=""
+                        maxlength="4" minlength="4" style="width:100%;font-weight:800;letter-spacing:2px;padding-right:44px;"
+                        oninput="this.value=this.value.slice(0,4);checkLiveMasterPinStrength(this.value)" required />
+                      <button type="button" id="toggleSettingPinBtn" onclick="toggleSettingsPassVisibility('s-adminMasterPin', this)"
+                        style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.2rem;padding:4px 6px;color:var(--maroon);opacity:0.75;line-height:1;"
+                        title="Show/Hide PIN">👁️</button>
+                    </div>
                     <!-- Live Master Key Length Indicator -->
                     <div
                       style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;">
@@ -9772,6 +9794,18 @@ function hideSaveSuccessPopup() {
       const passInp = document.getElementById('adminAuthPassInput');
       if (passInp) {
         passInp.type = passInp.type === 'password' ? 'text' : 'password';
+      }
+    }
+
+    function toggleSettingsPassVisibility(inputId, btnEl) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        if (btnEl) btnEl.textContent = '🙈';
+      } else {
+        inp.type = 'password';
+        if (btnEl) btnEl.textContent = '👁️';
       }
     }
 
