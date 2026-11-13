@@ -327,13 +327,32 @@ app.post('/api/orders/sync', async (req, res) => {
 // ─── API: Clear / Bill Table Order ────────────────────────────────
 app.delete('/api/orders/:tableId', async (req, res) => {
   try {
-    let cleanTableId = sanitizeText(String(req.params.tableId || ''));
-    cleanTableId = cleanTableId.replace(/^T(\d{2})$/i, 'T-$1');
-    if (cleanTableId) {
-      await fetchCloudOrders();
-      delete memoryOrders[cleanTableId];
-      await persistCloudOrders(memoryOrders);
+    let raw = sanitizeText(String(req.params.tableId || ''));
+    let cleanTableId = raw.replace(/^T(\d{2})$/i, 'T-$1');
+    const numOnly = raw.replace(/[^0-9]/g, '');
+
+    await fetchCloudOrders();
+    const keysToDelete = [raw, cleanTableId, raw.toUpperCase(), cleanTableId.toUpperCase()];
+    if (numOnly) {
+      keysToDelete.push(numOnly, numOnly.padStart(2, '0'), 'AC' + numOnly, 'T-' + numOnly.padStart(2, '0'), 'T' + numOnly.padStart(2, '0'));
     }
+
+    keysToDelete.forEach(k => {
+      delete memoryOrders[k];
+    });
+
+    Object.keys(memoryOrders).forEach(k => {
+      const o = memoryOrders[k];
+      if (o) {
+        const oTid = String(o.tableId || '').toUpperCase();
+        const oNum = oTid.replace(/[^0-9]/g, '');
+        if (keysToDelete.includes(oTid) || (numOnly && oNum === numOnly)) {
+          delete memoryOrders[k];
+        }
+      }
+    });
+
+    await persistCloudOrders(memoryOrders);
     res.json({ success: true, tableId: cleanTableId });
   } catch (err) {
     res.status(500).json({ error: 'Failed to clear order' });
@@ -342,13 +361,32 @@ app.delete('/api/orders/:tableId', async (req, res) => {
 
 app.post('/api/orders/clear/:tableId', async (req, res) => {
   try {
-    let cleanTableId = sanitizeText(String(req.params.tableId || ''));
-    cleanTableId = cleanTableId.replace(/^T(\d{2})$/i, 'T-$1');
-    if (cleanTableId) {
-      await fetchCloudOrders();
-      delete memoryOrders[cleanTableId];
-      await persistCloudOrders(memoryOrders);
+    let raw = sanitizeText(String(req.params.tableId || ''));
+    let cleanTableId = raw.replace(/^T(\d{2})$/i, 'T-$1');
+    const numOnly = raw.replace(/[^0-9]/g, '');
+
+    await fetchCloudOrders();
+    const keysToDelete = [raw, cleanTableId, raw.toUpperCase(), cleanTableId.toUpperCase()];
+    if (numOnly) {
+      keysToDelete.push(numOnly, numOnly.padStart(2, '0'), 'AC' + numOnly, 'T-' + numOnly.padStart(2, '0'), 'T' + numOnly.padStart(2, '0'));
     }
+
+    keysToDelete.forEach(k => {
+      delete memoryOrders[k];
+    });
+
+    Object.keys(memoryOrders).forEach(k => {
+      const o = memoryOrders[k];
+      if (o) {
+        const oTid = String(o.tableId || '').toUpperCase();
+        const oNum = oTid.replace(/[^0-9]/g, '');
+        if (keysToDelete.includes(oTid) || (numOnly && oNum === numOnly)) {
+          delete memoryOrders[k];
+        }
+      }
+    });
+
+    await persistCloudOrders(memoryOrders);
     res.json({ success: true, tableId: cleanTableId });
   } catch (err) {
     res.status(500).json({ error: 'Failed to clear order' });

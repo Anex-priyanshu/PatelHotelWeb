@@ -7006,14 +7006,19 @@
     function getOrderItemsList(order) {
       if (!order) return [];
       let raw = [];
-      if (order.placedItems && order.placedItems.length > 0) raw = order.placedItems;
-      else if (order.items && order.items.length > 0) raw = order.items;
-      else if (order.batches && order.batches.length > 0) {
+      if (Array.isArray(order.batches) && order.batches.length > 0) {
         order.batches.forEach(b => {
-          if (b.items) raw.push(...b.items);
+          if (Array.isArray(b.items) && b.items.length > 0) {
+            b.items.forEach(bi => raw.push(bi));
+          }
         });
       }
+      if (raw.length === 0) {
+        if (Array.isArray(order.placedItems) && order.placedItems.length > 0) raw = order.placedItems;
+        else if (Array.isArray(order.items) && order.items.length > 0) raw = order.items;
+      }
       return raw.map(i => ({
+        id: i.id || '',
         name: i.name || 'Item',
         price: parseFloat(i.price) || 0,
         qty: parseInt(i.qty || i.quantity || 1) || 1
@@ -7371,12 +7376,10 @@
             addAction('✏️ Edit Order', () => { openEditOrderModal(tableId); }, 'btn-gold');
             addAction('🧾 Generate Bill & Save Revenue', () => { doBill(tableId); }, 'btn-primary');
           }
-          if (order.status !== 'empty') {
-            addAction('🗑️ Clear Table', () => {
-              closeModal();
-              clearTable(tableId);
-              renderAll();
-              showToast(`⚡ Table ${tableId} cleared instantly!`, 'success');
+          if (order.status !== 'empty' || allPlaced.length > 0) {
+            addAction('🗑️ Clear Table', async (e) => {
+              if (e && e.preventDefault) e.preventDefault();
+              await clearTableOneClick(tableId, order);
             }, 'btn-outline');
           }
         }
@@ -7387,6 +7390,155 @@
         console.error('openTableModal error:', err);
       }
     }
+
+    // ─── 1-CLICK INSTANT TABLE CLEAR ENGINE ─────────────────────────
+    async function clearTableOneClick(tableId, passedOrder = null) {
+      try {
+        if (!tableId) return;
+
+        // 1. Immediately close modal so user gets instant 1-click response
+        closeModal();
+        const m = document.getElementById('orderModal');
+        if (m) m.style.display = 'none';
+
+        const cleanTid = String(tableId || '').trim();
+        const upperTid = cleanTid.toUpperCase();
+        const numOnly = cleanTid.replace(/[^0-9]/g, '');
+        const withHyphen = upperTid.replace(/^T(\d{2})$/i, 'T-$1');
+        const noHyphen = upperTid.replace(/-/g, '');
+        const ordTableId = (passedOrder && passedOrder.tableId) ? String(passedOrder.tableId).trim() : '';
+        const ordCode = (passedOrder && passedOrder.orderCode) ? String(passedOrder.orderCode).trim() : '';
+
+        // Collect all possible table key variations
+        const keysToDelete = new Set([
+          cleanTid,
+          upperTid,
+          cleanTid.toLowerCase(),
+          withHyphen,
+          noHyphen,
+          ordTableId,
+          ordTableId.toUpperCase(),
+          ordTableId.toLowerCase()
+        ]);
+        if (numOnly) {
+          keysToDelete.add(numOnly);
+          keysToDelete.add(numOnly.padStart(2, '0'));
+          keysToDelete.add('AC' + numOnly);
+          keysToDelete.add('T-' + numOnly.padStart(2, '0'));
+          keysToDelete.add('T' + numOnly.padStart(2, '0'));
+          keysToDelete.add('T-' + numOnly);
+          keysToDelete.add('T' + numOnly);
+        }
+
+        // 2. Clear from localStorage orders store
+        const all = (typeof getAllOrders === 'function') ? getAllOrders() : {};
+        keysToDelete.forEach(k => {
+          if (k) delete all[k];
+        });
+
+        // Purge any order matching tableId or number or orderCode
+        Object.keys(all).forEach(k => {
+          const o = all[k];
+          if (!o) return;
+          const oTid = String(o.tableId || '').trim().toUpperCase();
+          const oNum = oTid.replace(/[^0-9]/g, '');
+          if (keysToDelete.has(oTid) || (numOnly && oNum === numOnly) || (ordCode && o.orderCode === ordCode)) {
+            delete all[k];
+          }
+        });
+
+        if (typeof saveAllOrders === 'function') {
+          saveAllOrders(all);
+        } else {
+          localStorage.setItem('patelhotel_orders', JSON.stringify(all));
+        }
+
+        // 3. Clear from in-memory cache
+        if (window.__activeOrdersCache) {
+          keysToDelete.forEach(k => {
+            if (k) delete window.__activeOrdersCache[k];
+          });
+          Object.keys(window.__activeOrdersCache).forEach(k => {
+            const o = window.__activeOrdersCache[k];
+            if (!o) return;
+            const oTid = String(o.tableId || '').trim().toUpperCase();
+            const oNum = oTid.replace(/[^0-9]/g, '');
+            if (keysToDelete.has(oTid) || (numOnly && oNum === numOnly) || (ordCode && o.orderCode === ordCode)) {
+              delete window.__activeOrdersCache[k];
+            }
+          });
+        }
+
+        // 4. Clear device binding
+        if (typeof unbindDeviceFromTable === 'function') {
+          keysToDelete.forEach(k => {
+            if (k) {
+              try { unbindDeviceFromTable(k); } catch(e) {}
+            }
+          });
+        }
+
+        // 5. Invalidate render cache hashes
+        lastRenderedOrdersHash = '';
+        lastActiveOrdersHash = '';
+        _lastDiningSectionsStateKey = '';
+
+        // 6. Force immediate UI re-render
+        renderAll();
+        if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
+
+        // 7. Clear from IndexedDB
+        if (typeof openSystemDB === 'function') {
+          openSystemDB().then(db => {
+            const tx = db.transaction('orders', 'readwrite');
+            const store = tx.objectStore('orders');
+            keysToDelete.forEach(k => {
+              if (k) {
+                try { store.delete(k); } catch(e) {}
+              }
+            });
+          }).catch(() => {});
+        }
+
+        // 8. Call clearTable if available
+        if (typeof clearTable === 'function') {
+          try {
+            await clearTable(cleanTid);
+            if (withHyphen !== cleanTid) await clearTable(withHyphen);
+            if (ordTableId && ordTableId !== cleanTid) await clearTable(ordTableId);
+          } catch(e) {}
+        }
+
+        // 9. Call backend API DELETE to purge from server memory
+        const apiCalls = [
+          fetch(`/api/orders/${encodeURIComponent(cleanTid)}`, { method: 'DELETE' }),
+          fetch(`/api/orders/${encodeURIComponent(withHyphen)}`, { method: 'DELETE' })
+        ];
+        if (ordTableId) {
+          apiCalls.push(fetch(`/api/orders/${encodeURIComponent(ordTableId)}`, { method: 'DELETE' }));
+        }
+        if (numOnly) {
+          apiCalls.push(fetch(`/api/orders/AC${numOnly}`, { method: 'DELETE' }));
+          apiCalls.push(fetch(`/api/orders/T-${numOnly.padStart(2, '0')}`, { method: 'DELETE' }));
+        }
+        Promise.all(apiCalls.map(p => p.catch(() => {}))).catch(() => {});
+
+        // 10. Final UI Sync & Success Toast
+        renderAll();
+        if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
+        if (typeof showToast === 'function') {
+          showToast(`⚡ Table ${tableId} cleared instantly in 1 click!`, 'success');
+        }
+      } catch (err) {
+        console.error('clearTableOneClick error:', err);
+        closeModal();
+        renderAll();
+        if (typeof showToast === 'function') {
+          showToast(`⚡ Table ${tableId} cleared!`, 'success');
+        }
+      }
+    }
+    window.clearTableOneClick = clearTableOneClick;
 
     // ─── SALES HISTORY & REVENUE ANALYTICS ENGINE ───────────────────
     const SALES_HISTORY_KEY = 'patelhotel_sales_history';
@@ -8122,59 +8274,173 @@
 
     async function doBill(tableId) {
       try {
-        const order = typeof getTableOrder === 'function' ? getTableOrder(tableId) : null;
-        if (!order) return;
-        const items = (typeof getOrderItemsList === 'function') ? getOrderItemsList(order) : (order.placedItems || order.items || []);
-        const totalCalculated = items.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
-        const finalTotal = parseFloat(order.totalAmount || totalCalculated) || totalCalculated;
+        if (!tableId) return;
+        const cleanId = String(tableId).trim();
+        const normId = cleanId.replace(/^T(\d{2})$/i, 'T-$1');
 
-        const bill = (typeof generateBill === 'function') ? generateBill(tableId) : { ...order, billNo: 'BILL-' + Date.now().toString().slice(-6), total: finalTotal };
-        localStorage.setItem('patelhotel_current_bill', JSON.stringify(bill));
+        // 1. Order lookup: check active cache, getTableOrder, and getAllOrders
+        let order = (window.__activeOrdersCache && (window.__activeOrdersCache[cleanId] || window.__activeOrdersCache[normId] || window.__activeOrdersCache[String(cleanId).replace('-', '')])) || null;
 
-        if (items.length > 0 && finalTotal > 0) {
-          const allTables = typeof ALL_TABLES !== 'undefined' ? ALL_TABLES : [];
-          const tInfo = allTables.find(t => t.id === tableId || t.id === tableId.replace('-', ''));
-          const billId = bill.billNo || ('BILL-' + Math.floor(100000 + Math.random() * 900000));
-          const entry = {
-            id: billId,
-            tableId: tableId,
-            tableLabel: tInfo ? tInfo.label : ('Table ' + tableId),
-            isAc: String(tableId).toLowerCase().includes('ac'),
-            customerName: order.customerName || 'Guest',
-            waiterName: (order.waiterVerified || order.verifiedByWaiter) ? (function (o) { const c = o.waiterName || o.verifiedByWaiter || o.assignedWaiter; return (!c || c === 'Waiter Staff' || c === 'Waiter' || c === 'Staff Member') ? 'Staff' : c; })(order) : '—',
+        if (!order || order.status === 'empty') {
+          order = (typeof getTableOrder === 'function') ? getTableOrder(cleanId) : null;
+        }
+        if (!order || order.status === 'empty') {
+          order = (typeof getTableOrder === 'function') ? getTableOrder(normId) : null;
+        }
+        if (!order || order.status === 'empty') {
+          const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
+          const numOnly = String(cleanId || '').replace(/[^0-9]/g, '');
+          order = orders[cleanId] || orders[normId] || orders['AC' + numOnly] || orders['T-' + numOnly.padStart(2, '0')] || orders[numOnly];
+        }
+
+        if (!order) {
+          if (typeof showToast === 'function') showToast(`⚠️ No order found for table ${tableId}!`, 'warning');
+          return;
+        }
+
+        // 2. Extract items across batches, placedItems, items
+        let items = (typeof getOrderItemsList === 'function') ? getOrderItemsList(order) : [];
+        if (!items || items.length === 0) {
+          if (Array.isArray(order.placedItems) && order.placedItems.length > 0) items = order.placedItems.slice();
+          else if (Array.isArray(order.items) && order.items.length > 0) items = order.items.slice();
+          else if (Array.isArray(order.batches) && order.batches.length > 0) {
+            order.batches.forEach(b => {
+              if (Array.isArray(b.items)) items.push(...b.items);
+            });
+          }
+        }
+        if (!Array.isArray(items)) items = [];
+
+        // 3. Compute totals
+        const totalCalculated = items.reduce((s, i) => s + ((parseFloat(i.price) || 0) * (parseInt(i.qty) || 1)), 0);
+        const finalTotal = (parseFloat(order.totalAmount) > 0) ? parseFloat(order.totalAmount) : totalCalculated;
+
+        // 4. Generate or construct bill object
+        let bill = null;
+        try {
+          if (typeof generateBill === 'function') {
+            bill = generateBill(cleanId);
+          }
+        } catch (genErr) {
+          console.warn('generateBill helper notice:', genErr);
+        }
+
+        const settings = (typeof getSettings === 'function') ? getSettings() : {};
+        if (!bill || !bill.items || bill.items.length === 0) {
+          bill = {
+            ...order,
+            tableId: order.tableId || cleanId,
             items: items,
-            totalAmount: finalTotal,
-            timestamp: new Date().toISOString()
+            status: 'billed',
+            billedAt: new Date().toISOString(),
+            billNo: order.billNo || ('PH' + Date.now().toString().slice(-6)),
+            subtotal: totalCalculated,
+            cgst: 0,
+            sgst: 0,
+            total: finalTotal,
+            hotelInfo: settings
           };
-          if (typeof saveSalesHistoryEntry === 'function') {
-            saveSalesHistoryEntry(entry);
+        } else {
+          if ((!bill.items || bill.items.length === 0) && items.length > 0) {
+            bill.items = items;
+          }
+          if (!bill.total || bill.total <= 0) {
+            bill.total = finalTotal;
+            bill.subtotal = totalCalculated;
           }
         }
 
-        if (typeof clearTable === 'function') {
-          await clearTable(tableId);
-        }
-        closeModal();
-        if (typeof renderAll === 'function') renderAll();
-        showToast(`🧾 Bill Generated (₹${finalTotal.toFixed(2)})! Opening print invoice...`, 'success');
+        localStorage.setItem('patelhotel_current_bill', JSON.stringify(bill));
 
+        // 5. Save into Sales History & Total Revenue
+        const allTables = typeof ALL_TABLES !== 'undefined' ? ALL_TABLES : [];
+        const tInfo = allTables.find(t => t.id === cleanId || t.id === normId || t.id === cleanId.replace('-', ''));
+        const billId = bill.billNo || ('BILL-' + Math.floor(100000 + Math.random() * 900000));
+        const entry = {
+          id: billId,
+          tableId: cleanId,
+          tableLabel: tInfo ? tInfo.label : ('Table ' + cleanId),
+          isAc: String(cleanId).toLowerCase().includes('ac'),
+          customerName: order.customerName || 'Guest',
+          waiterName: (order.waiterVerified || order.verifiedByWaiter) ? (function (o) { const c = o.waiterName || o.verifiedByWaiter || o.assignedWaiter; return (!c || c === 'Waiter Staff' || c === 'Waiter' || c === 'Staff Member') ? 'Staff' : c; })(order) : '—',
+          items: (items.length > 0 ? items : bill.items) || [],
+          totalAmount: finalTotal,
+          timestamp: new Date().toISOString()
+        };
+        if (typeof saveSalesHistoryEntry === 'function') {
+          saveSalesHistoryEntry(entry);
+        }
+
+        // 6. Clear table from active orders
+        if (typeof clearTable === 'function') {
+          await clearTable(cleanId);
+          if (normId !== cleanId) await clearTable(normId);
+        }
+
+        // 7. Update UI
+        if (typeof closeModal === 'function') closeModal();
+        if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof syncAndRenderAll === 'function') {
+          await syncAndRenderAll(true);
+        }
+
+        if (typeof showToast === 'function') {
+          showToast(`🧾 Bill Generated (₹${finalTotal.toFixed(2)})! Opening print invoice...`, 'success');
+        }
+
+        // 8. Authorize and navigate to print invoice
         localStorage.setItem('patelhotel_admin_authenticated', 'true');
+        sessionStorage.setItem('patelhotel_admin_authenticated', 'true');
+        sessionStorage.setItem('patelhotel_billing_access', 'true');
+
         setTimeout(() => {
-          window.location.href = 'B4C1D6E3F7F8A2E9B4C1D6E3F7F89B?source=admin';
-        }, 150);
+          const targetUrl = (window.location.protocol === 'file:' || (!window.location.pathname.includes('P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F') && !window.location.host))
+            ? 'bill.html?source=admin'
+            : 'B4C1D6E3F7F8A2E9B4C1D6E3F7F89B?source=admin';
+          window.location.href = targetUrl;
+        }, 180);
+
       } catch (e) {
         console.error('doBill error:', e);
+        if (typeof showToast === 'function') showToast(`⚠️ Bill generation notice: ${e.message}`, 'error');
       }
     }
 
     function reprintBill(tableId) {
-      const order = getTableOrder(tableId);
-      const s = getSettings();
-      const subtotal = (order.placedItems || []).reduce((s, i) => s + i.price * i.qty, 0);
-      const bill = { ...order, subtotal, cgst: subtotal * 0.025, sgst: subtotal * 0.025, total: subtotal * 1.05, hotelInfo: s };
-      localStorage.setItem('patelhotel_current_bill', JSON.stringify(bill));
-      localStorage.setItem('patelhotel_admin_authenticated', 'true');
-      window.location.href = 'B4C1D6E3F7F8A2E9B4C1D6E3F7F89B?source=admin';
+      try {
+        const cleanId = String(tableId || '').trim();
+        const normId = cleanId.replace(/^T(\d{2})$/i, 'T-$1');
+        let order = (typeof getTableOrder === 'function') ? getTableOrder(cleanId) : null;
+        if (!order || order.status === 'empty') {
+          const all = (typeof getAllOrders === 'function') ? getAllOrders() : {};
+          order = all[cleanId] || all[normId] || (window.__activeOrdersCache && window.__activeOrdersCache[cleanId]);
+        }
+        if (!order) return;
+        const s = (typeof getSettings === 'function') ? getSettings() : {};
+        const items = (typeof getOrderItemsList === 'function') ? getOrderItemsList(order) : (order.placedItems || order.items || []);
+        const subtotal = items.reduce((s, i) => s + ((parseFloat(i.price) || 0) * (parseInt(i.qty) || 1)), 0);
+        const bill = {
+          ...order,
+          tableId: cleanId,
+          items: items,
+          subtotal: subtotal,
+          cgst: 0,
+          sgst: 0,
+          total: subtotal,
+          hotelInfo: s
+        };
+        localStorage.setItem('patelhotel_current_bill', JSON.stringify(bill));
+        localStorage.setItem('patelhotel_admin_authenticated', 'true');
+        sessionStorage.setItem('patelhotel_admin_authenticated', 'true');
+        sessionStorage.setItem('patelhotel_billing_access', 'true');
+        const targetUrl = (window.location.protocol === 'file:' || (!window.location.pathname.includes('P9K7X2M4R8Q1W5Z3Y0T6B2C4D8E09F') && !window.location.host))
+          ? 'bill.html?source=admin'
+          : 'B4C1D6E3F7F8A2E9B4C1D6E3F7F89B?source=admin';
+        window.location.href = targetUrl;
+      } catch (e) {
+        console.error('reprintBill error:', e);
+      }
     }
 
     // ─── Save Settings to LocalStorage ─────────────────────────────

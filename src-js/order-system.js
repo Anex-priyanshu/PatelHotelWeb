@@ -1038,35 +1038,70 @@ async function markReady(tableId, batchCode = '') {
 
 // ─── Generate Bill Data ──────────────────────────────────────────
 function generateBill(tableId) {
-  const order = getTableOrder(tableId);
+  if (!tableId) tableId = 'AC1';
+  const cleanId = String(tableId).trim();
+  const normId = cleanId.replace(/^T(\d{2})$/i, 'T-$1');
+
+  let order = getTableOrder(cleanId);
+  if (!order || order.status === 'empty') {
+    order = getTableOrder(normId);
+  }
+  if (!order || order.status === 'empty') {
+    const all = getAllOrders();
+    const numOnly = cleanId.replace(/[^0-9]/g, '');
+    order = all[cleanId] || all[normId] || all['AC' + numOnly] || all['T-' + numOnly.padStart(2, '0')] || all[numOnly];
+  }
+  if (!order) {
+    order = { tableId: cleanId, items: [], placedItems: [], status: 'placed' };
+  }
+
   const settings = getSettings();
   
-  const items = (order.placedItems && order.placedItems.length > 0) ? order.placedItems : order.items;
+  let items = [];
+  if (Array.isArray(order.batches) && order.batches.length > 0) {
+    order.batches.forEach(b => {
+      if (Array.isArray(b.items) && b.items.length > 0) {
+        b.items.forEach(bi => items.push({ ...bi }));
+      }
+    });
+  }
+  if (items.length === 0) {
+    if (Array.isArray(order.placedItems) && order.placedItems.length > 0) {
+      items = order.placedItems.map(i => ({ ...i }));
+    } else if (Array.isArray(order.items) && order.items.length > 0) {
+      items = order.items.map(i => ({ ...i }));
+    }
+  }
+
   const subtotal = items.reduce((sum, i) => sum + (parseFloat(i.price) || 0) * (parseInt(i.qty) || 1), 0);
-  const total = subtotal;
+  const total = (typeof order.totalAmount === 'number' && order.totalAmount > 0) ? order.totalAmount : subtotal;
 
   const billObj = {
     ...order,
+    tableId: order.tableId || cleanId,
+    items: items,
     status: 'billed',
     billedAt: new Date().toISOString(),
-    billNo: 'PH' + Date.now().toString().slice(-6),
-    subtotal,
+    billNo: order.billNo || ('PH' + Date.now().toString().slice(-6)),
+    subtotal: subtotal,
     cgst: 0,
     sgst: 0,
-    total,
+    total: total,
     hotelInfo: settings
   };
 
   // Update order status to billed
   order.status = 'billed';
   order.billedAt = billObj.billedAt;
+  order.items = items;
   const allOrders = getAllOrders();
-  allOrders[tableId] = order;
+  allOrders[cleanId] = order;
+  if (normId !== cleanId) allOrders[normId] = order;
   saveAllOrders(allOrders);
 
   // Archive to IndexedDB History
   if (typeof dbArchiveOrder === 'function') {
-    dbArchiveOrder(tableId, billObj).catch(console.warn);
+    dbArchiveOrder(cleanId, billObj).catch(console.warn);
   }
 
   return billObj;
@@ -1075,28 +1110,77 @@ function generateBill(tableId) {
 // ─── Clear Table ─────────────────────────────────────────────────
 async function clearTable(tableId) {
   if (!tableId) return;
-  const tClean = tableId.trim();
+  const tClean = String(tableId).trim();
+  const tUpper = tClean.toUpperCase();
+  const numOnly = tClean.replace(/[^0-9]/g, '');
   const normTableId = tClean.replace(/^T(\d{2})$/i, 'T-$1');
   const all = getAllOrders();
 
-  delete all[tClean];
-  delete all[tClean.toLowerCase()];
-  delete all[tClean.toUpperCase()];
-  delete all[normTableId];
-  if (typeof unbindDeviceFromTable === 'function') {
-    unbindDeviceFromTable(tClean);
-    unbindDeviceFromTable(normTableId);
+  const keysToDelete = [
+    tClean,
+    tClean.toLowerCase(),
+    tClean.toUpperCase(),
+    normTableId,
+    normTableId.toLowerCase(),
+    normTableId.toUpperCase(),
+    tUpper.replace(/-/g, '')
+  ];
+  if (numOnly) {
+    keysToDelete.push(numOnly);
+    keysToDelete.push(numOnly.padStart(2, '0'));
+    keysToDelete.push('AC' + numOnly);
+    keysToDelete.push('T-' + numOnly.padStart(2, '0'));
+    keysToDelete.push('T' + numOnly.padStart(2, '0'));
+    keysToDelete.push('T-' + numOnly);
   }
+
+  keysToDelete.forEach(k => {
+    delete all[k];
+    if (typeof unbindDeviceFromTable === 'function') {
+      try { unbindDeviceFromTable(k); } catch(e) {}
+    }
+  });
+
+  // Also purge any entry matching tableId or number or orderCode
+  Object.keys(all).forEach(k => {
+    const o = all[k];
+    if (o) {
+      const oTid = String(o.tableId || '').toUpperCase();
+      const oNum = oTid.replace(/[^0-9]/g, '');
+      if (keysToDelete.includes(oTid) || (numOnly && oNum === numOnly)) {
+        delete all[k];
+      }
+    }
+  });
+
   saveAllOrders(all);
 
+  // Invalidate in-memory caches
   if (typeof window !== 'undefined') {
+    if (window.__activeOrdersCache) {
+      keysToDelete.forEach(k => delete window.__activeOrdersCache[k]);
+      Object.keys(window.__activeOrdersCache).forEach(k => {
+        const o = window.__activeOrdersCache[k];
+        if (o) {
+          const oTid = String(o.tableId || '').toUpperCase();
+          const oNum = oTid.replace(/[^0-9]/g, '');
+          if (keysToDelete.includes(oTid) || (numOnly && oNum === numOnly)) {
+            delete window.__activeOrdersCache[k];
+          }
+        }
+      });
+    }
     window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: getAllOrders() }));
   }
 
   // 1-Click Instant Async Cloud Sync
   try {
-    fetch(`/api/orders/${normTableId}`, { method: 'DELETE' }).catch(() => { });
-    fetch(`/api/orders/${tClean}`, { method: 'DELETE' }).catch(() => { });
+    fetch(`/api/orders/${encodeURIComponent(normTableId)}`, { method: 'DELETE' }).catch(() => { });
+    fetch(`/api/orders/${encodeURIComponent(tClean)}`, { method: 'DELETE' }).catch(() => { });
+    if (numOnly) {
+      fetch(`/api/orders/AC${numOnly}`, { method: 'DELETE' }).catch(() => { });
+      fetch(`/api/orders/T-${numOnly.padStart(2, '0')}`, { method: 'DELETE' }).catch(() => { });
+    }
 
     const updatedOrders = getAllOrders();
     const cloudBody = JSON.stringify({
@@ -1120,8 +1204,12 @@ async function clearTable(tableId) {
 
   // 🔑 Rotate 30-character Cryptographic Token for this table so old URL becomes permanently invalid
   if (typeof rotateTableToken === 'function') {
-    rotateTableToken(tClean);
+    try { rotateTableToken(tClean); } catch(e) {}
   }
+}
+
+if (typeof window !== 'undefined') {
+  window.clearTable = clearTable;
 }
 
 
