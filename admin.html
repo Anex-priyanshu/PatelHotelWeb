@@ -1047,6 +1047,31 @@
       }
     }
 
+    function toggleAllCredentialsVisibility(btnEl) {
+      const uInp = document.getElementById('s-adminUsername');
+      const pInp = document.getElementById('s-adminPassword');
+      const mInp = document.getElementById('s-adminMasterPin');
+      const uBtn = document.getElementById('toggleSettingUserBtn');
+      const pBtn = document.getElementById('toggleSettingPassBtn');
+      const mBtn = document.getElementById('toggleSettingPinBtn');
+
+      const isCurrentlyHidden = (pInp && pInp.type === 'password') || (uInp && uInp.type === 'password');
+      const newType = isCurrentlyHidden ? 'text' : 'password';
+      const icon = isCurrentlyHidden ? '🙈' : '👁️';
+
+      if (uInp) uInp.type = newType;
+      if (pInp) pInp.type = newType;
+      if (mInp) mInp.type = newType;
+
+      if (uBtn) uBtn.textContent = icon;
+      if (pBtn) pBtn.textContent = icon;
+      if (mBtn) mBtn.textContent = icon;
+
+      if (btnEl) {
+        btnEl.innerHTML = isCurrentlyHidden ? '🙈 Hide All Credentials' : '👁️ View All Credentials';
+      }
+    }
+
     function switchToGoogleAuthLoginView() {
       const normView = document.getElementById('adminNormalLoginView');
       const gView = document.getElementById('adminGoogleAuthInlineView');
@@ -1978,8 +2003,12 @@
                 <div
                   style="background:#fff;padding:18px;border-radius:14px;border:1.5px solid #FFE0B2;margin-bottom:18px;">
                   <div
-                    style="font-size:0.88rem;font-weight:800;color:var(--maroon);margin-bottom:12px;display:flex;align-items:center;gap:6px;">
-                    🔐 Admin Portal Login & Security Recovery Settings
+                    style="font-size:0.88rem;font-weight:800;color:var(--maroon);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <span style="display:flex;align-items:center;gap:6px;">🔐 Admin Portal Login &amp; Security Recovery Settings</span>
+                    <button type="button" id="toggleAllCredsBtn" onclick="toggleAllCredentialsVisibility(this)"
+                      style="background:#FFF3E0;color:#E65100;border:1.5px solid #FFB74D;padding:5px 12px;border-radius:8px;font-size:0.8rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+                      👁️ View All Credentials
+                    </button>
                   </div>
 
                   <!-- Username Group -->
@@ -1988,8 +2017,13 @@
                       Admin Panel Username <span style="font-size:0.75rem;color:#E8610A;font-weight:700;">(Supports
                         special characters @#$% &amp; alphabets)</span>
                     </label>
-                    <input type="text" id="s-adminUsername" placeholder="Enter Admin Username..." value=""
-                      style="width:100%;" required />
+                    <div style="position:relative;display:flex;align-items:center;">
+                      <input type="password" id="s-adminUsername" placeholder="Enter Admin Username..." value=""
+                        style="width:100%;padding-right:44px;" required />
+                      <button type="button" id="toggleSettingUserBtn" onclick="toggleSettingsPassVisibility('s-adminUsername', this)"
+                        style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.2rem;padding:4px 6px;color:var(--maroon);opacity:0.75;line-height:1;"
+                        title="Show/Hide Username">👁️</button>
+                    </div>
                   </div>
 
                   <!-- Password Group (Min 8 Chars + Strength Bar) -->
@@ -9231,9 +9265,18 @@ function hideSaveSuccessPopup() {
       const pInp = document.getElementById('s-adminPassword');
       const mInp = document.getElementById('s-adminMasterPin');
 
-      if (uInp) uInp.value = creds.user || 'admin';
-      if (pInp) pInp.value = creds.pass || 'admin';
-      if (mInp) mInp.value = creds.masterPin || '8923';
+      if (uInp) { uInp.value = creds.user || 'admin'; uInp.type = 'password'; }
+      if (pInp) { pInp.value = creds.pass || 'admin'; pInp.type = 'password'; }
+      if (mInp) { mInp.value = creds.masterPin || '8923'; mInp.type = 'password'; }
+
+      const uBtn = document.getElementById('toggleSettingUserBtn');
+      const pBtn = document.getElementById('toggleSettingPassBtn');
+      const mBtn = document.getElementById('toggleSettingPinBtn');
+      const allBtn = document.getElementById('toggleAllCredsBtn');
+      if (uBtn) uBtn.textContent = '👁️';
+      if (pBtn) pBtn.textContent = '👁️';
+      if (mBtn) mBtn.textContent = '👁️';
+      if (allBtn) allBtn.innerHTML = '👁️ View All Credentials';
 
       if (typeof checkLivePassStrength === 'function') checkLivePassStrength(creds.pass || 'admin');
       if (typeof checkLiveMasterPinStrength === 'function') checkLiveMasterPinStrength(creds.masterPin || '8923');
@@ -9806,6 +9849,31 @@ function hideSaveSuccessPopup() {
       } else {
         inp.type = 'password';
         if (btnEl) btnEl.textContent = '👁️';
+      }
+    }
+
+    function toggleAllCredentialsVisibility(btnEl) {
+      const uInp = document.getElementById('s-adminUsername');
+      const pInp = document.getElementById('s-adminPassword');
+      const mInp = document.getElementById('s-adminMasterPin');
+      const uBtn = document.getElementById('toggleSettingUserBtn');
+      const pBtn = document.getElementById('toggleSettingPassBtn');
+      const mBtn = document.getElementById('toggleSettingPinBtn');
+
+      const isCurrentlyHidden = (pInp && pInp.type === 'password') || (uInp && uInp.type === 'password');
+      const newType = isCurrentlyHidden ? 'text' : 'password';
+      const icon = isCurrentlyHidden ? '🙈' : '👁️';
+
+      if (uInp) uInp.type = newType;
+      if (pInp) pInp.type = newType;
+      if (mInp) mInp.type = newType;
+
+      if (uBtn) uBtn.textContent = icon;
+      if (pBtn) pBtn.textContent = icon;
+      if (mBtn) mBtn.textContent = icon;
+
+      if (btnEl) {
+        btnEl.innerHTML = isCurrentlyHidden ? '🙈 Hide All Credentials' : '👁️ View All Credentials';
       }
     }
 
