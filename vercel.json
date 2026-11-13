@@ -27,6 +27,10 @@
       "dest": "/waiter.html"
     },
     {
+      "src": "/admin-download",
+      "dest": "/admin-download.html"
+    },
+    {
       "src": "/order\\.html(?:\\?(.*))?$",
       "headers": { "Location": "/A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?$1" },
       "status": 301

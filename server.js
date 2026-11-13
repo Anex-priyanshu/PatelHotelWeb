@@ -25,6 +25,10 @@ app.get('/E9B4C1D6E7F8A2E9B4C1D6E3F7F83F', (req, res) => {
   res.sendFile(path.join(__dirname, 'waiter.html'));
 });
 
+app.get('/admin-download', (req, res) => {
+  res.sendFile(path.join(__dirname, 'admin-download.html'));
+});
+
 // Serve Static Frontend Files
 app.use(express.static(__dirname));
 

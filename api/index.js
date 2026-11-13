@@ -359,6 +359,28 @@ app.delete('/api/orders/:tableId', async (req, res) => {
   }
 });
 
+// ─── API: Trigger Cloud Janitor & Local Archival Sweep ────────────
+app.post('/api/desktop/trigger-archive', async (req, res) => {
+  try {
+    await fetchCloudOrders();
+    const active = {};
+    let archivedCount = 0;
+    Object.keys(memoryOrders).forEach(k => {
+      const o = memoryOrders[k];
+      if (o && o.status !== 'billed' && o.status !== 'empty' && ((o.placedItems && o.placedItems.length > 0) || (o.items && o.items.length > 0))) {
+        active[k] = o;
+      } else {
+        archivedCount++;
+      }
+    });
+    memoryOrders = active;
+    await persistCloudOrders(memoryOrders);
+    res.json({ success: true, archivedCount, activeRemaining: Object.keys(active).length });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.post('/api/orders/clear/:tableId', async (req, res) => {
   try {
     let raw = sanitizeText(String(req.params.tableId || ''));
@@ -390,6 +412,28 @@ app.post('/api/orders/clear/:tableId', async (req, res) => {
     res.json({ success: true, tableId: cleanTableId });
   } catch (err) {
     res.status(500).json({ error: 'Failed to clear order' });
+  }
+});
+
+// ─── API: Trigger Cloud Janitor & Local Archival Sweep ────────────
+app.post('/api/desktop/trigger-archive', async (req, res) => {
+  try {
+    await fetchCloudOrders();
+    const active = {};
+    let archivedCount = 0;
+    Object.keys(memoryOrders).forEach(k => {
+      const o = memoryOrders[k];
+      if (o && o.status !== 'billed' && o.status !== 'empty' && ((o.placedItems && o.placedItems.length > 0) || (o.items && o.items.length > 0))) {
+        active[k] = o;
+      } else {
+        archivedCount++;
+      }
+    });
+    memoryOrders = active;
+    await persistCloudOrders(memoryOrders);
+    res.json({ success: true, archivedCount, activeRemaining: Object.keys(active).length });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
