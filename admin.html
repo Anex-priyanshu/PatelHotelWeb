@@ -32,6 +32,9 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- CryptoJS for AES-256 End-to-End Encryption (E2EE) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+  <!-- JSZip for Bulk Table QR Download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="jszip.min.js"></script>
   <script>
     const PatelCrypto = (function () {
       // Obfuscated 50-Char Passphrases (Base64 Memory Encrypted)
@@ -2572,11 +2575,20 @@
                   💡 Each QR links to the table ordering page
                 </span>
               </div>
-              <button class="btn"
-                style="padding:10px 24px;font-weight:500;font-size:0.92rem;border-radius:50px;background:linear-gradient(135deg,#7A1414,#4A0808);color:#fff;border:1.5px solid #A67C1E;box-shadow:0 4px 14px rgba(74,8,8,0.3);cursor:pointer;display:flex;align-items:center;gap:8px;"
-                onclick="printAllTableQrsPdf()">
-                🖨️ Print All QR Codes
-              </button>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <!-- Download All QRs Button -->
+                <button class="btn" id="btnDownloadAllQrs"
+                  style="padding:10px 22px;font-weight:500;font-size:0.92rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;box-shadow:0 4px 14px rgba(201,168,76,0.3);cursor:pointer;display:flex;align-items:center;gap:8px;transition:all 0.2s ease;"
+                  onclick="downloadAllTableQrsZip()">
+                  📥 Download All QRs (ZIP)
+                </button>
+                <!-- Print All Button -->
+                <button class="btn"
+                  style="padding:10px 22px;font-weight:500;font-size:0.92rem;border-radius:50px;background:linear-gradient(135deg,#7A1414,#4A0808);color:#fff;border:1.5px solid #A67C1E;box-shadow:0 4px 14px rgba(74,8,8,0.3);cursor:pointer;display:flex;align-items:center;gap:8px;transition:all 0.2s ease;"
+                  onclick="printAllTableQrsPdf()">
+                  🖨️ Print All QR Codes
+                </button>
+              </div>
             </div>
 
             <!-- Dark Luxury Configuration Banner Card -->
@@ -4970,8 +4982,22 @@
         </div>
 
         <!-- Footer Badge with Dark Gold Border -->
-        <div style="font-size:0.68rem;color:#8C6818;font-weight:500;display:flex;align-items:center;gap:4px;background:#FFF9F2;padding:3px 10px;border-radius:20px;border:1.5px solid #A67C1E;white-space:nowrap;">
+        <div style="font-size:0.68rem;color:#8C6818;font-weight:500;display:flex;align-items:center;gap:4px;background:#FFF9F2;padding:3px 10px;border-radius:20px;border:1.5px solid #A67C1E;white-space:nowrap;margin-bottom:8px;">
           🔒 Scan via Website Scanner
+        </div>
+
+        <!-- Action Buttons: Download QR & Print Standee -->
+        <div style="display:flex;gap:6px;width:100%;margin-top:auto;justify-content:center;">
+          <button type="button" class="btn" onclick="downloadSingleTableQr('${tid}')"
+            style="flex:1;padding:6px 8px;font-size:0.75rem;font-weight:500;border-radius:20px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 2px 6px rgba(201,168,76,0.25);"
+            title="Download QR code image for ${tid}">
+            📥 Download
+          </button>
+          <button type="button" class="btn" onclick="printSingleTableQrPdf('${tid}')"
+            style="padding:6px 10px;font-size:0.75rem;font-weight:500;border-radius:20px;background:#FFF9F2;color:#7A1414;border:1.5px solid #A67C1E;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;"
+            title="Print Standee for ${tid}">
+            🖨️
+          </button>
         </div>
       </div>
     `;
@@ -5073,6 +5099,207 @@
 
     function rotateAllTableQrs() {
       showQrRegenerateWarningModal();
+    }
+
+    // ─── HIGH-RES TABLE QR DOWNLOAD ENGINE (INDIVIDUAL PNG & BUNDLED ZIP) ───
+    async function createTableQrCardBlob(t, origin, mode) {
+      const tid = t.id;
+      const token = typeof getTableUniqueCode === 'function' ? getTableUniqueCode(tid) : tid;
+      const isAc = tid.toLowerCase().includes('ac');
+      const secName = isAc ? '❄️ AC Dining Hall' : '🌿 Non-AC Hall';
+
+      let qrPayload = '';
+      if (mode === 'inapp') {
+        qrPayload = `PATEL_TABLE_KEY_${tid}_${token}`;
+      } else {
+        qrPayload = `${origin}/A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=${encodeURIComponent(token)}`;
+      }
+
+      const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(qrPayload)}&color=000000&bgcolor=FFFFFF`;
+
+      try {
+        const resp = await fetch(qrImgUrl);
+        const rawBlob = await resp.blob();
+
+        return new Promise((resolve) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 700;
+          canvas.height = 920;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return resolve(rawBlob);
+
+          // Card Background
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Dark Gold outer border (#A67C1E)
+          ctx.strokeStyle = '#A67C1E';
+          ctx.lineWidth = 10;
+          ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32);
+
+          // Thin inner decorative frame
+          ctx.strokeStyle = 'rgba(166, 124, 30, 0.4)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+
+          // Brand Name
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#7A1414';
+          ctx.font = 'bold 36px Arial, sans-serif';
+          ctx.fillText('PATEL HOTEL', 350, 80);
+
+          ctx.fillStyle = '#A67C1E';
+          ctx.font = '600 16px Arial, sans-serif';
+          ctx.fillText('100% PURE VEGETARIAN · FINE DINING', 350, 110);
+
+          // Table Title Badge
+          ctx.fillStyle = isAc ? '#1565C0' : '#2E7D32';
+          ctx.font = 'bold 44px Arial, sans-serif';
+          ctx.fillText(t.label || ('TABLE ' + tid), 350, 175);
+
+          ctx.fillStyle = '#666666';
+          ctx.font = '500 18px Arial, sans-serif';
+          ctx.fillText(secName, 350, 205);
+
+          // QR Code Image
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            // White box behind QR
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#A67C1E';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') {
+              ctx.roundRect(145, 235, 410, 410, 16);
+            } else {
+              ctx.rect(145, 235, 410, 410);
+            }
+            ctx.fill();
+            ctx.stroke();
+
+            // Draw QR
+            ctx.drawImage(img, 165, 255, 370, 370);
+
+            // Footer Badge
+            ctx.fillStyle = '#FFF9F2';
+            ctx.strokeStyle = '#A67C1E';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') {
+              ctx.roundRect(150, 680, 400, 48, 24);
+            } else {
+              ctx.rect(150, 680, 400, 48);
+            }
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#8C6818';
+            ctx.font = 'bold 18px Arial, sans-serif';
+            ctx.fillText('🔒 Scan via Website Scanner to Order', 350, 712);
+
+            // Instructions
+            ctx.fillStyle = '#7A1414';
+            ctx.font = '500 16px Arial, sans-serif';
+            ctx.fillText('Open Website Scanner on Mobile to View Menu & Order', 350, 770);
+            ctx.fillStyle = '#999999';
+            ctx.font = '14px Arial, sans-serif';
+            ctx.fillText(origin.replace('https://', ''), 350, 800);
+
+            canvas.toBlob((blob) => resolve(blob || rawBlob), 'image/png');
+          };
+          img.onerror = () => resolve(rawBlob);
+          img.src = URL.createObjectURL(rawBlob);
+        });
+      } catch (err) {
+        console.warn('Error fetching QR image:', err);
+        return null;
+      }
+    }
+
+    async function downloadSingleTableQr(tableId) {
+      if (typeof showToast === 'function') showToast(`⏳ Generating QR download for Table ${tableId}...`, 'info');
+      const allTables = typeof getAllTablesDynamic === 'function' ? getAllTablesDynamic() : [...getAcTablesDynamic(), ...getNonAcTablesDynamic()];
+      const table = allTables.find(t => t.id === tableId) || { id: tableId, label: 'Table ' + tableId };
+      const origin = (typeof window !== 'undefined' && window.location.origin) ? window.location.origin : 'https://frontend-six-kohl-44.vercel.app';
+      const mode = typeof currentQrSecurityMode !== 'undefined' ? currentQrSecurityMode : 'inapp';
+
+      const blob = await createTableQrCardBlob(table, origin, mode);
+      if (!blob) {
+        if (typeof showToast === 'function') showToast(`❌ Could not generate QR image for Table ${tableId}. Please check internet connection.`, 'error');
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PATEL_HOTEL_TABLE_${tableId}_QR.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+      if (typeof showToast === 'function') showToast(`🎉 Table ${tableId} QR Code Downloaded Successfully!`, 'success');
+    }
+
+    async function downloadAllTableQrsZip() {
+      const allTables = typeof getAllTablesDynamic === 'function' ? getAllTablesDynamic() : [...getAcTablesDynamic(), ...getNonAcTablesDynamic()];
+      if (!allTables.length) {
+        if (typeof showToast === 'function') showToast('⚠️ No tables found to download.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btnDownloadAllQrs');
+      const originalText = btn ? btn.innerHTML : '📥 Download All QRs (ZIP)';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `⏳ Packaging (0/${allTables.length})...`;
+      }
+
+      if (typeof showToast === 'function') showToast(`⏳ Preparing ${allTables.length} Table QR Codes in ZIP...`, 'info');
+
+      try {
+        if (typeof JSZip === 'undefined' && typeof window.JSZip === 'undefined') {
+          throw new Error('JSZip library not loaded');
+        }
+
+        const ZipClass = typeof JSZip !== 'undefined' ? JSZip : window.JSZip;
+        const zip = new ZipClass();
+        const origin = (typeof window !== 'undefined' && window.location.origin) ? window.location.origin : 'https://frontend-six-kohl-44.vercel.app';
+        const mode = typeof currentQrSecurityMode !== 'undefined' ? currentQrSecurityMode : 'inapp';
+
+        for (let i = 0; i < allTables.length; i++) {
+          const t = allTables[i];
+          if (btn) btn.innerHTML = `⏳ Packaging (${i + 1}/${allTables.length})...`;
+          const blob = await createTableQrCardBlob(t, origin, mode);
+          if (blob) {
+            zip.file(`PATEL_HOTEL_TABLE_${t.id}_QR.png`, blob);
+          }
+        }
+
+        if (btn) btn.innerHTML = '⚡ Compressing ZIP...';
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Patel_Hotel_All_Table_QRs_${new Date().toISOString().slice(0, 10)}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+        if (typeof showToast === 'function') showToast('🎉 All Table QR Codes Downloaded Successfully in ZIP!', 'success');
+      } catch (err) {
+        console.error('ZIP generation error:', err);
+        if (typeof showToast === 'function') showToast('⚠️ Could not bundle ZIP. Opening print/PDF view instead...', 'warning');
+        printAllTableQrsPdf();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        }
+      }
     }
 
     function printAllTableQrsPdf() {
