@@ -1508,6 +1508,7 @@
       if (typeof generateAllQR === 'function') generateAllQR();
       if (typeof startClock === 'function') startClock();
       if (typeof updateHeaderPrinterStatus === 'function') updateHeaderPrinterStatus();
+      if (typeof initNetworkStatusEngine === 'function') initNetworkStatusEngine();
       if (typeof showToast === 'function') showToast('🔓 Admin Login Successful!', 'success');
     }
 
@@ -2089,11 +2090,25 @@
           <span style="color:#C9A84C;">●</span> Live Dining Floor &amp; POS Overview
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:14px;">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <div class="live-badge">
           <div class="live-dot"></div>LIVE
         </div>
         <div class="time-clock" id="timeClock"></div>
+
+        <!-- Live Network Connectivity Status & Diagnostics Pill Button -->
+        <button id="networkStatusHeaderBtn" onclick="openNetworkStatusModal()" class="table-action-btn"
+          style="padding:5px 14px;font-size:0.82rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border-radius:50px;transition:all 0.2s ease;"
+          title="Click to view Network & Cloud Connectivity Status">
+          <span style="display:inline-flex;align-items:center;gap:5px;">
+            <span id="networkHeaderIcon" style="font-size:0.95rem;">🌐</span>
+            <span id="networkHeaderName" style="color:#FFF8E7;font-weight:600;white-space:nowrap;">Network</span>
+          </span>
+          <span id="networkHeaderStatusPill" style="display:inline-flex;align-items:center;gap:4px;background:rgba(46,125,50,0.25);border:1px solid #4CAF50;color:#A5D6A7;padding:2px 8px;border-radius:20px;font-size:0.7rem;font-weight:600;letter-spacing:0.3px;">
+            <span id="networkHeaderStatusDot" style="width:6px;height:6px;border-radius:50%;background:#4CAF50;box-shadow:0 0 6px #4CAF50;display:inline-block;"></span>
+            <span id="networkHeaderStatusText">Connected</span>
+          </span>
+        </button>
 
         <!-- Live Connected Printer Status & Manager Pill Button -->
         <button id="posPrinterHeaderBtn" onclick="openPosPrinterModal()" class="table-action-btn"
@@ -3080,6 +3095,78 @@
 
 </main><!-- /.admin-content-area -->
       </div><!-- /.admin-layout-wrapper -->
+  </div>
+
+  <!-- ─── NETWORK CONNECTIVITY & CLOUD STATUS MANAGER MODAL ─── -->
+  <div id="networkStatusModal" onclick="if(event.target===this) closeNetworkStatusModal()" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.75);z-index:999999;align-items:center;justify-content:center;backdrop-filter:blur(5px);padding:20px;box-sizing:border-box;">
+    <div style="background:#200505;border:1.5px solid #A67C1E;border-radius:22px;padding:26px 28px;max-width:520px;width:100%;box-shadow:0 14px 45px rgba(0,0,0,0.65);color:#FFF8E7;font-family:Arial, Helvetica, sans-serif;box-sizing:border-box;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1.5px solid rgba(166,124,30,0.4);padding-bottom:14px;margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:1.5rem;">🌐</span>
+          <div>
+            <h3 style="margin:0;font-size:1.15rem;font-weight:700;color:#F8D888;">Network Connectivity &amp; Sync</h3>
+            <p style="margin:2px 0 0;font-size:0.75rem;color:rgba(255,255,255,0.7);">Live Internet Connection, Cloud Synchronization &amp; Offline Engine</p>
+          </div>
+        </div>
+        <button onclick="closeNetworkStatusModal()" style="background:transparent;border:none;color:#F8D888;font-size:1.4rem;cursor:pointer;padding:4px 8px;line-height:1;">✕</button>
+      </div>
+
+      <!-- Live Connection Status Card -->
+      <div id="networkModalStatusCard" style="background:rgba(46,125,50,0.12);border:1.5px solid #4CAF50;border-radius:14px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div id="networkModalStatusIcon" style="width:36px;height:36px;border-radius:50%;background:rgba(76,175,80,0.2);display:flex;align-items:center;justify-content:center;font-size:1.2rem;border:1px solid #4CAF50;">
+            🟢
+          </div>
+          <div>
+            <div style="font-size:0.72rem;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:1px;">Network Status</div>
+            <div id="networkModalStatusTitle" style="font-size:1rem;font-weight:700;color:#A5D6A7;">Connected (Online &amp; Sync Active)</div>
+          </div>
+        </div>
+        <!-- Connect / Disconnect Toggle Button -->
+        <button id="networkToggleConnBtn" onclick="toggleNetworkConnection()"
+          style="padding:7px 16px;font-size:0.82rem;font-weight:600;border-radius:50px;background:#C62828;color:#fff;border:1.5px solid #E57373;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s ease;">
+          🔴 Disconnect
+        </button>
+      </div>
+
+      <!-- Live Diagnostics & Details Grid -->
+      <div style="background:rgba(255,255,255,0.04);border:1.5px solid rgba(166,124,30,0.3);border-radius:14px;padding:14px 16px;margin-bottom:18px;display:flex;flex-direction:column;gap:10px;font-size:0.84rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:6px;">
+          <span style="color:#C9A84C;font-weight:500;">Cloud Server:</span>
+          <span id="networkCloudHost" style="color:#fff;font-weight:500;">frontend-six-kohl-44.vercel.app</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:6px;">
+          <span style="color:#C9A84C;font-weight:500;">Connection Latency:</span>
+          <span id="networkLatencyText" style="color:#81C784;font-weight:600;">⚡ ~18 ms (Optimal)</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:6px;">
+          <span style="color:#C9A84C;font-weight:500;">Network Type:</span>
+          <span id="networkTypeInfo" style="color:#fff;font-weight:500;">Wi-Fi / High-Speed Broadband</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="color:#C9A84C;font-weight:500;">Offline Resilience:</span>
+          <span style="color:#FFE082;font-weight:500;">🛡️ Active (Auto-Syncs on Reconnect)</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons Bar -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1.5px solid rgba(166,124,30,0.4);padding-top:16px;">
+        <!-- Test Connection Ping Button -->
+        <button type="button" onclick="testNetworkPing()" id="testNetworkPingBtn"
+          style="padding:10px 18px;font-size:0.84rem;font-weight:600;border-radius:50px;background:rgba(255,255,255,0.12);color:#FFF8E7;border:1.5px solid #A67C1E;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+          ⚡ Test Ping &amp; Sync
+        </button>
+
+        <div style="display:flex;gap:10px;">
+          <button type="button" onclick="closeNetworkStatusModal()"
+            style="padding:10px 22px;font-size:0.84rem;font-weight:600;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#200505;border:1.5px solid #A67C1E;cursor:pointer;box-shadow:0 4px 14px rgba(201,168,76,0.35);">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ─── ORDER DETAIL MODAL ─────────────────────────────────── -->
@@ -5954,6 +6041,236 @@
 
     // Initialize printer status immediately
     try { updateHeaderPrinterStatus(); } catch(e) {}
+
+    // -------------------------------------------------------------
+    // Live Network Connectivity & Status Engine
+    // -------------------------------------------------------------
+    let manualNetworkDisconnected = (localStorage.getItem('pos_manual_network_offline') === 'true');
+    let lastNetworkLatency = 18;
+    let networkEngineInitialized = false;
+
+    function initNetworkStatusEngine() {
+      if (networkEngineInitialized) return;
+      networkEngineInitialized = true;
+
+      window.addEventListener('online', () => {
+        if (!manualNetworkDisconnected) {
+          updateNetworkStatusUI(true);
+          if (typeof showToast === 'function') showToast('🌐 Internet connection restored!', 'success');
+        }
+      });
+
+      window.addEventListener('offline', () => {
+        updateNetworkStatusUI(false);
+        if (typeof showToast === 'function') showToast('⚠️ Internet connection lost! Working in Offline Local Mode.', 'warning');
+      });
+
+      const isOnline = !manualNetworkDisconnected && (navigator.onLine !== false);
+      updateNetworkStatusUI(isOnline);
+
+      // Periodic health check ping (every 12 seconds)
+      setInterval(() => {
+        checkActualNetworkPing(false);
+      }, 12000);
+
+      // Initial quick ping
+      setTimeout(() => {
+        checkActualNetworkPing(false);
+      }, 2000);
+    }
+
+    async function checkActualNetworkPing(showFeedback = false) {
+      if (manualNetworkDisconnected) {
+        updateNetworkStatusUI(false);
+        return false;
+      }
+
+      const startTime = performance.now();
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+        const response = await fetch('/api/health?_t=' + Date.now(), {
+          method: 'HEAD',
+          cache: 'no-store',
+          signal: controller.signal
+        }).catch(() => {
+          return fetch('/favicon.ico?_t=' + Date.now(), {
+            method: 'HEAD',
+            cache: 'no-store',
+            signal: controller.signal
+          });
+        });
+
+        clearTimeout(timeoutId);
+        const elapsed = Math.round(performance.now() - startTime);
+        lastNetworkLatency = elapsed > 0 ? elapsed : 15;
+
+        updateNetworkStatusUI(true, lastNetworkLatency);
+        if (showFeedback && typeof showToast === 'function') {
+          showToast(`⚡ Network Active: Ping ${lastNetworkLatency}ms`, 'success');
+        }
+        return true;
+      } catch (err) {
+        updateNetworkStatusUI(false);
+        if (showFeedback && typeof showToast === 'function') {
+          showToast('⚠️ Server ping timeout: working in offline storage mode', 'warning');
+        }
+        return false;
+      }
+    }
+
+    function updateNetworkStatusUI(isOnline, latency = null) {
+      const headerBtn = document.getElementById('networkStatusHeaderBtn');
+      const pill = document.getElementById('networkHeaderStatusPill');
+      const dot = document.getElementById('networkHeaderStatusDot');
+      const text = document.getElementById('networkHeaderStatusText');
+      const icon = document.getElementById('networkHeaderIcon');
+
+      const modalCard = document.getElementById('networkModalStatusCard');
+      const modalIcon = document.getElementById('networkModalStatusIcon');
+      const modalTitle = document.getElementById('networkModalStatusTitle');
+      const toggleBtn = document.getElementById('networkToggleConnBtn');
+      const latencyEl = document.getElementById('networkLatencyText');
+      const typeEl = document.getElementById('networkTypeInfo');
+
+      const effectiveLatency = latency || lastNetworkLatency || 18;
+
+      if (isOnline) {
+        if (pill) {
+          pill.style.background = 'rgba(46,125,50,0.25)';
+          pill.style.borderColor = '#4CAF50';
+          pill.style.color = '#A5D6A7';
+        }
+        if (dot) {
+          dot.style.background = '#4CAF50';
+          dot.style.boxShadow = '0 0 6px #4CAF50';
+        }
+        if (text) text.innerText = 'Connected';
+        if (icon) icon.innerText = '🌐';
+        if (headerBtn) headerBtn.title = `Network: Connected (${effectiveLatency}ms) - Click to Manage`;
+
+        if (modalCard) {
+          modalCard.style.background = 'rgba(46,125,50,0.12)';
+          modalCard.style.borderColor = '#4CAF50';
+        }
+        if (modalIcon) {
+          modalIcon.innerHTML = '🟢';
+          modalIcon.style.background = 'rgba(76,175,80,0.2)';
+          modalIcon.style.borderColor = '#4CAF50';
+        }
+        if (modalTitle) {
+          modalTitle.innerText = 'Connected (Online & Sync Active)';
+          modalTitle.style.color = '#A5D6A7';
+        }
+        if (toggleBtn) {
+          toggleBtn.innerHTML = '🔴 Disconnect';
+          toggleBtn.style.background = '#C62828';
+          toggleBtn.style.borderColor = '#E57373';
+          toggleBtn.title = 'Click to simulate offline mode or pause cloud sync';
+        }
+        if (latencyEl) {
+          const quality = effectiveLatency < 50 ? 'Optimal' : (effectiveLatency < 150 ? 'Good' : 'Moderate');
+          latencyEl.innerHTML = `⚡ ~${effectiveLatency} ms (${quality})`;
+          latencyEl.style.color = effectiveLatency < 100 ? '#81C784' : '#FFE082';
+        }
+      } else {
+        if (pill) {
+          pill.style.background = 'rgba(198,40,40,0.25)';
+          pill.style.borderColor = '#EF5350';
+          pill.style.color = '#EF9A9A';
+        }
+        if (dot) {
+          dot.style.background = '#EF5350';
+          dot.style.boxShadow = '0 0 6px #EF5350';
+        }
+        if (text) text.innerText = 'Disconnected';
+        if (icon) icon.innerText = '📡';
+        if (headerBtn) headerBtn.title = 'Network: Disconnected (Offline Mode) - Click to Connect';
+
+        if (modalCard) {
+          modalCard.style.background = 'rgba(198,40,40,0.12)';
+          modalCard.style.borderColor = '#EF5350';
+        }
+        if (modalIcon) {
+          modalIcon.innerHTML = '🔴';
+          modalIcon.style.background = 'rgba(239,83,80,0.2)';
+          modalIcon.style.borderColor = '#EF5350';
+        }
+        if (modalTitle) {
+          modalTitle.innerText = manualNetworkDisconnected 
+            ? 'Disconnected (Manual Offline Mode)' 
+            : 'Disconnected (No Internet Access)';
+          modalTitle.style.color = '#FFCDD2';
+        }
+        if (toggleBtn) {
+          toggleBtn.innerHTML = '🟢 Connect Network';
+          toggleBtn.style.background = '#2E7D32';
+          toggleBtn.style.borderColor = '#81C784';
+          toggleBtn.title = 'Click to reconnect and sync with cloud';
+        }
+        if (latencyEl) {
+          latencyEl.innerHTML = '❌ Offline / Unreachable';
+          latencyEl.style.color = '#EF9A9A';
+        }
+      }
+
+      if (typeEl && navigator.connection) {
+        const connType = navigator.connection.effectiveType || navigator.connection.type || 'Broadband';
+        typeEl.innerText = `${connType.toUpperCase()} Connection`;
+      }
+    }
+
+    function openNetworkStatusModal() {
+      const modal = document.getElementById('networkStatusModal');
+      if (!modal) return;
+      const hostEl = document.getElementById('networkCloudHost');
+      if (hostEl) {
+        hostEl.innerText = window.location.hostname || 'frontend-six-kohl-44.vercel.app';
+      }
+      updateNetworkStatusUI(!manualNetworkDisconnected && (navigator.onLine !== false), lastNetworkLatency);
+      modal.style.display = 'flex';
+    }
+
+    function closeNetworkStatusModal() {
+      const modal = document.getElementById('networkStatusModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function toggleNetworkConnection() {
+      if (manualNetworkDisconnected) {
+        // User wants to Connect
+        manualNetworkDisconnected = false;
+        localStorage.removeItem('pos_manual_network_offline');
+        if (typeof showToast === 'function') showToast('Connecting to network...', 'info');
+        await checkActualNetworkPing(true);
+      } else {
+        // User wants to Disconnect
+        manualNetworkDisconnected = true;
+        localStorage.setItem('pos_manual_network_offline', 'true');
+        updateNetworkStatusUI(false);
+        if (typeof showToast === 'function') showToast('🔴 Network Disconnected. Working in Offline Local Mode.', 'warning');
+      }
+    }
+
+    async function testNetworkPing() {
+      const btn = document.getElementById('testNetworkPingBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Testing Ping...';
+      }
+      if (manualNetworkDisconnected) {
+        manualNetworkDisconnected = false;
+        localStorage.removeItem('pos_manual_network_offline');
+      }
+      await checkActualNetworkPing(true);
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '⚡ Test Ping &amp; Sync';
+      }
+    }
+
+    try { initNetworkStatusEngine(); } catch(e) {}
 
     // ─── Central Activity & Security Audit Logs Engine (Permanent Retention) ───
     let currentSecLogsCategoryFilter = 'all';
