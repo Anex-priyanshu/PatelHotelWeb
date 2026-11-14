@@ -550,15 +550,27 @@ function isTableTombstoned(tableId, incomingOrder = null) {
 
   if (!incomingOrder) return true;
 
+  const placedList = incomingOrder.placedItems || incomingOrder.items || [];
+  const isActive = ['placed', 'preparing', 'ready', 'served', 'active'].includes(incomingOrder.status) && placedList.length > 0;
+
   const ordTime = incomingOrder.updatedAt
     ? (typeof incomingOrder.updatedAt === 'number' ? incomingOrder.updatedAt : new Date(incomingOrder.updatedAt).getTime())
     : (incomingOrder.placedAt ? new Date(incomingOrder.placedAt).getTime() : 0);
+
+  if (isActive) {
+    // If order has placed items and was updated within 2 seconds of clear or after, accept it as fresh order
+    if (ordTime >= (maxClearedTime - 2000)) {
+      removeTableClearTombstone(tableId);
+      family.forEach(k => removeTableClearTombstone(k));
+      return false;
+    }
+  }
 
   if (ordTime <= maxClearedTime) {
     return true; // Tombstoned!
   }
 
-  if (ordTime > maxClearedTime && ['placed', 'preparing', 'ready', 'served', 'active'].includes(incomingOrder.status)) {
+  if (isActive) {
     removeTableClearTombstone(tableId);
     return false;
   }
@@ -1000,6 +1012,9 @@ async function syncOrdersFromServer() {
           ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status);
 
         if (hasActiveCloudOrder) {
+          removeTableClearTombstone(tId);
+          family.forEach(k => removeTableClearTombstone(k));
+
           const newStatus = sOrd.status === 'active' ? 'placed' : sOrd.status;
           const serverPlaced = sOrd.placedItems || sOrd.items || [];
           const localDrafts = (currentLocal && Array.isArray(currentLocal.draftItems)) ? currentLocal.draftItems : [];

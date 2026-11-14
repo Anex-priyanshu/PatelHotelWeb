@@ -2115,6 +2115,14 @@
         </div>
         <div class="time-clock" id="timeClock"></div>
 
+        <!-- Live Sync Now Pill Button -->
+        <button id="headerSyncNowBtn" onclick="syncAndRenderAll(true); if(typeof showToast==='function') showToast('🔄 Tables &amp; Cloud synced live!', 'success')" class="table-action-btn"
+          style="padding:5px 12px;font-size:0.82rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:50px;transition:all 0.2s ease;"
+          title="Click to force sync live dining tables with Cloud">
+          <span>🔄</span>
+          <span style="color:#FFF8E7;font-weight:600;">Sync</span>
+        </button>
+
         <!-- Live Network Connectivity Status & Diagnostics Pill Button -->
         <button id="networkStatusHeaderBtn" onclick="openNetworkStatusModal()" class="table-action-btn"
           style="padding:5px 14px;font-size:0.82rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border-radius:50px;transition:all 0.2s ease;"
@@ -9514,19 +9522,19 @@
       }).join('');
     }
 
-    // Live Real-Time Multi-Device Order Syncing (Smooth Non-Flickering 1200ms Sync)
-    try {
-      const workerCode = `setInterval(() => postMessage('sync'), 1200);`;
-      const blob = new Blob([workerCode], { type: 'application/javascript' });
-      const worker = new Worker(URL.createObjectURL(blob));
-      worker.onmessage = async () => {
+    // Live Real-Time Multi-Device Order Syncing (Robust Non-Flickering 1000ms Loop)
+    setInterval(async () => {
+      try {
         await syncAndRenderAll();
-      };
-    } catch (e) {
-      setInterval(async () => {
-        await syncAndRenderAll();
-      }, 1200);
-    }
+      } catch (_) {}
+    }, 1000);
+
+    // Instant update whenever admin window or tab gains focus
+    window.addEventListener('focus', () => {
+      if (typeof syncAndRenderAll === 'function') {
+        syncAndRenderAll(true);
+      }
+    });
 
     // ─── Active Orders List (Smooth Non-Flickering Render) ────────
     

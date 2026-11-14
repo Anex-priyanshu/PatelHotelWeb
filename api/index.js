@@ -304,6 +304,11 @@ app.post('/api/orders', async (req, res) => {
 
     await fetchCloudOrders();
 
+    const family = getTableKeyFamily(cleanTableId);
+    family.forEach(k => {
+      delete serverClearedTables[k];
+    });
+
     if (rawOrder) {
       // Direct whole-order state sync (e.g. status change / ready / served / clear table / batch updates)
       memoryOrders[cleanTableId] = {
