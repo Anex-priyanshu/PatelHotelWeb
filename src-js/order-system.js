@@ -545,9 +545,9 @@ function _obfUrl(b64) {
   try { return atob(b64); } catch(e) { return b64; }
 }
 
-// ─── Cloud Realtime Database Engine (Multi-Tier Failover Sync) ───────
-const PRIMARY_CLOUD_STORE_URL = "https://api.restful-api.dev/objects/ff808181a058d43f01a061343bf41ae4";
-const BACKUP_CLOUD_STORE_URL = "https://api.restful-api.dev/objects/ff808181a058d43f01a061346b1e1ae5";
+// ─── Realtime Cloud Database & Live Streaming Engine ────────────────
+const REALTIME_SYNC_TOPIC = 'patel_hotel_realtime_orders_v3_secure';
+const REALTIME_SYNC_URL = 'https://ntfy.sh/' + REALTIME_SYNC_TOPIC;
 
 // Build a clean cloud payload with ALL critical fields (batches, verification, codes)
 function buildCloudPayload(tableId, order) {
@@ -575,7 +575,7 @@ async function syncOrderToCloud(tableId, order) {
   const cleanId = (tableId || 'AC1').replace(/^T(\d{2})$/i, 'T-$1');
   const payload = buildCloudPayload(cleanId, order);
 
-  // 1. Push to local backend /api/orders
+  // 1. Push to backend /api/orders
   try {
     fetch('/api/orders', {
       method: 'POST',
@@ -584,27 +584,22 @@ async function syncOrderToCloud(tableId, order) {
     }).catch(() => { });
   } catch (e) { }
 
-  // 2. Push to Primary & Backup Persistent Cloud Object Stores
+  // 2. Broadcast immediately to Realtime Stream for instant zero-latency sync across all devices
   try {
-    const all = getAllOrders();
-    all[cleanId] = payload;
-    const cloudBody = JSON.stringify({
-      name: 'PatelHotel_Global_Order_Store',
-      data: { orders: all, updatedAt: Date.now() }
-    });
-
-    Promise.all([
-      fetch(PRIMARY_CLOUD_STORE_URL, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: cloudBody
-      }).catch(() => { }),
-      fetch(BACKUP_CLOUD_STORE_URL, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: cloudBody
-      }).catch(() => { })
-    ]).catch(() => { });
+    fetch(REALTIME_SYNC_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Title': 'Patel Hotel Live Order',
+        'Priority': 'urgent'
+      },
+      body: JSON.stringify({
+        action: 'ORDER_UPDATE',
+        tableId: cleanId,
+        order: payload,
+        updatedAt: Date.now()
+      })
+    }).catch(() => { });
   } catch (e) { }
 }
 
@@ -625,39 +620,112 @@ async function fetchOrdersFromCloud() {
     }
   } catch (e) { }
 
-  // 2. Try Primary Cloud Object Store
+  // 2. Poll Realtime Stream for all recent events (last 12h) to hydrate active tables
   try {
-    const res = await fetch(PRIMARY_CLOUD_STORE_URL + '?_t=' + Date.now(), { cache: 'no-store' });
+    const res = await fetch(`${REALTIME_SYNC_URL}/json?poll=1`, { cache: 'no-store' });
     if (res.ok) {
-      const json = await res.json();
-      if (json && json.data && json.data.orders && typeof json.data.orders === 'object') {
-        const normalized = {};
-        for (const key of Object.keys(json.data.orders)) {
-          const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
-          normalized[normKey] = json.data.orders[key];
-        }
-        return normalized;
+      const text = await res.text();
+      const lines = text.trim().split('\n');
+      const rebuilt = {};
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const entry = JSON.parse(line);
+          if (entry.event === 'message' && entry.message) {
+            const parsed = JSON.parse(entry.message);
+            if (parsed.action === 'ORDER_UPDATE' && parsed.tableId && parsed.order) {
+              const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
+              if (['placed', 'preparing', 'ready', 'served', 'active'].includes(parsed.order.status)) {
+                rebuilt[normKey] = parsed.order;
+              } else {
+                delete rebuilt[normKey];
+              }
+            } else if ((parsed.action === 'TABLE_CLEAR' || parsed.action === 'TABLE_BILLED') && parsed.tableId) {
+              const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
+              delete rebuilt[normKey];
+            } else if (parsed.action === 'SNAPSHOT' && parsed.orders && typeof parsed.orders === 'object') {
+              for (const k of Object.keys(parsed.orders)) {
+                const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
+                rebuilt[normKey] = parsed.orders[k];
+              }
+            }
+          }
+        } catch (_) {}
       }
-    }
-  } catch (e) { }
-
-  // 3. Try Backup Cloud Object Store
-  try {
-    const res = await fetch(BACKUP_CLOUD_STORE_URL + '?_t=' + Date.now(), { cache: 'no-store' });
-    if (res.ok) {
-      const json = await res.json();
-      if (json && json.data && json.data.orders && typeof json.data.orders === 'object') {
-        const normalized = {};
-        for (const key of Object.keys(json.data.orders)) {
-          const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
-          normalized[normKey] = json.data.orders[key];
-        }
-        return normalized;
-      }
+      if (Object.keys(rebuilt).length > 0) return rebuilt;
     }
   } catch (e) { }
 
   return null;
+}
+
+// ─── Realtime Server-Sent Events (SSE) Live Stream Listener ─────────
+function startRealtimeOrderListener() {
+  if (typeof window === 'undefined' || typeof EventSource === 'undefined') return;
+  if (window.__patelOrderSseActive) return;
+  window.__patelOrderSseActive = true;
+
+  try {
+    const sse = new EventSource(`${REALTIME_SYNC_URL}/sse`);
+    sse.onmessage = function(e) {
+      try {
+        const raw = JSON.parse(e.data);
+        if (raw.event === 'message' && raw.message) {
+          const parsed = JSON.parse(raw.message);
+          handleIncomingRealtimeEvent(parsed);
+        }
+      } catch(_) {}
+    };
+    sse.onerror = function() {
+      // Auto-reconnect handled by browser EventSource
+    };
+  } catch(_) {}
+}
+
+function handleIncomingRealtimeEvent(evt) {
+  if (!evt || !evt.action) return;
+  const local = getAllOrders();
+  let changed = false;
+
+  if (evt.action === 'ORDER_UPDATE' && evt.tableId && evt.order) {
+    const tId = evt.tableId.replace(/^T(\d{2})$/i, 'T-$1');
+    const newOrd = evt.order;
+    if (['placed', 'preparing', 'ready', 'served', 'active'].includes(newOrd.status)) {
+      if (JSON.stringify(local[tId]) !== JSON.stringify(newOrd)) {
+        local[tId] = newOrd;
+        changed = true;
+      }
+    } else {
+      if (local[tId]) {
+        delete local[tId];
+        changed = true;
+      }
+    }
+  } else if ((evt.action === 'TABLE_CLEAR' || evt.action === 'TABLE_BILLED') && evt.tableId) {
+    const tId = evt.tableId.replace(/^T(\d{2})$/i, 'T-$1');
+    if (local[tId]) {
+      delete local[tId];
+      changed = true;
+    }
+  } else if (evt.action === 'SNAPSHOT' && evt.orders && typeof evt.orders === 'object') {
+    Object.keys(evt.orders).forEach(k => {
+      const tId = k.replace(/^T(\d{2})$/i, 'T-$1');
+      if (JSON.stringify(local[tId]) !== JSON.stringify(evt.orders[k])) {
+        local[tId] = evt.orders[k];
+        changed = true;
+      }
+    });
+  }
+
+  if (changed) {
+    saveAllOrders(local);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: local }));
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof renderActiveOrders === 'function') renderActiveOrders();
+      if (typeof syncAndRenderAll === 'function') syncAndRenderAll(true);
+    }
+  }
 }
 
 async function setTableOrder(tableId, order) {
@@ -1182,24 +1250,21 @@ async function clearTable(tableId) {
       fetch(`/api/orders/T-${numOnly.padStart(2, '0')}`, { method: 'DELETE' }).catch(() => { });
     }
 
-    const updatedOrders = getAllOrders();
-    const cloudBody = JSON.stringify({
-      name: 'PatelHotel_Global_Order_Store',
-      data: { orders: updatedOrders, updatedAt: Date.now() }
-    });
-
-    Promise.all([
-      fetch(PRIMARY_CLOUD_STORE_URL, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: cloudBody
-      }).catch(() => { }),
-      fetch(BACKUP_CLOUD_STORE_URL, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: cloudBody
-      }).catch(() => { })
-    ]).catch(() => { });
+    try {
+      fetch(REALTIME_SYNC_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Title': 'Patel Hotel Table Clear',
+          'Priority': 'high'
+        },
+        body: JSON.stringify({
+          action: 'TABLE_CLEAR',
+          tableId: normTableId,
+          clearedAt: Date.now()
+        })
+      }).catch(() => { });
+    } catch(e) {}
   } catch (e) { }
 
   // 🔑 Rotate 30-character Cryptographic Token for this table so old URL becomes permanently invalid
@@ -1210,6 +1275,23 @@ async function clearTable(tableId) {
 
 if (typeof window !== 'undefined') {
   window.clearTable = clearTable;
+  window.setTableOrder = setTableOrder;
+  window.saveOrder = setTableOrder;
+  window.getTableOrder = getTableOrder;
+  window.getAllOrders = getAllOrders;
+  window.saveAllOrders = saveAllOrders;
+  window.syncOrdersFromServer = syncOrdersFromServer;
+  window.syncOrderToCloud = syncOrderToCloud;
+  window.fetchOrdersFromCloud = fetchOrdersFromCloud;
+  window.startRealtimeOrderListener = startRealtimeOrderListener;
+}
+
+if (typeof window !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startRealtimeOrderListener);
+  } else {
+    startRealtimeOrderListener();
+  }
 }
 
 

@@ -10,7 +10,7 @@
   color-scheme: light;
   --saffron:    #E8610A;
   --saffron-lt: #FF8C42;
-  --gold:       #C9A84C;
+  --gold:       #A67C1E;
   --gold-lt:    #F0D080;
   --maroon:     #7A1414;
   --maroon-dk:  #4A0808;
@@ -52,9 +52,10 @@ button { cursor: pointer; border: none; outline: none; }
 input, select, textarea { font-family: var(--font-body); outline: none; }
 
 /* ─── Scrollbar ─────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--cream-dk); }
-::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 3px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(201, 168, 76, 0.3); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(201, 168, 76, 0.6); }
 
 /* ─── Utility Classes ───────────────────────────────────────── */
 .container { max-width: 1200px; margin: 0 auto; padding: 0 16px; width: 100%; box-sizing: border-box; }

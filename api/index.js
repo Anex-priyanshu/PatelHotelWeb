@@ -100,36 +100,79 @@ function antiEnumerationRateLimiter(maxRequests = 40, windowMs = 60000) {
 
 app.use('/api/', antiEnumerationRateLimiter(50, 60000));
 
-const PRIMARY_CLOUD_OBJ = 'https://api.restful-api.dev/objects/ff808181a058d43f01a061343bf41ae4';
-const BACKUP_CLOUD_OBJ = 'https://api.restful-api.dev/objects/ff808181a058d43f01a061346b1e1ae5';
+const REALTIME_SYNC_TOPIC = 'patel_hotel_realtime_orders_v3_secure';
+const REALTIME_SYNC_URL = 'https://ntfy.sh/' + REALTIME_SYNC_TOPIC;
 
-// Global In-Memory & Cloud Store Engine
+// Global In-Memory & Realtime Cloud Store Engine
 let memoryOrders = {};
 let memoryStaff = {};
 let memoryLastSync = 0;
 
-async function fetchCloudOrders() {
+async function broadcastCloudEvent(eventObj) {
   try {
-    const res = await fetch(PRIMARY_CLOUD_OBJ);
-    if (res.ok) {
-      const json = await res.json();
-      if (json && json.data && json.data.orders && typeof json.data.orders === 'object') {
-        memoryOrders = { ...memoryOrders, ...json.data.orders };
-        memoryLastSync = Date.now();
-        return memoryOrders;
+    await fetch(REALTIME_SYNC_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Title': 'Patel Hotel Realtime Sync',
+        'Priority': 'urgent'
+      },
+      body: JSON.stringify(eventObj)
+    });
+  } catch (_) {}
+}
+
+async function fetchCloudOrders() {
+  // If memory orders is already populated and fresh (< 2s old), return immediately
+  if (Object.keys(memoryOrders).length > 0 && (Date.now() - memoryLastSync < 2000)) {
+    return memoryOrders;
+  }
+
+  // 1. Try reading from local disk cache if available
+  try {
+    const localCachePath = path.join(__dirname, '..', 'data', 'orders_cache.json');
+    if (fs.existsSync(localCachePath)) {
+      const fileData = fs.readFileSync(localCachePath, 'utf8');
+      const parsedFile = JSON.parse(fileData);
+      if (parsedFile && typeof parsedFile === 'object') {
+        memoryOrders = { ...memoryOrders, ...parsedFile };
       }
     }
-  } catch (e) { }
+  } catch (_) {}
 
+  // 2. Poll Realtime Stream for all recent events (last 12h) to hydrate active tables
   try {
-    const res = await fetch(BACKUP_CLOUD_OBJ);
+    const res = await fetch(`${REALTIME_SYNC_URL}/json?poll=1`);
     if (res.ok) {
-      const json = await res.json();
-      if (json && json.data && json.data.orders && typeof json.data.orders === 'object') {
-        memoryOrders = { ...memoryOrders, ...json.data.orders };
-        memoryLastSync = Date.now();
-        return memoryOrders;
+      const text = await res.text();
+      const lines = text.trim().split('\n');
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const entry = JSON.parse(line);
+          if (entry.event === 'message' && entry.message) {
+            const parsed = JSON.parse(entry.message);
+            if (parsed.action === 'ORDER_UPDATE' && parsed.tableId && parsed.order) {
+              const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
+              if (['placed', 'preparing', 'ready', 'served', 'active'].includes(parsed.order.status)) {
+                memoryOrders[normKey] = parsed.order;
+              } else {
+                delete memoryOrders[normKey];
+              }
+            } else if ((parsed.action === 'TABLE_CLEAR' || parsed.action === 'TABLE_BILLED') && parsed.tableId) {
+              const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
+              delete memoryOrders[normKey];
+            } else if (parsed.action === 'SNAPSHOT' && parsed.orders && typeof parsed.orders === 'object') {
+              for (const k of Object.keys(parsed.orders)) {
+                const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
+                memoryOrders[normKey] = parsed.orders[k];
+              }
+            }
+          }
+        } catch (_) {}
       }
+      memoryLastSync = Date.now();
+      return memoryOrders;
     }
   } catch (e) { }
 
@@ -138,26 +181,19 @@ async function fetchCloudOrders() {
 
 async function persistCloudOrders(orders) {
   memoryOrders = orders;
-  const payload = {
-    name: 'PatelHotel_Global_Order_Store',
-    data: {
-      orders: orders,
-      updatedAt: Date.now()
-    }
-  };
+  memoryLastSync = Date.now();
 
-  Promise.all([
-    fetch(PRIMARY_CLOUD_OBJ, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).catch(() => { }),
-    fetch(BACKUP_CLOUD_OBJ, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).catch(() => { })
-  ]).catch(() => { });
+  try {
+    const localDir = path.join(__dirname, '..', 'data');
+    if (!fs.existsSync(localDir)) fs.mkdirSync(localDir, { recursive: true });
+    fs.writeFileSync(path.join(localDir, 'orders_cache.json'), JSON.stringify(orders, null, 2), 'utf8');
+  } catch (_) {}
+
+  broadcastCloudEvent({
+    action: 'SNAPSHOT',
+    orders: orders,
+    updatedAt: Date.now()
+  }).catch(() => {});
 }
 
 // Pre-warm cloud order store
@@ -200,6 +236,12 @@ app.post('/api/orders', async (req, res) => {
         updatedAt: Date.now()
       };
       await persistCloudOrders(memoryOrders);
+      broadcastCloudEvent({
+        action: 'ORDER_UPDATE',
+        tableId: cleanTableId,
+        order: memoryOrders[cleanTableId],
+        updatedAt: Date.now()
+      }).catch(() => {});
       return res.json({ success: true, order: memoryOrders[cleanTableId] });
     }
 
