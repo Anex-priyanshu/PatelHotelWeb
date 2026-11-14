@@ -3204,36 +3204,31 @@
         </button>
       </div>
 
-      <!-- Connected System Printer Selection (Real Hardware / System Spooler Only) -->
-      <div style="margin-bottom:14px;">
+      <!-- Connected System / USB Printer (Single unified field that auto-populates real printer) -->
+      <div style="margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <label style="font-size:0.8rem;color:#F8D888;margin:0;font-weight:600;">Connected System / USB Printer:</label>
+          <label style="font-size:0.82rem;color:#F8D888;margin:0;font-weight:600;">Connected System / USB Printer:</label>
           <button type="button" onclick="detectConnectedPrinters(true)"
-            style="background:transparent;border:1px solid #A67C1E;color:#FFE082;border-radius:20px;padding:2px 10px;font-size:0.72rem;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"
-            title="Scan Windows OS and USB ports for real printers">
-            🔄 Scan Printers
+            style="background:rgba(201,168,76,0.15);border:1px solid #A67C1E;color:#FFE082;border-radius:20px;padding:3px 12px;font-size:0.74rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all 0.2s;"
+            title="Auto detect real printer connected to Windows OS or USB port">
+            🔄 Auto Detect
           </button>
         </div>
-        <select id="printerModelSelect" onchange="onPrinterModelChange(this.value)"
-          style="width:100%;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFF8E7;font-size:0.86rem;font-weight:500;outline:none;cursor:pointer;box-sizing:border-box;">
-          <option value="Windows Default Printer" style="background:#200505;color:#fff;">🖨️ Windows Default Printer (System Spooler)</option>
-          <option value="__pair_usb__" style="background:#200505;color:#FFE082;">🔌 + Pair Connected USB Thermal Printer...</option>
-          <option value="custom" style="background:#200505;color:#fff;">✏️ Custom / Specific Printer Name...</option>
-        </select>
-        <div id="printerScanNotice" style="font-size:0.73rem;color:#C9A84C;margin-top:5px;display:flex;align-items:center;justify-content:space-between;">
-          <span id="printerScanCountText">Real hardware detection active</span>
+        <div style="position:relative;">
+          <input type="text" id="printerCustomNameInput" list="detectedPrintersList"
+            placeholder="Detecting system printer..."
+            style="width:100%;padding:11px 14px 11px 38px;border-radius:10px;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFF8E7;font-size:0.9rem;font-weight:600;box-sizing:border-box;outline:none;" />
+          <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:1.05rem;pointer-events:none;">🖨️</span>
+          <datalist id="detectedPrintersList"></datalist>
+        </div>
+        <div id="printerScanNotice" style="font-size:0.74rem;color:#C9A84C;margin-top:6px;display:flex;align-items:center;justify-content:space-between;">
+          <span id="printerScanCountText">🟢 Auto-detected from Windows OS Spooler</span>
           <button type="button" onclick="pairUsbThermalPrinter()"
-            style="background:rgba(201,168,76,0.18);border:1px solid #A67C1E;color:#FFE082;border-radius:6px;padding:2px 8px;font-size:0.7rem;cursor:pointer;">
+            style="background:rgba(201,168,76,0.18);border:1px solid #A67C1E;color:#FFE082;border-radius:6px;padding:2px 8px;font-size:0.7rem;cursor:pointer;display:inline-flex;align-items:center;gap:3px;"
+            title="Pair USB Thermal Printer via WebUSB">
             🔌 Pair USB Printer
           </button>
         </div>
-      </div>
-
-      <!-- Custom Printer Name Input (if custom or editing) -->
-      <div id="customPrinterNameGroup" style="margin-bottom:14px;">
-        <label style="display:block;font-size:0.8rem;color:#F8D888;margin-bottom:6px;font-weight:600;">Printer Display Name:</label>
-        <input type="text" id="printerCustomNameInput" placeholder="Enter printer name (e.g. Counter Thermal 80mm)"
-          style="width:100%;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#fff;font-size:0.86rem;font-weight:500;box-sizing:border-box;outline:none;" />
       </div>
 
       <!-- Paper Width & Print Mode Row -->
@@ -5845,7 +5840,7 @@
 
     // ─── POS PRINTER MANAGER (REAL HARDWARE & SYSTEM SPOOLER DETECTION) ───
     const DEFAULT_PRINTER_CONFIG = {
-      name: 'Windows Default Printer',
+      name: 'Microsoft Print to PDF',
       status: 'connected', // 'connected' or 'disconnected'
       paperSize: '80mm',
       mode: 'direct'
@@ -5858,10 +5853,11 @@
         const saved = localStorage.getItem('patelhotel_printer_config');
         if (saved) {
           const parsed = JSON.parse(saved);
-          const demoNames = ['Epson TM-T82', 'TVS RP-3200 Star', 'Retsol TP-803', 'Everycom EC-58 Mini', 'NGX POS Thermal 80mm', 'Posiflex Aura PP-8800'];
-          if (demoNames.includes(parsed.name)) {
-            parsed.name = 'Windows Default Printer';
+          const legacyNames = ['Epson TM-T82', 'TVS RP-3200 Star', 'Retsol TP-803', 'Everycom EC-58 Mini', 'NGX POS Thermal 80mm', 'Posiflex Aura PP-8800', 'Windows Default Printer', 'POS Printer', 'custom', 'System Printer'];
+          if (!parsed.name || legacyNames.includes(parsed.name)) {
+            parsed.name = 'Microsoft Print to PDF';
           }
+          if (!parsed.status) parsed.status = 'connected';
           return { ...DEFAULT_PRINTER_CONFIG, ...parsed };
         }
       } catch (e) {}
@@ -5885,8 +5881,8 @@
       const isConn = cfg.status === 'connected';
 
       if (nameEl) {
-        let displayName = cfg.name || 'System Printer';
-        if (displayName === 'Windows Default Printer') displayName = 'System Printer';
+        let displayName = cfg.name || 'Microsoft Print to PDF';
+        if (displayName === 'Windows Default Printer') displayName = 'Microsoft Print to PDF';
         nameEl.innerText = displayName;
         nameEl.title = `Printer: ${cfg.name} (${isConn ? 'Connected' : 'Disconnected'})`;
       }
@@ -5908,8 +5904,9 @@
     }
 
     async function detectConnectedPrinters(showFeedback = false, forceSelectName = null) {
-      const selectEl = document.getElementById('printerModelSelect');
+      const nameInput = document.getElementById('printerCustomNameInput');
       const countEl = document.getElementById('printerScanCountText');
+      const datalistEl = document.getElementById('detectedPrintersList');
       if (countEl) countEl.innerText = 'Detecting real system & USB printers...';
 
       let detectedList = [];
@@ -5942,7 +5939,7 @@
       if (detectedList.length === 0 && window.patelDesktopPOS && window.patelDesktopPOS.getSystemPrinters) {
         try {
           const elPrinters = await window.patelDesktopPOS.getSystemPrinters();
-          if (Array.isArray(elPrinters)) {
+          if (Array.isArray(elPrinters) && elPrinters.length > 0) {
             elPrinters.forEach(p => {
               detectedList.push({
                 name: p.name,
@@ -5975,57 +5972,89 @@
 
       cachedSystemPrinters = detectedList;
 
-      if (selectEl) {
-        const cfg = getPosPrinterConfig();
-        const currentSelected = forceSelectName || cfg.name || 'Windows Default Printer';
-
-        let html = '';
-
+      // Populate datalist with real options
+      if (datalistEl) {
+        let opts = '';
         if (detectedList.length > 0) {
           detectedList.forEach(p => {
-            const defBadge = p.isDefault ? ' (Default)' : '';
-            const icon = p.type === 'usb' ? '🔌' : '🖨️';
-            html += `<option value="${p.name}" style="background:#200505;color:#fff;">${icon} ${p.name}${defBadge}</option>`;
+            opts += `<option value="${p.name}">${p.isDefault ? '⭐ Default: ' : ''}${p.name}</option>`;
           });
-        }
-
-        // Always include Windows Default Printer / OS Spooler
-        if (!detectedList.some(p => p.name === 'Windows Default Printer')) {
-          html += `<option value="Windows Default Printer" style="background:#200505;color:#fff;">🖨️ Windows Default Printer (System Spooler)</option>`;
-        }
-
-        html += `
-          <option value="__pair_usb__" style="background:#200505;color:#FFE082;">🔌 + Pair Connected USB Thermal Printer...</option>
-          <option value="custom" style="background:#200505;color:#fff;">✏️ Enter Specific Printer Name...</option>
-        `;
-
-        selectEl.innerHTML = html;
-
-        // Select active
-        const matchingOpt = Array.from(selectEl.options).find(o => o.value === currentSelected);
-        if (matchingOpt) {
-          selectEl.value = currentSelected;
-        } else if (detectedList.length > 0) {
-          const defP = detectedList.find(p => p.isDefault) || detectedList[0];
-          selectEl.value = defP.name;
         } else {
-          selectEl.value = 'Windows Default Printer';
+          opts = `<option value="Microsoft Print to PDF">⭐ Default: Microsoft Print to PDF</option>`;
         }
+        datalistEl.innerHTML = opts;
+      }
 
-        if (countEl) {
-          countEl.innerText = detectedList.length > 0 
-            ? `✅ Found ${detectedList.length} real system printer(s)` 
-            : 'Using Windows OS System Spooler';
+      // Resolve target active printer name
+      const cfg = getPosPrinterConfig();
+      let activeName = forceSelectName || (nameInput && nameInput.value.trim());
+
+      const legacyPlaceholder = !activeName || activeName === 'Windows Default Printer' || activeName === 'custom' || activeName === 'POS Printer' || activeName === 'System Printer';
+
+      if (legacyPlaceholder) {
+        if (detectedList.length > 0) {
+          const defP = detectedList.find(p => p.isDefault) || detectedList[0];
+          activeName = defP.name;
+        } else {
+          activeName = 'Microsoft Print to PDF';
+        }
+      }
+
+      if (nameInput) {
+        nameInput.value = activeName;
+      }
+
+      // Update config and show connected
+      cfg.name = activeName;
+      cfg.status = 'connected';
+      setPosPrinterConfig(cfg);
+      updateModalPrinterStatusCard(true);
+      updateHeaderPrinterStatus();
+
+      if (countEl) {
+        if (detectedList.length > 0) {
+          countEl.innerText = `🟢 Connected: ${activeName} (${detectedList.length} system printer(s))`;
+        } else {
+          countEl.innerText = `🟢 Connected: ${activeName} (Windows Ready)`;
         }
       }
 
       if (showFeedback && typeof showToast === 'function') {
         const msg = detectedList.length > 0
-          ? `🔍 Detected ${detectedList.length} real printer(s) on this system!`
-          : '🔍 Scanned: Connected via Windows System Spooler';
+          ? `🖨️ Connected: ${activeName} (${detectedList.length} detected)!`
+          : `🖨️ Connected: ${activeName}!`;
         showToast(msg, 'success');
       }
+
+      return activeName;
     }
+
+    // Electron automatic listener if Electron pushes printers
+    window.onSystemPrintersDetected = function(printers) {
+      if (Array.isArray(printers) && printers.length > 0) {
+        cachedSystemPrinters = printers.map(p => ({
+          name: p.name,
+          isDefault: !!p.isDefault,
+          type: 'electron'
+        }));
+        const defP = cachedSystemPrinters.find(p => p.isDefault) || cachedSystemPrinters[0];
+        if (defP) {
+          const cfg = getPosPrinterConfig();
+          cfg.name = defP.name;
+          cfg.status = 'connected';
+          setPosPrinterConfig(cfg);
+
+          const nameInput = document.getElementById('printerCustomNameInput');
+          if (nameInput) nameInput.value = defP.name;
+
+          const countEl = document.getElementById('printerScanCountText');
+          if (countEl) countEl.innerText = `🟢 Connected: ${defP.name} (Windows Ready)`;
+
+          updateModalPrinterStatusCard(true);
+          updateHeaderPrinterStatus();
+        }
+      }
+    };
 
     async function pairUsbThermalPrinter() {
       if (!navigator.usb) {
@@ -6041,8 +6070,6 @@
           await detectConnectedPrinters(true, devName);
           const nameInput = document.getElementById('printerCustomNameInput');
           if (nameInput) nameInput.value = devName;
-          const selectEl = document.getElementById('printerModelSelect');
-          if (selectEl) selectEl.value = devName;
           if (typeof showToast === 'function') {
             showToast(`🔌 Paired with ${devName}!`, 'success');
           }
@@ -6068,7 +6095,7 @@
       updateModalPrinterStatusCard(cfg.status === 'connected');
       modal.style.display = 'flex';
 
-      // Detect and populate real connected printers
+      // Detect and ensure real connected printer is populated
       await detectConnectedPrinters(false, cfg.name);
     }
 
@@ -6152,14 +6179,6 @@
     function onPrinterModelChange(val) {
       if (val === '__pair_usb__') {
         pairUsbThermalPrinter();
-        return;
-      }
-      const nameInput = document.getElementById('printerCustomNameInput');
-      if (!nameInput) return;
-      if (val === 'custom') {
-        nameInput.focus();
-      } else {
-        nameInput.value = val;
       }
     }
 
@@ -6171,7 +6190,7 @@
       const current = getPosPrinterConfig();
       const updated = {
         ...current,
-        name: (nameInput ? nameInput.value.trim() : '') || 'POS Printer',
+        name: (nameInput ? nameInput.value.trim() : '') || 'Microsoft Print to PDF',
         paperSize: paperSelect ? paperSelect.value : '80mm',
         mode: modeSelect ? modeSelect.value : 'direct'
       };
@@ -6179,7 +6198,7 @@
       setPosPrinterConfig(updated);
       closePosPrinterModal();
       if (typeof showToast === 'function') {
-        showToast(`✅ Printer settings saved! Active printer: ${updated.name} (${updated.status})`, 'success');
+        showToast(`✅ Printer settings saved! Connected to: ${updated.name}`, 'success');
       }
     }
 
