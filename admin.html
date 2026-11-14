@@ -909,7 +909,6 @@
                   box-shadow 0.16s ease, 
                   filter 0.16s ease, 
                   background-color 0.2s ease !important;
-      will-change: transform;
     }
 
     #adminPassEyeBtn,
@@ -935,6 +934,7 @@
     .pos-btn-pressed {
       transform: scale(0.95) translateY(1.5px) !important;
       filter: brightness(1.15) !important;
+      will-change: transform;
     }
 
     /* Liquid Glass Radiant Golden Click Wave / Ripple */
@@ -961,6 +961,89 @@
         opacity: 0;
         transform: translate(-50%, -50%) scale(2.6);
       }
+    }
+
+    /* -------------------------------------------------------------
+       High-Performance 60-120 FPS Scrolling & Hardware Compositing
+       Eliminates GPU Layer Thrashing, Jitter & Lag Across All Lists
+       ------------------------------------------------------------- */
+    #mb-menu-grid {
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      will-change: scroll-position !important;
+      overscroll-behavior: contain !important;
+      contain: paint layout !important;
+      -webkit-overflow-scrolling: touch !important;
+      scroll-behavior: smooth;
+    }
+
+    .mb-food-card {
+      content-visibility: auto !important;
+      contain-intrinsic-size: 165px 145px !important;
+      contain: layout style !important;
+      will-change: auto !important;
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+    }
+
+    .mb-food-card button {
+      will-change: auto !important;
+    }
+
+    #mb-categories-chips {
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      will-change: scroll-position !important;
+      overscroll-behavior: contain !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+
+    #mb-cart-items {
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      overscroll-behavior: contain !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+
+    .admin-tables-grid {
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      will-change: scroll-position !important;
+      overscroll-behavior: contain !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+
+    .admin-table-card {
+      content-visibility: auto !important;
+      contain-intrinsic-size: 190px 140px !important;
+      contain: layout style !important;
+    }
+
+    #adminMenuGrid {
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      overscroll-behavior: contain !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+
+    #adminMenuGrid > div {
+      content-visibility: auto !important;
+      contain-intrinsic-size: 300px 240px !important;
+      contain: layout style !important;
+    }
+
+    #activeOrdersList {
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      overscroll-behavior: contain !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+
+    #qrCodesGrid {
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      overscroll-behavior: contain !important;
+      -webkit-overflow-scrolling: touch !important;
     }
 
     #printableQrPdfContainer { display: none !important; }
@@ -4850,7 +4933,7 @@
           : '0 2px 6px rgba(0,0,0,0.02)';
 
         return `
-          <div class="mb-food-card" style="background:#ffffff; border:1.5px solid ${borderColor}; border-radius:12px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; transition:all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow:${shadow}; position:relative; overflow:hidden;">
+          <div class="mb-food-card" style="background:#ffffff; border:1.5px solid ${borderColor}; border-radius:12px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease; box-shadow:${shadow}; position:relative; overflow:hidden;">
             ${isSelected ? `<div style="position:absolute; top:0; left:0; right:0; height:3px; background:${mbHallType === 'AC' ? '#1565C0' : '#7A1414'};"></div>` : ''}
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -4872,7 +4955,7 @@
                   <button onclick="updateMbQty('${item.id}', 1)" style="border:none; background:none; font-weight:600; color:#7A1414; cursor:pointer; font-size:0.95rem; padding:0 3px;">+</button>
                 </div>
               ` : `
-                <button onclick="addMbItemToCart(${itemJson})" style="border:none; background:linear-gradient(135deg,#7A1414,#9C1818); color:#fff; font-weight:500; font-size:0.78rem; padding:5px 12px; border-radius:8px; cursor:pointer; transition:all 0.15s ease; box-shadow:0 2px 6px rgba(122,20,20,0.2);">
+                <button onclick="addMbItemToCart(${itemJson})" style="border:none; background:linear-gradient(135deg,#7A1414,#9C1818); color:#fff; font-weight:500; font-size:0.78rem; padding:5px 12px; border-radius:8px; cursor:pointer; transition:transform 0.15s ease, box-shadow 0.15s ease; box-shadow:0 2px 6px rgba(122,20,20,0.2);">
                   + Add
                 </button>
               `}
