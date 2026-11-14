@@ -4348,7 +4348,7 @@
 
     window.ALL_TABLES = getAllTablesDynamic();
 
-    // ─── Table Key Family Isolation Engine ────────────────────────
+    // ─── Table Key Family Isolation Engine (Zero Cross-Section Collisions) ───
     function getTableKeyFamily(tableId) {
       if (!tableId) return [];
       const raw = String(tableId).trim();
@@ -4367,27 +4367,27 @@
       keys.add(raw.toLowerCase());
 
       if (isAc && num !== null) {
-        keys.add(`AC${num}`);
-        keys.add(`AC-${num}`);
-        keys.add(`AC${numPadded}`);
-        keys.add(`AC-${numPadded}`);
-        keys.add(`ac${num}`);
-        keys.add(`ac-${num}`);
-        keys.add(`ac${numPadded}`);
-        keys.add(`ac-${numPadded}`);
-        keys.add(`Table ${num} (AC)`);
-        keys.add(`Table ${num} AC`);
+        keys.add('AC' + num);
+        keys.add('AC-' + num);
+        keys.add('AC' + numPadded);
+        keys.add('AC-' + numPadded);
+        keys.add('ac' + num);
+        keys.add('ac-' + num);
+        keys.add('ac' + numPadded);
+        keys.add('ac-' + numPadded);
+        keys.add('Table ' + num + ' (AC)');
+        keys.add('Table ' + num + ' AC');
       } else if (isNonAc && num !== null) {
-        keys.add(`T-${numPadded}`);
-        keys.add(`T${numPadded}`);
-        keys.add(`T-${numStr}`);
-        keys.add(`T${numStr}`);
-        keys.add(`t-${numPadded}`);
-        keys.add(`t${numPadded}`);
-        keys.add(`t-${numStr}`);
-        keys.add(`t${numStr}`);
-        keys.add(`Table ${num}`);
-        keys.add(`Table T-${numPadded}`);
+        keys.add('T-' + numPadded);
+        keys.add('T' + numPadded);
+        keys.add('T-' + numStr);
+        keys.add('T' + numStr);
+        keys.add('t-' + numPadded);
+        keys.add('t' + numPadded);
+        keys.add('t-' + numStr);
+        keys.add('t' + numStr);
+        keys.add('Table ' + num);
+        keys.add('Table T-' + numPadded);
       } else if (num !== null) {
         keys.add(numStr);
         keys.add(numPadded);
@@ -4397,7 +4397,7 @@
     }
     window.getTableKeyFamily = getTableKeyFamily;
 
-    // ─── Table Clear Tombstone Engine ──────────────────────────────
+    // ─── Table Clear Tombstone Engine (Anti-Ghost Protection) ────────
     const TOMBSTONE_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes protection window
 
     function getClearedTablesTombstones() {
@@ -4477,7 +4477,7 @@
         : (incomingOrder.placedAt ? new Date(incomingOrder.placedAt).getTime() : 0);
 
       if (ordTime <= maxClearedTime) {
-        return true; // Tombstoned!
+        return true;
       }
 
       if (ordTime > maxClearedTime && ['placed', 'preparing', 'ready', 'served', 'active'].includes(incomingOrder.status)) {
@@ -7552,7 +7552,7 @@
       <div class="item-count" style="font-size:0.8rem;color:#666;font-weight:500;">${displayItemCount}</div>
       ${displayAmount}
     `;
-        card.onclick = () => openTableModal(t.id, (order && order.status !== 'empty' && !tombstoned) ? order : null);
+        card.onclick = () => openTableModal(t.id, (order && order.status !== 'empty') ? order : null);
         container.appendChild(card);
       });
     }
@@ -10841,6 +10841,7 @@
     // ─── Actions ──────────────────────────────────────────────────
     async function doMarkReady(id, batchCode = '') {
       try {
+        // 1. Instant local order mutation for zero-latency UI response
         const family = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(id) : [id];
         let order = (window.__activeOrdersCache && (window.__activeOrdersCache[id] || window.__activeOrdersCache[String(id).replace('-', '')])) || (typeof getTableOrder === 'function' ? getTableOrder(id) : null);
         if (!order || order.status === 'empty') {
@@ -10950,9 +10951,10 @@
       try {
         if (!tableId) return;
         const cleanId = String(tableId).trim();
-        const family = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(cleanId) : [cleanId];
+        const normId = cleanId.replace(/^T(\d{2})$/i, 'T-$1');
 
         // 1. Order lookup: check active cache, getTableOrder, and getAllOrders
+        const family = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(cleanId) : [cleanId];
         let order = (window.__activeOrdersCache && (window.__activeOrdersCache[cleanId] || window.__activeOrdersCache[String(cleanId).replace('-', '')])) || null;
 
         if (!order || order.status === 'empty') {
@@ -11026,7 +11028,7 @@
 
         // 5. Save into Sales History & Total Revenue
         const allTables = typeof ALL_TABLES !== 'undefined' ? ALL_TABLES : [];
-        const tInfo = allTables.find(t => t.id === cleanId || t.id === cleanId.replace('-', ''));
+        const tInfo = allTables.find(t => t.id === cleanId || t.id === normId || t.id === cleanId.replace('-', ''));
         const billId = bill.billNo || ('BILL-' + Math.floor(100000 + Math.random() * 900000));
         const entry = {
           id: billId,
