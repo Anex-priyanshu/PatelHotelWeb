@@ -966,7 +966,7 @@
     #printableQrPdfContainer { display: none !important; }
     @page {
       size: A4 portrait;
-      margin: 8mm 10mm !important;
+      margin: 8mm 8mm !important;
     }
     @media print {
       html, body {
@@ -975,7 +975,7 @@
         margin: 0 !important;
         padding: 0 !important;
         width: 100% !important;
-        height: auto !important;
+        height: 100% !important;
         overflow: visible !important;
       }
 
@@ -1007,15 +1007,16 @@
         align-items: center !important;
         justify-content: center !important;
         width: 100% !important;
-        height: 100vh !important;
-        max-height: 280mm !important;
+        height: 279mm !important;
+        min-height: 279mm !important;
+        max-height: 279mm !important;
         page-break-before: auto !important;
         page-break-after: always !important;
         break-after: page !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
         box-sizing: border-box !important;
-        padding: 2mm 4mm !important;
+        padding: 0 !important;
         margin: 0 !important;
         background: #ffffff !important;
       }
@@ -1028,17 +1029,25 @@
       .qr-pdf-card {
         box-sizing: border-box !important;
         width: 100% !important;
-        max-width: 175mm !important;
+        max-width: 192mm !important;
+        height: 275mm !important;
+        min-height: 275mm !important;
+        max-height: 275mm !important;
         background: #ffffff !important;
-        border-radius: 18px !important;
-        padding: 12px 16px !important;
+        border: 4.5px solid #A67C1E !important;
+        border-radius: 24px !important;
+        padding: 24px 28px !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
         margin: 0 auto !important;
         text-align: center !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        box-shadow: none !important;
       }
     }
-
   </style>
 </head>
 
@@ -5520,78 +5529,76 @@
 
         return `
       <div class="qr-pdf-page" style="font-family:Arial, Helvetica, sans-serif;">
-        <div class="qr-pdf-card" style="border:3.5px solid ${frameColor} !important;box-shadow:0 8px 28px rgba(122,20,20,0.08);font-family:Arial, Helvetica, sans-serif;">
-          <!-- Header Logo & Brand (Centered) -->
-          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;text-align:center;margin:0 auto 4px;">
-            <div style="display:flex;justify-content:center;align-items:center;width:100%;margin-bottom:4px;">
-              <img src="logo.png" style="width:44px;height:44px;border-radius:50%;border:2px solid ${frameColor};display:block;margin:0 auto;box-shadow:0 2px 6px rgba(0,0,0,0.1);" alt="Logo" />
+        <div class="qr-pdf-card" style="font-family:Arial, Helvetica, sans-serif;">
+          <!-- 1. Header Logo & Brand (Centered) -->
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;text-align:center;margin:0 auto;">
+            <div style="display:flex;justify-content:center;align-items:center;width:100%;margin-bottom:6px;">
+              <img src="logo.png" style="width:58px;height:58px;border-radius:50%;border:2.5px solid ${frameColor};display:block;margin:0 auto;box-shadow:0 3px 8px rgba(0,0,0,0.12);" alt="Logo" />
             </div>
-            <div style="font-family:'Cinzel', Arial, sans-serif;font-size:1.75rem;font-weight:700;color:${brandColor};letter-spacing:1px;margin:0;line-height:1.1;text-align:center;width:100%;">
+            <div style="font-family:'Cinzel', Georgia, serif;font-size:2.3rem;font-weight:700;color:${brandColor};letter-spacing:2px;margin:0;line-height:1.1;text-align:center;width:100%;">
               PATEL HOTEL
             </div>
-            <div style="font-size:0.68rem;font-weight:500;color:${frameColor};letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;text-align:center;width:100%;">
-              100% Pure Vegetarian · Fine Dining POS
+            <div style="font-size:0.8rem;font-weight:600;color:${frameColor};letter-spacing:2px;text-transform:uppercase;margin-top:4px;text-align:center;width:100%;">
+              100% Pure Vegetarian · Fine Dining Restaurant
             </div>
           </div>
 
-          <!-- Section Badge (Centered) -->
-          <div style="display:flex;justify-content:center;align-items:center;width:100%;margin:4px auto 6px;text-align:center;">
-            <div style="display:inline-flex;align-items:center;justify-content:center;padding:4px 18px;background:#FFFBF0;color:${brandColor};border:1.5px solid ${frameColor};border-radius:50px;font-size:0.8rem;font-weight:600;letter-spacing:0.5px;box-shadow:0 2px 6px rgba(0,0,0,0.04);font-family:Arial, Helvetica, sans-serif;">
-              📲 SCAN VIA WEBSITE APP TO ORDER FOOD
+          <!-- 2. Order Mode Pill -->
+          <div style="display:flex;justify-content:center;align-items:center;width:100%;margin:0 auto;text-align:center;">
+            <div style="display:inline-flex;align-items:center;justify-content:center;padding:7px 24px;background:#FFFBF0;color:${brandColor};border:2px solid ${frameColor};border-radius:50px;font-size:0.9rem;font-weight:700;letter-spacing:0.5px;box-shadow:0 2px 8px rgba(0,0,0,0.05);font-family:Arial, Helvetica, sans-serif;">
+              📲 SCAN VIA MOBILE WEBSITE TO ORDER FOOD
             </div>
           </div>
 
-          <!-- Table Title -->
-          <div style="font-family:Arial, Helvetica, sans-serif;font-size:2.2rem;font-weight:700;color:#1A0505;margin:2px 0 4px;line-height:1;text-align:center;width:100%;">
-            ${t.label || ('TABLE ' + tid)}
-          </div>
-
-          <!-- Table QR Code Frame (Centered) -->
-          <div style="display:flex;justify-content:center;align-items:center;width:100%;margin:4px auto 6px;text-align:center;">
-            <div style="display:inline-flex;justify-content:center;align-items:center;background:#fff;border:3px solid ${brandColor};padding:8px;border-radius:18px;box-shadow:0 4px 16px rgba(122,20,20,0.08);margin:0 auto;">
-              <img src="${qrImgUrl}" style="width:185px;height:185px;display:block;margin:0 auto;" alt="Table QR Code" />
+          <!-- 3. Table Title & Section -->
+          <div style="display:flex;flex-direction:column;align-items:center;width:100%;">
+            <div style="font-family:Arial, Helvetica, sans-serif;font-size:3rem;font-weight:700;color:#1A0505;margin:0 0 6px;line-height:1;text-align:center;width:100%;">
+              ${t.label || ('TABLE ' + tid)}
             </div>
-          </div>
-
-          <!-- Air-Conditioned / Dining Section Badge (Centered) -->
-          <div style="display:flex;justify-content:center;align-items:center;width:100%;margin:2px auto 8px;text-align:center;">
-            <div style="display:inline-block;padding:3px 14px;background:${secBg};color:${secText};border:1.5px solid ${secBorder};border-radius:20px;font-size:0.78rem;font-weight:600;margin:0 auto;text-align:center;">
+            <div style="display:inline-block;padding:5px 20px;background:${secBg};color:${secText};border:1.5px solid ${secBorder};border-radius:20px;font-size:0.9rem;font-weight:600;margin:0 auto;text-align:center;">
               ${secLabel}
             </div>
           </div>
 
-          <!-- 3-Step Customer Instructions -->
-          <div style="background:#FFFBF3;border:1.5px solid #E6D2B5;border-radius:12px;padding:8px 14px;margin-bottom:8px;text-align:left;">
-            <div style="font-weight:600;color:${brandColor};font-size:0.75rem;margin-bottom:5px;text-align:center;letter-spacing:0.5px;text-transform:uppercase;">
+          <!-- 4. Grand Sharp Table QR Code Frame -->
+          <div style="display:flex;justify-content:center;align-items:center;width:100%;margin:0 auto;text-align:center;">
+            <div style="display:inline-flex;justify-content:center;align-items:center;background:#fff;border:3.5px solid ${brandColor};padding:12px;border-radius:22px;box-shadow:0 6px 20px rgba(122,20,20,0.1);margin:0 auto;">
+              <img src="${qrImgUrl}" style="width:250px;height:250px;display:block;margin:0 auto;" alt="Table QR Code" />
+            </div>
+          </div>
+
+          <!-- 5. 3-Step Customer Instructions -->
+          <div style="background:#FFFBF3;border:1.5px solid #E6D2B5;border-radius:14px;padding:12px 20px;width:100%;box-sizing:border-box;text-align:left;">
+            <div style="font-weight:700;color:${brandColor};font-size:0.85rem;margin-bottom:8px;text-align:center;letter-spacing:1px;text-transform:uppercase;">
               HOW TO ORDER FROM YOUR TABLE
             </div>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:0.78rem;color:#333;font-weight:500;">
-              <span style="background:${brandColor};color:#fff;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;flex-shrink:0;">1</span>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;font-size:0.88rem;color:#333;font-weight:500;">
+              <span style="background:${brandColor};color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;flex-shrink:0;">1</span>
               <span>Open <strong style="color:${brandColor};">Patel Hotel Web App</strong> &amp; tap <strong>📷 QR Scan &amp; Order</strong></span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:0.78rem;color:#333;font-weight:500;">
-              <span style="background:${brandColor};color:#fff;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;flex-shrink:0;">2</span>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;font-size:0.88rem;color:#333;font-weight:500;">
+              <span style="background:${brandColor};color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;flex-shrink:0;">2</span>
               <span>Point camera scanner at this Table QR Code</span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;font-size:0.78rem;color:#333;font-weight:500;">
-              <span style="background:${brandColor};color:#fff;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;flex-shrink:0;">3</span>
+            <div style="display:flex;align-items:center;gap:12px;font-size:0.88rem;color:#333;font-weight:500;">
+              <span style="background:${brandColor};color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;flex-shrink:0;">3</span>
               <span>Select food items &amp; confirm order directly from table</span>
             </div>
           </div>
 
-          <!-- Website Direct QR Box -->
-          <div style="display:flex;align-items:center;justify-content:flex-start;gap:12px;background:#FFF9F2;border:1.5px dashed ${frameColor};border-radius:12px;padding:6px 12px;margin-bottom:8px;">
-            <div style="background:#fff;padding:4px;border-radius:8px;border:1.5px solid #A67C1E;box-shadow:0 2px 4px rgba(0,0,0,0.04);flex-shrink:0;">
-              <img src="${websiteQrImg}" style="width:60px;height:60px;display:block;" alt="Website QR" />
+          <!-- 6. Website Direct QR Box -->
+          <div style="display:flex;align-items:center;justify-content:flex-start;gap:16px;background:#FFF9F2;border:1.5px dashed ${frameColor};border-radius:14px;padding:10px 18px;width:100%;box-sizing:border-box;">
+            <div style="background:#fff;padding:5px;border-radius:10px;border:1.5px solid #A67C1E;box-shadow:0 2px 6px rgba(0,0,0,0.05);flex-shrink:0;">
+              <img src="${websiteQrImg}" style="width:70px;height:70px;display:block;" alt="Website QR" />
             </div>
-            <div style="text-align:left;font-size:0.78rem;color:#333;font-family:Arial, sans-serif;line-height:1.3;">
-              <div style="font-weight:600;color:${brandColor};font-size:0.85rem;margin-bottom:2px;display:flex;align-items:center;gap:4px;">🌐 SCAN TO OPEN HOTEL WEBSITE</div>
+            <div style="text-align:left;font-size:0.86rem;color:#333;font-family:Arial, sans-serif;line-height:1.4;">
+              <div style="font-weight:700;color:${brandColor};font-size:0.92rem;margin-bottom:3px;display:flex;align-items:center;gap:4px;">🌐 SCAN TO OPEN HOTEL WEBSITE</div>
               <div style="color:#555;">Scan with any phone camera to open <strong>Patel Hotel Web App</strong> then tap <strong>📷 QR Scan &amp; Order</strong></div>
             </div>
           </div>
 
-          <!-- Footer (Green Icon & Text) -->
-          <div style="font-size:0.72rem;color:#2E7D32;font-weight:600;border-top:1px dashed #A67C1E;padding-top:4px;font-family:Arial, sans-serif;">
+          <!-- 7. Footer -->
+          <div style="font-size:0.82rem;color:#2E7D32;font-weight:600;border-top:1.5px dashed #A67C1E;padding-top:8px;width:100%;text-align:center;font-family:Arial, sans-serif;">
             🟢 Patel Hotel · 100% Pure Vegetarian · Official Encrypted Table POS
           </div>
         </div>
