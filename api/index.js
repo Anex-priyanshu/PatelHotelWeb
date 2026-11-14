@@ -100,6 +100,12 @@ function antiEnumerationRateLimiter(maxRequests = 40, windowMs = 60000) {
 
 app.use('/api/', antiEnumerationRateLimiter(50, 60000));
 
+// ─── API: Live System Health Check Endpoint ────────────────────────
+app.all('/api/health', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.status(200).json({ status: 'ok', online: true, timestamp: Date.now() });
+});
+
 const REALTIME_SYNC_TOPIC = 'patel_hotel_realtime_orders_v3_secure';
 const REALTIME_SYNC_URL = 'https://ntfy.sh/' + REALTIME_SYNC_TOPIC;
 
@@ -219,6 +225,14 @@ async function fetchCloudOrders() {
                 delete memoryOrders[normKey];
               }
             } else if (parsed.action === 'SNAPSHOT' && parsed.orders && typeof parsed.orders === 'object') {
+              const snapKeys = new Set(Object.keys(parsed.orders).map(k => k.replace(/^T(\d{2})$/i, 'T-$1')));
+              if (parsed.updatedAt && parsed.updatedAt >= memoryLastSync) {
+                Object.keys(memoryOrders).forEach(mk => {
+                  if (!snapKeys.has(mk)) {
+                    delete memoryOrders[mk];
+                  }
+                });
+              }
               for (const k of Object.keys(parsed.orders)) {
                 const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
                 const clearT = clearedTimes[normKey] || serverClearedTables[normKey] || 0;
@@ -502,6 +516,20 @@ app.post('/api/orders/clear/:tableId', async (req, res) => {
     res.json({ success: true, tableId: raw, clearedAt: now });
   } catch (err) {
     res.status(500).json({ error: 'Failed to clear order' });
+  }
+});
+
+// ─── API: Bulk Synchronize / Update Orders from Desktop App ───────
+app.put('/api/orders', async (req, res) => {
+  try {
+    const rawOrders = (req.body && req.body.data && req.body.data.orders) || (req.body && req.body.orders) || req.body;
+    if (rawOrders && typeof rawOrders === 'object') {
+      await persistCloudOrders(rawOrders);
+      return res.json({ success: true, message: 'Cloud orders synchronized' });
+    }
+    res.status(400).json({ error: 'Invalid orders payload' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to update orders' });
   }
 });
 

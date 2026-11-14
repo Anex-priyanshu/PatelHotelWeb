@@ -10,7 +10,7 @@ var FIREBASE_DB_URL = (typeof process !== 'undefined' && process.env && process.
 // ─── PATEL HOTEL CLIENT CRYPTO ENGINE ─────────────────────────────
 const PATEL_CRYPTO_KEY = 'PatelHotel#Secure2026!Key$998877';
 const PatelCrypto = {
-  encrypt: function(data) {
+  encrypt: function (data) {
     try {
       const jsonStr = typeof data === 'string' ? data : JSON.stringify(data);
       let cipher = '';
@@ -19,11 +19,11 @@ const PatelCrypto = {
         cipher += String.fromCharCode(charCode);
       }
       return btoa(cipher);
-    } catch(e) {
+    } catch (e) {
       return data;
     }
   },
-  decrypt: function(encryptedBase64) {
+  decrypt: function (encryptedBase64) {
     try {
       const cipher = atob(encryptedBase64);
       let jsonStr = '';
@@ -33,10 +33,10 @@ const PatelCrypto = {
       }
       try {
         return JSON.parse(jsonStr);
-      } catch(err) {
+      } catch (err) {
         return jsonStr;
       }
-    } catch(e) {
+    } catch (e) {
       return null;
     }
   }
@@ -95,10 +95,10 @@ window.PatelSecureStorage = {
           if (dec !== null) {
             localStorage.setItem(key, typeof dec === 'string' ? dec : JSON.stringify(dec));
           }
-        } catch(e) {}
+        } catch (e) { }
       }
     }
-  } catch(e) {}
+  } catch (e) { }
 })();
 
 
@@ -106,15 +106,15 @@ window.PatelSecureStorage = {
 // ─── 28-Character Unique Cryptographic Table Token Engine ───────
 // ─── 30-Character 100% Unreadable Cryptographic Table Token Engine ───
 const TABLE_TOKEN_SEED_MAP = {
-  'AC1':  'K9X2P4M8Q1L5W7R3Z6Y0T2A4B8C1D9',
-  'AC2':  'B4C1D6E3F7F8A2E9B4C1D6E3F7F89B',
-  'AC3':  'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D',
-  'AC4':  'D6E3F7F8A2E9B1D6E3F7F8A2E9B46E',
-  'AC5':  'E9B4C1D6E7F8A2E9B4C1D6E3F7F83F',
-  'AC6':  'C1D6E3F7F8A2E4C1D6E3F7F8A2E94C',
-  'AC7':  'E9B4C1D6E3F7F9B4C1D6E3F7F8A28A',
-  'AC8':  'F7F8A2E9B4C1D3F7F8A2E9B4C1D66E',
-  'AC9':  'B4C1D6E3F7F8A6E3F7F8A2E9B4C12E',
+  'AC1': 'K9X2P4M8Q1L5W7R3Z6Y0T2A4B8C1D9',
+  'AC2': 'B4C1D6E3F7F8A2E9B4C1D6E3F7F89B',
+  'AC3': 'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D',
+  'AC4': 'D6E3F7F8A2E9B1D6E3F7F8A2E9B46E',
+  'AC5': 'E9B4C1D6E7F8A2E9B4C1D6E3F7F83F',
+  'AC6': 'C1D6E3F7F8A2E4C1D6E3F7F8A2E94C',
+  'AC7': 'E9B4C1D6E3F7F9B4C1D6E3F7F8A28A',
+  'AC8': 'F7F8A2E9B4C1D3F7F8A2E9B4C1D66E',
+  'AC9': 'B4C1D6E3F7F8A6E3F7F8A2E9B4C12E',
   'AC10': 'A2E9B4C1D6E32E9B4C1D6E3F7F8AF7',
   'T-01': 'B5C7D9E2F4A6B8C0D2E4F1A3B5C71A',
   'T-02': 'D2E4F1A3B5C7D9E2F4A6B8C0D2E48C',
@@ -147,7 +147,7 @@ function getTableUniqueCode(tableId) {
     if (tokens[clean]) {
       return tokens[clean];
     }
-  } catch(e) {}
+  } catch (e) { }
 
   if (TABLE_TOKEN_SEED_MAP[clean]) {
     return TABLE_TOKEN_SEED_MAP[clean];
@@ -179,8 +179,8 @@ function rotateTableToken(tableId) {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tableId: clean, expiredAt: Date.now() })
-    }).catch(() => {});
-  } catch(e) {}
+    }).catch(() => { });
+  } catch (e) { }
 
   // 2. Generate NEW 30-character Cryptographic Token
   const newToken = generate30CharCryptoToken();
@@ -195,8 +195,8 @@ function rotateTableToken(tableId) {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newToken)
-    }).catch(() => {});
-  } catch(e) {}
+    }).catch(() => { });
+  } catch (e) { }
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('tableTokenRotated', { detail: { tableId: clean, newToken, oldToken: currentToken } }));
@@ -253,7 +253,7 @@ function parseQrPayload(qrText) {
     const url = new URL(str);
     const tbl = url.searchParams.get('table');
     if (tbl) return { tableId: resolveTableIdFromCode(tbl), token: tbl };
-  } catch(e) {}
+  } catch (e) { }
 
   const mParam = str.match(/[?&]?table=([A-Za-z0-9_-]+)/i);
   if (mParam && mParam[1]) return { tableId: resolveTableIdFromCode(mParam[1]), token: mParam[1] };
@@ -277,7 +277,7 @@ function verifyScannedQrToken(tableId, token) {
       if (expiredMap[token] || expiredMap[token.toUpperCase()]) {
         return false; // Expired!
       }
-    } catch(e) {}
+    } catch (e) { }
   }
 
   // 2. Check stored active dynamic tokens map if available
@@ -291,7 +291,7 @@ function verifyScannedQrToken(tableId, token) {
           return true;
         }
       }
-    } catch(e) {}
+    } catch (e) { }
     return true; // Valid table ID!
   }
 
@@ -315,7 +315,7 @@ function resolveTableIdFromCode(param) {
     if (expiredMap[input] || expiredMap[input.toUpperCase()]) {
       return null; // Expired token!
     }
-  } catch(e) {}
+  } catch (e) { }
 
   // 2. Check stored active dynamic tokens map
   try {
@@ -325,7 +325,7 @@ function resolveTableIdFromCode(param) {
         return tid;
       }
     }
-  } catch(e) {}
+  } catch (e) { }
 
   // 3. Exact reverse match in seed map
   for (const [tid, code] of Object.entries(TABLE_TOKEN_SEED_MAP)) {
@@ -346,7 +346,7 @@ function resolveTableIdFromCode(param) {
         }
       }
     }
-  } catch(e) {}
+  } catch (e) { }
 
   // 5. Clean human-readable IDs pass through directly (AC1, T-01, RT-01, etc.)
   const upperInput = input.toUpperCase().replace(/^T(\d{2})$/i, 'T-$1');
@@ -366,14 +366,14 @@ try {
       if (e.data && e.data.type === 'ordersUpdated') {
         try {
           localStorage.setItem(ORDER_KEY, JSON.stringify(e.data.orders));
-        } catch(err) {}
+        } catch (err) { }
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: e.data.orders }));
         }
       }
     };
   }
-} catch(e) {}
+} catch (e) { }
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
@@ -392,7 +392,7 @@ function getAllOrders() {
     let raw = null;
     try {
       raw = JSON.parse(item);
-    } catch(err) {
+    } catch (err) {
       raw = PatelCrypto.decrypt(item);
     }
     if (!raw || typeof raw !== 'object') return {};
@@ -413,14 +413,14 @@ function saveAllOrders(orders) {
       normalized[normKey] = orders[key];
     });
     localStorage.setItem(ORDER_KEY, JSON.stringify(normalized));
-  } catch(e) {}
+  } catch (e) { }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: normalized }));
   }
   if (orderChannel) {
     try {
       orderChannel.postMessage({ type: 'ordersUpdated', orders: normalized });
-    } catch(e) {}
+    } catch (e) { }
   }
 }
 
@@ -495,7 +495,7 @@ function getClearedTablesTombstones() {
       localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(active));
     }
     return active;
-  } catch(e) {
+  } catch (e) {
     return {};
   }
 }
@@ -510,7 +510,7 @@ function recordTableClearTombstone(tableId) {
   });
   try {
     localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(current));
-  } catch(e) {}
+  } catch (e) { }
   if (typeof window !== 'undefined') {
     window.__clearedTablesTombstones = current;
   }
@@ -525,7 +525,7 @@ function removeTableClearTombstone(tableId) {
   });
   try {
     localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(current));
-  } catch(e) {}
+  } catch (e) { }
   if (typeof window !== 'undefined') {
     window.__clearedTablesTombstones = current;
   }
@@ -534,8 +534,8 @@ function removeTableClearTombstone(tableId) {
 function isTableTombstoned(tableId, incomingOrder = null) {
   if (!tableId) return false;
   const family = getTableKeyFamily(tableId);
-  const tombstones = (typeof window !== 'undefined' && window.__clearedTablesTombstones) 
-    ? window.__clearedTablesTombstones 
+  const tombstones = (typeof window !== 'undefined' && window.__clearedTablesTombstones)
+    ? window.__clearedTablesTombstones
     : getClearedTablesTombstones();
 
   let maxClearedTime = 0;
@@ -550,7 +550,7 @@ function isTableTombstoned(tableId, incomingOrder = null) {
 
   if (!incomingOrder) return true;
 
-  const ordTime = incomingOrder.updatedAt 
+  const ordTime = incomingOrder.updatedAt
     ? (typeof incomingOrder.updatedAt === 'number' ? incomingOrder.updatedAt : new Date(incomingOrder.updatedAt).getTime())
     : (incomingOrder.placedAt ? new Date(incomingOrder.placedAt).getTime() : 0);
 
@@ -686,7 +686,7 @@ function canDeviceAccessTable(tableId) {
 
 // ─── Obfuscated Security Link Engine ────────────────────────────
 function _obfUrl(b64) {
-  try { return atob(b64); } catch(e) { return b64; }
+  try { return atob(b64); } catch (e) { return b64; }
 }
 
 // ─── Realtime Cloud Database & Live Streaming Engine ────────────────
@@ -811,7 +811,7 @@ async function fetchOrdersFromCloud() {
               }
             }
           }
-        } catch (_) {}
+        } catch (_) { }
       }
       return rebuilt;
     }
@@ -828,19 +828,19 @@ function startRealtimeOrderListener() {
 
   try {
     const sse = new EventSource(`${REALTIME_SYNC_URL}/sse`);
-    sse.onmessage = function(e) {
+    sse.onmessage = function (e) {
       try {
         const raw = JSON.parse(e.data);
         if (raw.event === 'message' && raw.message) {
           const parsed = JSON.parse(raw.message);
           handleIncomingRealtimeEvent(parsed);
         }
-      } catch(_) {}
+      } catch (_) { }
     };
-    sse.onerror = function() {
+    sse.onerror = function () {
       // Auto-reconnect handled by browser EventSource
     };
-  } catch(_) {}
+  } catch (_) { }
 }
 
 function handleIncomingRealtimeEvent(evt) {
@@ -873,14 +873,37 @@ function handleIncomingRealtimeEvent(evt) {
         changed = true;
       }
     });
+    delete local[evt.tableId];
+    delete local[String(evt.tableId).trim()];
+    delete local[String(evt.tableId).toUpperCase()];
+    delete local[String(evt.tableId).toLowerCase()];
+    changed = true;
   } else if (evt.action === 'SNAPSHOT' && evt.orders && typeof evt.orders === 'object') {
+    const activeCloudKeys = new Set();
     Object.keys(evt.orders).forEach(k => {
       const tId = k.replace(/^T(\d{2})$/i, 'T-$1');
+      activeCloudKeys.add(tId);
+      activeCloudKeys.add(k);
       const o = evt.orders[k];
       if (isTableTombstoned(tId, o)) return;
       if (JSON.stringify(local[tId]) !== JSON.stringify(o)) {
         local[tId] = o;
         changed = true;
+      }
+    });
+    // Purge local orders that are missing from cloud snapshot
+    Object.keys(local).forEach(k => {
+      const family = getTableKeyFamily(k);
+      const existsInCloud = family.some(f => activeCloudKeys.has(f)) || activeCloudKeys.has(k);
+      if (!existsInCloud) {
+        const ord = local[k];
+        const ordTime = ord && (ord.updatedAt || ord.placedAt || 0);
+        const ordAge = Date.now() - (typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime() || 0);
+        if (ordAge > 1200) {
+          delete local[k];
+          family.forEach(f => delete local[f]);
+          changed = true;
+        }
       }
     });
   }
@@ -937,7 +960,12 @@ async function syncOrdersFromServer() {
         'T-01', 'T-02', 'T-03', 'T-04', 'T-05', 'T-06', 'T-07', 'T-08', 'T-09', 'T-10'
       ];
 
-      allTableIds.forEach(tId => {
+      const allKeysToCheck = new Set([
+        ...allTableIds,
+        ...Object.keys(local)
+      ]);
+
+      allKeysToCheck.forEach(tId => {
         const family = getTableKeyFamily(tId);
         let sOrd = null;
         for (const k of family) {
@@ -945,18 +973,24 @@ async function syncOrdersFromServer() {
         }
 
         let currentLocal = null;
+        let foundLocalKey = null;
         for (const k of family) {
-          if (local[k]) { currentLocal = local[k]; break; }
+          if (local[k]) { currentLocal = local[k]; foundLocalKey = k; break; }
+        }
+        if (!currentLocal && local[tId]) {
+          currentLocal = local[tId];
+          foundLocalKey = tId;
         }
 
         // Tombstone check: If table was cleared, purge zombie
         if (isTableTombstoned(tId, sOrd)) {
-          if (currentLocal) {
+          if (currentLocal || foundLocalKey) {
             family.forEach(k => delete local[k]);
+            delete local[tId];
             updated = true;
           }
           if (sOrd) {
-            fetch(`/api/orders/${encodeURIComponent(tId)}`, { method: 'DELETE' }).catch(() => {});
+            fetch(`/api/orders/${encodeURIComponent(tId)}`, { method: 'DELETE' }).catch(() => { });
           }
           return;
         }
@@ -994,8 +1028,10 @@ async function syncOrdersFromServer() {
           if (currentLocal && ['placed', 'preparing', 'ready', 'served', 'active', 'billed'].includes(currentLocal.status)) {
             const ordTime = currentLocal.updatedAt || currentLocal.placedAt || 0;
             const ordAge = Date.now() - (typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime() || 0);
-            if (ordAge > 3500) {
+            if (ordAge > 1200) {
               family.forEach(k => delete local[k]);
+              delete local[tId];
+              if (foundLocalKey) delete local[foundLocalKey];
               updated = true;
             }
           }
@@ -1007,6 +1043,9 @@ async function syncOrdersFromServer() {
       saveAllOrders(local);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: local }));
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof renderActiveOrders === 'function') renderActiveOrders();
+        if (typeof syncAndRenderAll === 'function') syncAndRenderAll(true);
       }
     }
     return updated;
@@ -1024,7 +1063,7 @@ if (typeof window !== 'undefined' && !window.__orderSyncIntervalStarted) {
     const blob = new Blob([workerCode], { type: 'application/javascript' });
     const worker = new Worker(URL.createObjectURL(blob));
     worker.onmessage = () => syncOrdersFromServer();
-  } catch(e) {
+  } catch (e) {
     setInterval(syncOrdersFromServer, 3000);
   }
 }
@@ -1088,7 +1127,7 @@ async function placeOrder(tableId, customerName = '') {
 
   try {
     let orderCode = `PATEL_ORD_${tableId}_${Date.now().toString().slice(-6)}`;
-    
+
     // Attempt API placement if backend available
     try {
       const payloadObj = {
@@ -1112,17 +1151,17 @@ async function placeOrder(tableId, customerName = '') {
         }
         if (data && data.orderCode) orderCode = data.orderCode;
       }
-    } catch(err) {
+    } catch (err) {
       console.log('Using Standalone/RTDB Order Mode:', err);
     }
-    
+
     // Move drafts to placedItems locally & cloud RTDB
     order.placedItems = (order.placedItems || []).concat(draft);
     if (!order.items) order.items = [];
     order.items = order.placedItems;
     order.status = 'placed';
     if (customerName) order.customerName = customerName;
-    
+
     const newBatchId = (order.batches || []).length + 1;
     const newBatch = {
       batchId: newBatchId,
@@ -1136,14 +1175,14 @@ async function placeOrder(tableId, customerName = '') {
     order.batches.push(newBatch);
 
     order.draftItems = [];
-    
+
     // Save cleared drafts and new placedItems locally & RTDB Cloud
     await setTableOrder(tableId, order);
-    
+
     // Sync the local state
-    syncOrdersFromServer().catch(() => {});
+    syncOrdersFromServer().catch(() => { });
     return order;
-  } catch(e) {
+  } catch (e) {
     console.error('Order error:', e);
     // Fallback save directly to local & cloud storage
     try {
@@ -1153,7 +1192,7 @@ async function placeOrder(tableId, customerName = '') {
       order.draftItems = [];
       await setTableOrder(tableId, order);
       return order;
-    } catch(err) {}
+    } catch (err) { }
     alert('Failed to place order. Please try again.');
     return false;
   }
@@ -1196,7 +1235,7 @@ async function verifyOrderByWaiter(tableId, orderCode = '', waiterName = 'Waiter
   order.waiterName = waiterName || 'Waiter Staff';
   order.waiterVerifiedAt = new Date().toISOString();
   await setTableOrder(tableId, order);
-  
+
   const batchMsg = foundBatch ? ` (Batch #${foundBatch.batchId})` : '';
   return { success: true, message: `Order${batchMsg} for Table ${tableId} accepted by ${order.waiterName}! Sent to Kitchen.`, order };
 }
@@ -1309,7 +1348,7 @@ function generateBill(tableId) {
   }
 
   const settings = getSettings();
-  
+
   let items = [];
   if (Array.isArray(order.batches) && order.batches.length > 0) {
     order.batches.forEach(b => {
@@ -1374,7 +1413,7 @@ async function clearTable(tableId) {
   keysToDelete.forEach(k => {
     delete all[k];
     if (typeof unbindDeviceFromTable === 'function') {
-      try { unbindDeviceFromTable(k); } catch(e) {}
+      try { unbindDeviceFromTable(k); } catch (e) { }
     }
   });
 
@@ -1434,12 +1473,12 @@ async function clearTable(tableId) {
       })
     }));
 
-    await Promise.all(cloudPromises.map(p => p.catch(() => {})));
+    await Promise.all(cloudPromises.map(p => p.catch(() => { })));
   } catch (e) { }
 
   // 5. 🔑 Rotate 30-character Cryptographic Token for this table so old URL becomes permanently invalid
   if (typeof rotateTableToken === 'function') {
-    try { rotateTableToken(tClean); } catch(e) {}
+    try { rotateTableToken(tClean); } catch (e) { }
   }
 }
 
@@ -1541,7 +1580,7 @@ async function syncSettingsFromFirebase() {
         if (JSON.stringify(formatted) !== local) {
           localStorage.setItem(SETTINGS_KEY, JSON.stringify(formatted));
           if (typeof dbSaveSettings === 'function') {
-            dbSaveSettings(formatted).catch(() => {});
+            dbSaveSettings(formatted).catch(() => { });
           }
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new Event('settingsUpdated'));
@@ -1589,7 +1628,7 @@ function saveSettings(data) {
   if (typeof dbSaveSettings === 'function') {
     dbSaveSettings(formattedData).catch(console.warn);
   }
-  saveSettingsToFirebase(formattedData).catch(() => {});
+  saveSettingsToFirebase(formattedData).catch(() => { });
 }
 
 // Listen to System DB Events for cross-tab realtime sync
@@ -1655,18 +1694,18 @@ function getAllTablesDynamic() {
         }
       }
     }
-  } catch(e) {}
+  } catch (e) { }
   return base;
 }
 
 if (typeof window !== 'undefined') {
   try {
     Object.defineProperty(window, 'ALL_TABLES', {
-      get: function() { return getAllTablesDynamic(); },
+      get: function () { return getAllTablesDynamic(); },
       configurable: true,
       enumerable: true
     });
-  } catch(e) {
+  } catch (e) {
     window.ALL_TABLES = getAllTablesDynamic();
   }
 }
@@ -1680,6 +1719,6 @@ function getBaseUrl() {
 
 if (typeof window !== 'undefined') {
   if (typeof syncSettingsFromFirebase === 'function') {
-    syncSettingsFromFirebase().catch(() => {});
+    syncSettingsFromFirebase().catch(() => { });
   }
 }

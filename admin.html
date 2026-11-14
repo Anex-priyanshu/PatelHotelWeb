@@ -391,6 +391,25 @@
       margin: 0 !important;
     }
 
+    @media (max-width: 1180px) {
+      .admin-nav {
+        padding: 0 12px !important;
+      }
+      #adminHeaderTitle {
+        font-size: 0.95rem !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        max-width: 200px !important;
+      }
+      #networkHeaderName, #posPrinterHeaderName {
+        display: none !important;
+      }
+      #networkStatusHeaderBtn, #posPrinterHeaderBtn {
+        padding: 4px 10px !important;
+      }
+    }
+
     #adminHeaderTitle {
       font-family: var(--font-title), serif !important;
       font-size: 1.15rem !important;
@@ -6801,6 +6820,19 @@
       if (networkEngineInitialized) return;
       networkEngineInitialized = true;
 
+      // Auto-heal manual network disconnect if system is online
+      if (manualNetworkDisconnected && navigator.onLine !== false) {
+        fetch('/api/health?_t=' + Date.now(), { method: 'GET', cache: 'no-store' })
+          .then(res => {
+            if (res.ok) {
+              manualNetworkDisconnected = false;
+              localStorage.removeItem('pos_manual_network_offline');
+              updateNetworkStatusUI(true, 15);
+            }
+          })
+          .catch(() => {});
+      }
+
       window.addEventListener('online', () => {
         if (!manualNetworkDisconnected) {
           updateNetworkStatusUI(true);
@@ -6838,27 +6870,34 @@
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 4000);
 
-        const response = await fetch('/api/health?_t=' + Date.now(), {
-          method: 'HEAD',
-          cache: 'no-store',
-          signal: controller.signal
-        }).catch(() => {
-          return fetch('/favicon.ico?_t=' + Date.now(), {
+        let response = null;
+        try {
+          response = await fetch('/api/health?_t=' + Date.now(), {
+            method: 'GET',
+            cache: 'no-store',
+            signal: controller.signal
+          });
+        } catch (_) {
+          response = await fetch('/favicon.ico?_t=' + Date.now(), {
             method: 'HEAD',
             cache: 'no-store',
             signal: controller.signal
           });
-        });
+        }
 
         clearTimeout(timeoutId);
         const elapsed = Math.round(performance.now() - startTime);
         lastNetworkLatency = elapsed > 0 ? elapsed : 15;
 
-        updateNetworkStatusUI(true, lastNetworkLatency);
-        if (showFeedback && typeof showToast === 'function') {
-          showToast(`⚡ Network Active: Ping ${lastNetworkLatency}ms`, 'success');
+        if (response && response.ok) {
+          updateNetworkStatusUI(true, lastNetworkLatency);
+          if (showFeedback && typeof showToast === 'function') {
+            showToast(`⚡ Network Active: Ping ${lastNetworkLatency}ms`, 'success');
+          }
+          return true;
+        } else {
+          throw new Error('Ping response not OK');
         }
-        return true;
       } catch (err) {
         updateNetworkStatusUI(false);
         if (showFeedback && typeof showToast === 'function') {
