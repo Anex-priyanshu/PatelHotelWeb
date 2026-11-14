@@ -606,6 +606,58 @@
       font-weight: 600 !important;
     }
 
+    /* ─── DYNAMIC TABLE QR CODES: 5 CARDS PER ROW & RESPONSIVE AUTO-ADJUST ─── */
+    .admin-qr-grid {
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      gap: 16px !important;
+      margin-bottom: 28px !important;
+    }
+    @media (max-width: 1024px) {
+      .admin-qr-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+      }
+    }
+    @media (max-width: 768px) {
+      .admin-qr-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+      }
+    }
+    @media (max-width: 540px) {
+      .admin-qr-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+      }
+    }
+    @media (max-width: 360px) {
+      .admin-qr-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+      }
+    }
+
+    .admin-qr-card {
+      background: #FFFFFF !important;
+      border: 1.5px solid #A67C1E !important;
+      border-radius: 16px !important;
+      padding: 14px 10px !important;
+      box-shadow: 0 4px 16px rgba(166, 124, 30, 0.08) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      text-align: center !important;
+      position: relative !important;
+      box-sizing: border-box !important;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+    }
+    .admin-qr-card:hover {
+      transform: translateY(-3px) !important;
+      box-shadow: 0 8px 24px rgba(166, 124, 30, 0.18) !important;
+      border-color: #8C6818 !important;
+    }
+
     /* ─── ACTION PILL BUTTONS (WEBSITE STYLE WITH SOLID COLORS) ─── */
     .table-action-btn {
       display: inline-flex !important;
@@ -2512,18 +2564,16 @@
             <div
               style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:20px;padding:0 4px;">
               <div style="display:flex;align-items:center;gap:12px;font-size:0.92rem;flex-wrap:wrap;">
-                <span id="qrTotalCountBadge" style="font-weight:500;color:var(--maroon);font-size:1.05rem;">20 QR
-                  Codes</span>
+                <span id="qrTotalCountBadge" style="font-weight:500;color:var(--maroon);font-size:1.05rem;">20 QR Codes</span>
                 <span style="color:#aaa;">—</span>
-                <span id="qrSectionsBreakdown" style="color:var(--text-light);font-weight:500;">10 AC Tables + 10 Non-AC
-                  Tables</span>
+                <span id="qrSectionsBreakdown" style="color:var(--text-light);font-weight:500;">10 AC Tables + 10 Non-AC Tables</span>
                 <span style="color:#aaa;">—</span>
                 <span style="color:#E8610A;font-weight:500;display:flex;align-items:center;gap:4px;">
                   💡 Each QR links to the table ordering page
                 </span>
               </div>
               <button class="btn"
-                style="padding:10px 24px;font-weight:500;font-size:0.92rem;border-radius:50px;background:linear-gradient(135deg,#7A1414,#4A0808);color:#fff;border:none;box-shadow:0 4px 14px rgba(74,8,8,0.3);cursor:pointer;display:flex;align-items:center;gap:8px;"
+                style="padding:10px 24px;font-weight:500;font-size:0.92rem;border-radius:50px;background:linear-gradient(135deg,#7A1414,#4A0808);color:#fff;border:1.5px solid #A67C1E;box-shadow:0 4px 14px rgba(74,8,8,0.3);cursor:pointer;display:flex;align-items:center;gap:8px;"
                 onclick="printAllTableQrsPdf()">
                 🖨️ Print All QR Codes
               </button>
@@ -2531,14 +2581,14 @@
 
             <!-- Dark Luxury Configuration Banner Card -->
             <div
-              style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border-radius:20px;padding:24px 28px;margin-bottom:28px;box-shadow:0 10px 30px rgba(0,0,0,0.2);border:1.5px solid var(--gold);color:#fff;">
+              style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border-radius:20px;padding:24px 28px;margin-bottom:28px;box-shadow:0 10px 30px rgba(0,0,0,0.2);border:1.5px solid #A67C1E;color:#fff;">
               <div
-                style="font-family:var(--font-display);font-size:1.25rem;font-weight: 500;color:#F8D888;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
+                style="font-family:var(--font-display);font-size:1.25rem;font-weight:700;color:#F8D888;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
                 ⚙️ Configure Base URL &amp; QR Security Mode
               </div>
-              <p style="font-size:0.86rem;color:rgba(255,255,255,0.85);margin:0 0 18px 0;line-height:1.4;">
-                Choose Security Mode. 🔒 <strong>In-App Website Scanner Only</strong> mode creates QR codes that
-                <strong>Google Lens &amp; external camera scanners CANNOT open as links!</strong> Customers must use the
+              <p style="font-size:0.86rem;color:rgba(255,255,255,0.85);margin:0 0 18px 0;line-height:1.4;font-weight:400;">
+                Choose Security Mode. 🔒 In-App Website Scanner Only mode creates QR codes that
+                Google Lens &amp; external camera scanners CANNOT open as links! Customers must use the
                 Website Scanner button to order.
               </p>
 
@@ -2547,23 +2597,21 @@
                 <!-- Mode Select -->
                 <div style="flex:1;min-width:280px;">
                   <select id="qrModeSelect" onchange="toggleQrSecurityMode(this.value)"
-                    style="width:100%;padding:12px 16px;border-radius:50px;background:rgba(255,255,255,0.08);border:1.5px solid var(--gold);color:#FFF9F2;font-size:0.88rem;font-weight: 500;outline:none;cursor:pointer;">
-                    <option value="inapp" style="background:#2D0B0B;color:#fff;">🔒 In-App Website Scanner Only (Google
-                      Lens Blocked)</option>
-                    <option value="direct" style="background:#2D0B0B;color:#fff;">🔗 Direct Web Link Mode (Google Lens
-                      Allowed)</option>
+                    style="width:100%;padding:12px 16px;border-radius:50px;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFF9F2;font-size:0.88rem;font-weight:500;outline:none;cursor:pointer;">
+                    <option value="inapp" style="background:#2D0B0B;color:#fff;">🔒 In-App Website Scanner Only (Google Lens Blocked)</option>
+                    <option value="direct" style="background:#2D0B0B;color:#fff;">🔗 Direct Web Link Mode (Google Lens Allowed)</option>
                   </select>
                 </div>
 
                 <!-- Base URL Input -->
                 <div style="flex:1.2;min-width:280px;">
                   <input type="text" id="qrBaseUrlInput" value="https://frontend-six-kohl-44.vercel.app/"
-                    style="width:100%;padding:12px 18px;border-radius:50px;background:rgba(255,255,255,0.08);border:1.5px solid rgba(201,168,76,0.4);color:#fff;font-size:0.88rem;font-weight:600;box-sizing:border-box;outline:none;" />
+                    style="width:100%;padding:12px 18px;border-radius:50px;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#fff;font-size:0.88rem;font-weight:500;box-sizing:border-box;outline:none;" />
                 </div>
 
-                <!-- Regenerate Button (Normal Font Weight) -->
+                <!-- Regenerate Button -->
                 <button class="btn"
-                  style="padding:12px 24px;font-weight:normal;font-size:0.9rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:none;box-shadow:0 4px 16px rgba(201,168,76,0.35);cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;"
+                  style="padding:12px 24px;font-weight:500;font-size:0.9rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;box-shadow:0 4px 16px rgba(201,168,76,0.35);cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;"
                   onclick="showQrRegenerateWarningModal()">
                   🔄 Update &amp; Regenerate QR
                 </button>
@@ -2574,25 +2622,25 @@
             <div id="qrRegenerateWarningModal"
               style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.75);z-index:99999;align-items:center;justify-content:center;backdrop-filter:blur(5px);padding:20px;box-sizing:border-box;">
               <div
-                style="background:#2D0B0B;border: 1.5px solid #A67C1E;border-radius:24px;padding:28px 24px;max-width:440px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.6);font-family:Arial, Helvetica, sans-serif;">
+                style="background:#2D0B0B;border:1.5px solid #A67C1E;border-radius:24px;padding:28px 24px;max-width:440px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.6);font-family:Arial, Helvetica, sans-serif;">
                 <div style="font-size:3rem;margin-bottom:10px;">⚠️</div>
-                <h3 style="color:#FFF9F2;font-size:1.3rem;font-weight:normal;margin:0 0 12px 0;letter-spacing:0.5px;">
+                <h3 style="color:#FFF9F2;font-size:1.3rem;font-weight:700;margin:0 0 12px 0;letter-spacing:0.5px;">
                   Warning: Regenerate All Table QRs</h3>
                 <p
-                  style="color:#D4AF37;font-size:0.9rem;font-weight:normal;line-height:1.5;margin:0 0 24px 0;background:rgba(255,255,255,0.05);padding:14px;border-radius:14px;border:1px dashed rgba(201,168,76,0.3);">
+                  style="color:#D4AF37;font-size:0.9rem;font-weight:400;line-height:1.5;margin:0 0 24px 0;background:rgba(255,255,255,0.05);padding:14px;border-radius:14px;border:1.5px solid #A67C1E;">
                   Are you sure you want to regenerate all table QR codes? All previously printed QR codes for all tables
                   will become <strong>PERMANENTLY EXPIRED</strong>.
                 </p>
                 <div style="display:flex;align-items:center;justify-content:center;gap:14px;">
                   <!-- Back Button -->
                   <button type="button"
-                    style="flex:1;padding:12px 20px;font-weight:normal;font-size:0.9rem;border-radius:50px;background:rgba(255,255,255,0.12);color:#ffffff;border:1px solid rgba(255,255,255,0.3);cursor:pointer;"
+                    style="flex:1;padding:12px 20px;font-weight:500;font-size:0.9rem;border-radius:50px;background:rgba(255,255,255,0.12);color:#ffffff;border:1.5px solid #A67C1E;cursor:pointer;"
                     onclick="closeQrRegenerateWarningModal()">
                     ⬅️ Back
                   </button>
                   <!-- Continue Button -->
                   <button type="button"
-                    style="flex:1;padding:12px 20px;font-weight:normal;font-size:0.9rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:none;box-shadow:0 4px 16px rgba(201,168,76,0.35);cursor:pointer;"
+                    style="flex:1;padding:12px 20px;font-weight:500;font-size:0.9rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;box-shadow:0 4px 16px rgba(201,168,76,0.35);cursor:pointer;"
                     onclick="confirmRotateAllTableQrs()">
                     ➡️ Continue
                   </button>
@@ -4895,24 +4943,24 @@
         const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qrPayload)}&color=000000&bgcolor=FFFFFF`;
 
         return `
-      <div style="background:#fff;border-top:3.5px solid ${primaryColor};border-radius:16px;padding:16px 12px;box-shadow:0 4px 18px rgba(0,0,0,0.06);display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;">
-        <!-- Round Hotel Logo Emblem -->
-        <div style="width:34px;height:34px;border-radius:50%;border:1.5px solid var(--gold);overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.12);margin-bottom:4px;">
+      <div class="admin-qr-card" style="border-top:4px solid ${primaryColor} !important;">
+        <!-- Round Hotel Logo Emblem with Dark Gold Border -->
+        <div style="width:34px;height:34px;border-radius:50%;border:1.5px solid #A67C1E;overflow:hidden;box-shadow:0 2px 6px rgba(166,124,30,0.15);margin-bottom:4px;background:#FFF9F2;">
           <img src="logo.png" style="width:100%;height:100%;object-fit:cover;" alt="Logo" />
         </div>
 
-        <!-- Sharp Black QR Code Image Box -->
-        <div style="background:#fff;border:1px solid #eee;padding:8px;border-radius:12px;margin:4px 0 8px;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
-          <img src="${qrImgUrl}" alt="${tid} QR Code" style="width:160px;height:160px;display:block;" />
+        <!-- Sharp Black QR Code Image Box with Dark Gold Border -->
+        <div style="background:#fff;border:1.5px solid #A67C1E;padding:6px;border-radius:12px;margin:4px 0 8px;box-shadow:0 2px 8px rgba(166,124,30,0.06);width:100%;max-width:145px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;">
+          <img src="${qrImgUrl}" alt="${tid} QR Code" style="width:100%;aspect-ratio:1/1;height:auto;display:block;border-radius:4px;" />
         </div>
 
-        <!-- Clean Table Title (Normal Weight, Not Heavy Bold) -->
-        <div style="font-weight:500;color:${primaryColor};font-size:1.1rem;margin-bottom:2px;">
+        <!-- Clean Table Title (Normal/Medium Weight, Not Heavy Bold) -->
+        <div style="font-weight:600;color:${primaryColor};font-size:1.15rem;margin-bottom:2px;">
           ${tid}
         </div>
 
         <!-- Sub Label -->
-        <div style="font-size:0.75rem;color:#666;font-weight:500;margin-bottom:4px;display:flex;align-items:center;gap:4px;">
+        <div style="font-size:0.78rem;color:#666;font-weight:500;margin-bottom:4px;display:flex;align-items:center;gap:4px;">
           ${isAc ? '❄️ AC Dining Hall' : '🌿 Non-AC Hall'}
         </div>
 
@@ -4921,8 +4969,8 @@
           PATEL HOTEL
         </div>
 
-        <!-- Footer Badge -->
-        <div style="font-size:0.68rem;color:var(--gold);font-weight:500;display:flex;align-items:center;gap:4px;background:#FFF9F2;padding:3px 10px;border-radius:20px;border:1px solid rgba(201,168,76,0.3);">
+        <!-- Footer Badge with Dark Gold Border -->
+        <div style="font-size:0.68rem;color:#8C6818;font-weight:500;display:flex;align-items:center;gap:4px;background:#FFF9F2;padding:3px 10px;border-radius:20px;border:1.5px solid #A67C1E;white-space:nowrap;">
           🔒 Scan via Website Scanner
         </div>
       </div>
@@ -4934,15 +4982,15 @@
       // 1. AC Dining Section
       if (acTables.length > 0) {
         html += `
-      <div style="background:#D0E8FF;border-left:6px solid #1E88E5;border-radius:14px;padding:14px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <div style="font-weight: 500;color:#1565C0;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
+      <div style="background:#F0F7FF;border:1.5px solid #A67C1E;border-left:6px solid #1E88E5;border-radius:14px;padding:14px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;box-shadow:0 3px 12px rgba(166,124,30,0.06);">
+        <div style="font-weight:700;color:#1565C0;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
           ❄️ AC Dining Section — Air Conditioned Hall
         </div>
-        <span style="background:#BBDEFB;color:#1565C0;font-weight: 500;padding:4px 16px;border-radius:20px;font-size:0.82rem;">
+        <span style="background:#BBDEFB;color:#1565C0;font-weight:500;padding:4px 16px;border-radius:20px;font-size:0.82rem;border:1.5px solid #A67C1E;">
           ${acTables.length} Tables
         </span>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));gap:18px;margin-bottom:32px;">
+      <div class="admin-qr-grid">
         ${acTables.map(t => renderCard(t, true, 'AC Dining Hall', '#1E88E5')).join('')}
       </div>
     `;
@@ -4951,15 +4999,15 @@
       // 2. Non-AC Dining Section
       if (nonacTables.length > 0) {
         html += `
-      <div style="background:#E8F5E9;border-left:6px solid #2E7D32;border-radius:14px;padding:14px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <div style="font-weight: 500;color:#2E7D32;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
+      <div style="background:#F2FAF3;border:1.5px solid #A67C1E;border-left:6px solid #2E7D32;border-radius:14px;padding:14px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;box-shadow:0 3px 12px rgba(166,124,30,0.06);">
+        <div style="font-weight:700;color:#2E7D32;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
           🌿 Non-AC Dining Section — Open Air &amp; Kathiyawadi
         </div>
-        <span style="background:#C8E6C9;color:#2E7D32;font-weight: 500;padding:4px 16px;border-radius:20px;font-size:0.82rem;">
+        <span style="background:#C8E6C9;color:#2E7D32;font-weight:500;padding:4px 16px;border-radius:20px;font-size:0.82rem;border:1.5px solid #A67C1E;">
           ${nonacTables.length} Tables
         </span>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));gap:18px;margin-bottom:32px;">
+      <div class="admin-qr-grid">
         ${nonacTables.map(t => renderCard(t, false, 'Non-AC Dining Hall', '#2E7D32')).join('')}
       </div>
     `;
@@ -4976,15 +5024,15 @@
         }
         const secColor = sec.color || '#E8610A';
         html += `
-      <div style="background:#FFF3E0;border-left:6px solid ${secColor};border-radius:14px;padding:14px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <div style="font-weight: 500;color:#E65100;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
+      <div style="background:#FFF9F2;border:1.5px solid #A67C1E;border-left:6px solid ${secColor};border-radius:14px;padding:14px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;box-shadow:0 3px 12px rgba(166,124,30,0.06);">
+        <div style="font-weight:700;color:#E65100;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
           ${sec.icon || '⛺'} ${sec.name}
         </div>
-        <span style="background:#FFE0B2;color:#E65100;font-weight: 500;padding:4px 16px;border-radius:20px;font-size:0.82rem;">
+        <span style="background:#FFE0B2;color:#E65100;font-weight:500;padding:4px 16px;border-radius:20px;font-size:0.82rem;border:1.5px solid #A67C1E;">
           ${secTables.length} Tables
         </span>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));gap:18px;margin-bottom:32px;">
+      <div class="admin-qr-grid">
         ${secTables.map(t => renderCard(t, false, sec.name, secColor)).join('')}
       </div>
     `;
