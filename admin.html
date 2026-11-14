@@ -3274,58 +3274,51 @@
     </div>
   </div>
 
-  <!-- ─── POS BILL GENERATION SUCCESS MODAL (Direct in-page, NO separate window popup) ─── -->
-  <div id="mbBillSuccessModal" onclick="if(event.target===this) closeMbBillSuccessModal()" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.78);z-index:999999;align-items:center;justify-content:center;backdrop-filter:blur(5px);padding:20px;box-sizing:border-box;">
-    <div style="background:#200505;border:2px solid #A67C1E;border-radius:22px;padding:26px 28px;max-width:480px;width:100%;box-shadow:0 14px 45px rgba(0,0,0,0.75);color:#FFF8E7;font-family:Arial, Helvetica, sans-serif;box-sizing:border-box;">
-      
-      <!-- Modal Header -->
-      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1.5px solid rgba(166,124,30,0.4);padding-bottom:14px;margin-bottom:18px;">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span style="font-size:1.6rem;">🧾</span>
-          <div>
-            <h3 style="margin:0;font-size:1.2rem;font-weight:700;color:#F8D888;">Bill Generated &amp; Printed!</h3>
-            <p id="mbSuccessBillNo" style="margin:2px 0 0;font-size:0.78rem;color:#A5D6A7;font-weight:600;">Bill No: PH000000</p>
-          </div>
-        </div>
-        <button onclick="closeMbBillSuccessModal()" style="background:transparent;border:none;color:#F8D888;font-size:1.4rem;cursor:pointer;padding:4px 8px;line-height:1;">✕</button>
+  <!-- ─── IN-APP BILL RECEIPT VIEW (EMBEDDED DIRECTLY IN SOFTWARE) ─── -->
+  <div id="inAppBillModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#F4EBD9;z-index:999999;flex-direction:column;overflow-y:auto;box-sizing:border-box;">
+    
+    <!-- Top Header Bar -->
+    <div style="background:linear-gradient(135deg,#3A0808,#240404);padding:12px 24px;border-bottom:2px solid #A67C1E;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="logo.png" alt="Patel Hotel Logo" style="width:38px;height:38px;border-radius:50%;border:2px solid #C9A84C;" />
+        <span style="font-size:1.25rem;font-weight:700;color:#F8D888;letter-spacing:1px;font-family:Arial, Helvetica, sans-serif;">PATEL HOTEL — BILL</span>
       </div>
-
-      <!-- Bill Summary Card -->
-      <div style="background:rgba(46,125,50,0.14);border:1.5px solid #4CAF50;border-radius:14px;padding:16px 20px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <div>
-          <div style="font-size:0.74rem;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.8px;">Total Amount</div>
-          <div id="mbSuccessTotal" style="font-size:1.5rem;font-weight:800;color:#A5D6A7;letter-spacing:0.5px;">₹0.00</div>
-        </div>
-        <div style="text-align:right;">
-          <div style="font-size:0.72rem;color:rgba(255,255,255,0.7);text-transform:uppercase;margin-bottom:3px;">Payment Method</div>
-          <span id="mbSuccessPayMode" style="display:inline-block;padding:4px 14px;border-radius:20px;font-size:0.82rem;font-weight:700;background:#2E7D32;color:#fff;">
-            💵 Cash
-          </span>
-        </div>
-      </div>
-
-      <!-- Printing Status Notice -->
-      <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(166,124,30,0.3);border-radius:12px;padding:12px 16px;margin-bottom:20px;font-size:0.82rem;color:#ddd;line-height:1.45;display:flex;align-items:center;gap:10px;">
-        <span style="font-size:1.2rem;">🖨️</span>
-        <div>
-          <span>Receipt sent to printer: <strong id="mbSuccessPrinterName" style="color:#FFE082;">Microsoft Print to PDF</strong>.</span>
-          <div style="font-size:0.74rem;color:#A5D6A7;margin-top:2px;">Sales History updated &amp; cart cleared for next order.</div>
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div style="display:flex;gap:12px;">
-        <button type="button" onclick="reprintLastMbBill()"
-          style="flex:1;padding:11px 16px;font-size:0.86rem;font-weight:600;border-radius:50px;background:rgba(255,255,255,0.1);color:#FFE082;border:1.5px solid #A67C1E;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
-          🖨️ Re-Print Receipt
-        </button>
-        <button type="button" onclick="closeMbBillSuccessModal()"
-          style="flex:1;padding:11px 16px;font-size:0.86rem;font-weight:700;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#200505;border:1.5px solid #A67C1E;cursor:pointer;box-shadow:0 4px 14px rgba(201,168,76,0.35);display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
-          ➕ Next Order
-        </button>
-      </div>
-
+      <button type="button" onclick="closeInAppBillModal()"
+        style="padding:8px 18px;font-size:0.86rem;font-weight:600;border:1.5px solid #A67C1E;color:#FFE082;background:rgba(255,255,255,0.08);border-radius:50px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;">
+        ← Back to Admin
+      </button>
     </div>
+
+    <!-- Action Buttons Bar (Matches screenshot: Thermal Print, Billing Done, Check Printer, Back) -->
+    <div style="padding:14px 20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;background:rgba(201,168,76,0.12);border-bottom:1px solid rgba(166,124,30,0.3);flex-shrink:0;">
+      <button type="button" onclick="printInAppBillThermal()"
+        style="padding:9px 20px;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#200505;border:1.5px solid #A67C1E;font-weight:700;font-size:0.88rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 10px rgba(0,0,0,0.15);">
+        ⚡ Thermal Print
+      </button>
+
+      <button type="button" onclick="closeInAppBillModal()"
+        style="padding:9px 22px;border-radius:50px;background:linear-gradient(135deg,#2E7D32,#1b5e20);color:#fff;border:none;font-weight:700;font-size:0.88rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(46,125,50,0.35);">
+        💳 Billing Done and save data
+      </button>
+
+      <button type="button" onclick="openPosPrinterModal()"
+        style="padding:9px 18px;border-radius:50px;background:rgba(33,150,243,0.12);color:#1976D2;border:1.5px solid #2196F3;font-weight:600;font-size:0.88rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+        🔌 Check Printer
+      </button>
+
+      <button type="button" onclick="closeInAppBillModal()"
+        style="padding:9px 18px;border-radius:50px;background:#fff;color:#7A1414;border:1.5px solid #C62828;font-weight:600;font-size:0.88rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+        ✕ Back to Admin
+      </button>
+    </div>
+
+    <!-- Centered Bill Receipt Area -->
+    <div style="flex:1;padding:24px 16px 40px;display:flex;justify-content:center;align-items:flex-start;">
+      <div id="inAppBillReceiptCard" style="background:#fff;width:100%;max-width:440px;border-radius:18px;border:2px solid #222;box-shadow:0 10px 30px rgba(0,0,0,0.12);padding:24px 22px;color:#000;box-sizing:border-box;">
+        <!-- Dynamically injected receipt content -->
+      </div>
+    </div>
+
   </div>
 
   <div class="modal-overlay" id="orderModal" style="display:none;" onclick="closeModalOutside(event)">
@@ -5409,45 +5402,172 @@
       }
     }
 
-    function openMbBillSuccessModal(bill) {
-      const modal = document.getElementById('mbBillSuccessModal');
-      if (!modal) return;
+    function renderInAppBillReceipt(bill) {
+      const card = document.getElementById('inAppBillReceiptCard');
+      if (!card || !bill) return;
 
-      const noEl = document.getElementById('mbSuccessBillNo');
-      const totalEl = document.getElementById('mbSuccessTotal');
-      const payEl = document.getElementById('mbSuccessPayMode');
-      const printerEl = document.getElementById('mbSuccessPrinterName');
+      const settings = (typeof getSettings === 'function') ? getSettings() : (bill.hotelInfo || {});
+      const hotelName = settings.hotelName || 'PATEL HOTEL';
+      const address = settings.address || 'Beside of pirana gate front of satyamev jayate complex or arise crystal on kamod circle S.P. ring road';
+      const phoneList = [settings.phone || '9978112205', settings.phone2 || '9978112206'].filter(Boolean);
+      const phones = phoneList.join(' / ');
+      const email = settings.email || 'Patelhotel001@gmail.com';
+      const fssai = settings.fssai || '10725026000241';
+      const gstin = settings.gstin || '';
 
+      const now = new Date(bill.billedAt || Date.now());
+      const dateStr = now.toLocaleDateString('en-IN') + ' ' + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      const items = bill.items || bill.placedItems || [];
+      const subtotal = parseFloat(bill.subtotal || bill.total || bill.totalAmount || 0);
       const payMode = bill.paymentMethod || bill.paymentMode || 'Cash';
-      const isOnline = (payMode.toLowerCase() === 'online');
+      const payModeFormatted = (payMode.toLowerCase() === 'cash') ? '💵 CASH' : '📱 ONLINE (UPI / QR)';
 
-      if (noEl) noEl.innerText = 'Bill No: ' + (bill.billNo || 'PH000000');
-      if (totalEl) totalEl.innerText = '₹' + parseFloat(bill.subtotal || bill.total || bill.totalAmount || 0).toFixed(2);
-      if (payEl) {
-        payEl.innerText = isOnline ? '📱 Online / UPI' : '💵 Cash';
-        payEl.style.background = isOnline ? '#1565C0' : '#2E7D32';
-      }
-      if (printerEl) {
-        const cfg = (typeof getPosPrinterConfig === 'function') ? getPosPrinterConfig() : {};
-        printerEl.innerText = cfg.name || 'Microsoft Print to PDF';
-      }
+      let itemsRowsHtml = '';
+      items.forEach(item => {
+        const itemPrice = parseFloat(item.price) || 0;
+        const itemQty = parseInt(item.qty) || 1;
+        const itemTotal = itemPrice * itemQty;
+        itemsRowsHtml += `
+          <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:0.88rem;border-bottom:1px dashed #e0e0e0;">
+            <div style="flex:1;text-align:left;font-weight:600;padding-right:8px;color:#111;">${item.name}</div>
+            <div style="width:36px;text-align:center;font-weight:700;color:#111;">${itemQty}</div>
+            <div style="width:60px;text-align:right;color:#333;">₹${itemPrice.toFixed(2)}</div>
+            <div style="width:70px;text-align:right;font-weight:800;color:#000;">₹${itemTotal.toFixed(2)}</div>
+          </div>
+        `;
+      });
 
+      card.innerHTML = `
+        <!-- Circular Logo -->
+        <div style="text-align:center;margin-bottom:10px;">
+          <img src="bill_logo.png" onerror="this.src='logo.png'" alt="Patel Hotel Logo"
+            style="width:115px;height:115px;object-fit:contain;margin:0 auto;display:block;" />
+        </div>
+
+        <!-- Hotel Name & Address -->
+        <div style="text-align:center;margin-bottom:12px;">
+          <h2 style="font-size:1.5rem;font-weight:900;margin:0 0 5px;letter-spacing:1px;color:#000;">${hotelName}</h2>
+          <div style="font-size:0.8rem;line-height:1.4;margin-bottom:5px;color:#222;font-weight:500;">
+            ${address}
+          </div>
+          <div style="font-size:0.82rem;color:#111;margin-bottom:3px;">
+            <strong>Tel:</strong> ${phones}
+          </div>
+          ${email ? `<div style="font-size:0.8rem;color:#111;margin-bottom:3px;"><strong>Email:</strong> ${email}</div>` : ''}
+          ${gstin ? `<div style="font-size:0.8rem;color:#111;margin-bottom:3px;"><strong>GSTIN:</strong> ${gstin}</div>` : ''}
+        </div>
+
+        <!-- Dashed Divider -->
+        <div style="border-top:1.5px dashed #000;margin:10px 0;"></div>
+
+        <!-- Info Grid -->
+        <div style="font-size:0.86rem;line-height:1.7;margin:6px 0;color:#111;">
+          <div style="display:flex;justify-content:space-between;">
+            <span>Bill No:</span><strong style="color:#000;font-size:0.92rem;">${bill.billNo || 'PH000000'}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span>Table:</span><strong style="color:#000;font-size:0.92rem;">${bill.tableLabel || bill.tableId || 'Counter'}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span>Customer:</span><strong style="color:#000;">${bill.customerName || 'Counter Guest'}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span>Date:</span><span>${dateStr}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span>Payment Mode:</span><strong style="color:#000;">${payModeFormatted}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span>FSSAI No:</span><span>${fssai}</span>
+          </div>
+        </div>
+
+        <!-- Dashed Divider -->
+        <div style="border-top:1.5px dashed #000;margin:10px 0;"></div>
+
+        <!-- Items Table Header -->
+        <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:0.84rem;font-weight:800;border-bottom:1.5px solid #000;color:#000;">
+          <div style="flex:1;text-align:left;">Item</div>
+          <div style="width:36px;text-align:center;">Qty</div>
+          <div style="width:60px;text-align:right;">Rate</div>
+          <div style="width:70px;text-align:right;">Amount</div>
+        </div>
+
+        <!-- Items Rows -->
+        <div style="margin:4px 0;">
+          ${itemsRowsHtml}
+        </div>
+
+        <!-- Dashed Divider -->
+        <div style="border-top:1.5px dashed #000;margin:10px 0;"></div>
+
+        <!-- Grand Total -->
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:1.35rem;font-weight:900;padding:8px 0;color:#000;">
+          <span>TOTAL:</span>
+          <span>₹${subtotal.toFixed(2)}</span>
+        </div>
+
+        <!-- Double Divider -->
+        <div style="border-top:2px solid #000;margin:10px 0;"></div>
+
+        <!-- Footer -->
+        <div style="text-align:center;font-size:0.8rem;line-height:1.5;margin-top:10px;color:#333;">
+          <div style="font-weight:700;margin-bottom:3px;">FSSAI No: ${fssai}</div>
+          <div style="font-weight:700;margin-bottom:2px;">Thank you for dining with us! 🙏</div>
+          <div>Aapka swagat hai! Please pay at the counter.</div>
+          <div style="font-size:0.72rem;margin-top:6px;opacity:0.65;">Official Patel Hotel POS System</div>
+        </div>
+      `;
+    }
+
+    function openInAppBillModal(bill) {
+      const modal = document.getElementById('inAppBillModal');
+      if (!modal) return;
+      lastGeneratedMbBill = bill;
+      window.__lastGeneratedMbBill = bill;
+      renderInAppBillReceipt(bill);
       modal.style.display = 'flex';
+      modal.scrollTop = 0;
+    }
+
+    function openMbBillSuccessModal(bill) {
+      openInAppBillModal(bill);
+    }
+
+    function closeInAppBillModal() {
+      const modal = document.getElementById('inAppBillModal');
+      if (modal) modal.style.display = 'none';
+      if (typeof showToast === 'function') {
+        showToast('✅ Billing completed & saved to Sales History!', 'success');
+      }
     }
 
     function closeMbBillSuccessModal() {
-      const modal = document.getElementById('mbBillSuccessModal');
-      if (modal) modal.style.display = 'none';
+      closeInAppBillModal();
     }
 
-    function reprintLastMbBill() {
+    function printInAppBillThermal() {
       const bill = lastGeneratedMbBill || (function() {
         try { return JSON.parse(localStorage.getItem('patelhotel_current_bill')); } catch(e) { return null; }
       })();
       if (bill) {
         printMbReceiptDirect(bill);
-        if (typeof showToast === 'function') showToast(`🖨️ Re-sent Bill ${bill.billNo} to Printer!`, 'success');
+        if (typeof showToast === 'function') showToast(`⚡ Thermal Print sent to ${bill.billNo}!`, 'success');
       }
+    }
+
+    function printInAppBillSystemDialog() {
+      const bill = lastGeneratedMbBill || (function() {
+        try { return JSON.parse(localStorage.getItem('patelhotel_current_bill')); } catch(e) { return null; }
+      })();
+      if (bill) {
+        printMbReceiptDirect(bill);
+      }
+    }
+
+    function reprintLastMbBill() {
+      printInAppBillThermal();
     }
 
     async function executeMbGenerateBill() {
