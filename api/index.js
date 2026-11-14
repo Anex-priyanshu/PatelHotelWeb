@@ -107,6 +107,51 @@ const REALTIME_SYNC_URL = 'https://ntfy.sh/' + REALTIME_SYNC_TOPIC;
 let memoryOrders = {};
 let memoryStaff = {};
 let memoryLastSync = 0;
+let serverClearedTables = {};
+
+// Helper: Resolve isolated table key family (Strict AC vs Non-AC separation)
+function getTableKeyFamily(tableId) {
+  if (!tableId) return [];
+  const raw = String(tableId).trim();
+  const upper = raw.toUpperCase();
+  const numMatch = raw.match(/\d+/);
+  const num = numMatch ? parseInt(numMatch[0], 10) : null;
+  const numStr = num !== null ? String(num) : '';
+  const numPadded = num !== null ? (num < 10 ? '0' + num : '' + num) : '';
+
+  const isAc = upper.startsWith('AC');
+  const isNonAc = upper.startsWith('T') || upper.startsWith('NON');
+
+  const keys = new Set();
+  keys.add(raw);
+  keys.add(upper);
+  keys.add(raw.toLowerCase());
+
+  if (isAc && num !== null) {
+    keys.add(`AC${num}`);
+    keys.add(`AC-${num}`);
+    keys.add(`AC${numPadded}`);
+    keys.add(`AC-${numPadded}`);
+    keys.add(`ac${num}`);
+    keys.add(`ac-${num}`);
+    keys.add(`ac${numPadded}`);
+    keys.add(`ac-${numPadded}`);
+  } else if (isNonAc && num !== null) {
+    keys.add(`T-${numPadded}`);
+    keys.add(`T${numPadded}`);
+    keys.add(`T-${numStr}`);
+    keys.add(`T${numStr}`);
+    keys.add(`t-${numPadded}`);
+    keys.add(`t${numPadded}`);
+    keys.add(`t-${numStr}`);
+    keys.add(`t${numStr}`);
+  } else if (num !== null) {
+    keys.add(numStr);
+    keys.add(numPadded);
+  }
+
+  return Array.from(keys);
+}
 
 async function broadcastCloudEvent(eventObj) {
   try {
@@ -146,26 +191,43 @@ async function fetchCloudOrders() {
     if (res.ok) {
       const text = await res.text();
       const lines = text.trim().split('\n');
+      const clearedTimes = {};
+
       for (const line of lines) {
         if (!line.trim()) continue;
         try {
           const entry = JSON.parse(line);
           if (entry.event === 'message' && entry.message) {
             const parsed = JSON.parse(entry.message);
-            if (parsed.action === 'ORDER_UPDATE' && parsed.tableId && parsed.order) {
+            const msgTime = parsed.clearedAt || parsed.updatedAt || (entry.time ? entry.time * 1000 : Date.now());
+
+            if ((parsed.action === 'TABLE_CLEAR' || parsed.action === 'TABLE_BILLED') && parsed.tableId) {
+              const family = getTableKeyFamily(parsed.tableId);
+              family.forEach(k => {
+                clearedTimes[k] = Math.max(clearedTimes[k] || 0, msgTime);
+                serverClearedTables[k] = Math.max(serverClearedTables[k] || 0, msgTime);
+                delete memoryOrders[k];
+              });
+            } else if (parsed.action === 'ORDER_UPDATE' && parsed.tableId && parsed.order) {
               const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
-              if (['placed', 'preparing', 'ready', 'served', 'active'].includes(parsed.order.status)) {
+              const clearT = clearedTimes[normKey] || serverClearedTables[normKey] || 0;
+              const ordTime = parsed.order.updatedAt || parsed.updatedAt || msgTime || 0;
+
+              if (ordTime > clearT && ['placed', 'preparing', 'ready', 'served', 'active'].includes(parsed.order.status)) {
                 memoryOrders[normKey] = parsed.order;
               } else {
                 delete memoryOrders[normKey];
               }
-            } else if ((parsed.action === 'TABLE_CLEAR' || parsed.action === 'TABLE_BILLED') && parsed.tableId) {
-              const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
-              delete memoryOrders[normKey];
             } else if (parsed.action === 'SNAPSHOT' && parsed.orders && typeof parsed.orders === 'object') {
               for (const k of Object.keys(parsed.orders)) {
                 const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
-                memoryOrders[normKey] = parsed.orders[k];
+                const clearT = clearedTimes[normKey] || serverClearedTables[normKey] || 0;
+                const o = parsed.orders[k];
+                const ordTime = (o && (o.updatedAt || o.placedAt)) || parsed.updatedAt || 0;
+
+                if (ordTime > clearT && o && ['placed', 'preparing', 'ready', 'served', 'active'].includes(o.status)) {
+                  memoryOrders[normKey] = o;
+                }
               }
             }
           }
@@ -370,16 +432,13 @@ app.post('/api/orders/sync', async (req, res) => {
 app.delete('/api/orders/:tableId', async (req, res) => {
   try {
     let raw = sanitizeText(String(req.params.tableId || ''));
-    let cleanTableId = raw.replace(/^T(\d{2})$/i, 'T-$1');
-    const numOnly = raw.replace(/[^0-9]/g, '');
+    const keysToDelete = getTableKeyFamily(raw);
+    const now = Date.now();
 
     await fetchCloudOrders();
-    const keysToDelete = [raw, cleanTableId, raw.toUpperCase(), cleanTableId.toUpperCase()];
-    if (numOnly) {
-      keysToDelete.push(numOnly, numOnly.padStart(2, '0'), 'AC' + numOnly, 'T-' + numOnly.padStart(2, '0'), 'T' + numOnly.padStart(2, '0'));
-    }
 
     keysToDelete.forEach(k => {
+      serverClearedTables[k] = now;
       delete memoryOrders[k];
     });
 
@@ -387,55 +446,37 @@ app.delete('/api/orders/:tableId', async (req, res) => {
       const o = memoryOrders[k];
       if (o) {
         const oTid = String(o.tableId || '').toUpperCase();
-        const oNum = oTid.replace(/[^0-9]/g, '');
-        if (keysToDelete.includes(oTid) || (numOnly && oNum === numOnly)) {
+        if (keysToDelete.includes(oTid) || keysToDelete.includes(k)) {
           delete memoryOrders[k];
         }
       }
     });
 
     await persistCloudOrders(memoryOrders);
-    res.json({ success: true, tableId: cleanTableId });
+
+    broadcastCloudEvent({
+      action: 'TABLE_CLEAR',
+      tableId: raw,
+      aliases: keysToDelete,
+      clearedAt: now
+    }).catch(() => {});
+
+    res.json({ success: true, tableId: raw, clearedAt: now });
   } catch (err) {
     res.status(500).json({ error: 'Failed to clear order' });
-  }
-});
-
-// ─── API: Trigger Cloud Janitor & Local Archival Sweep ────────────
-app.post('/api/desktop/trigger-archive', async (req, res) => {
-  try {
-    await fetchCloudOrders();
-    const active = {};
-    let archivedCount = 0;
-    Object.keys(memoryOrders).forEach(k => {
-      const o = memoryOrders[k];
-      if (o && o.status !== 'billed' && o.status !== 'empty' && ((o.placedItems && o.placedItems.length > 0) || (o.items && o.items.length > 0))) {
-        active[k] = o;
-      } else {
-        archivedCount++;
-      }
-    });
-    memoryOrders = active;
-    await persistCloudOrders(memoryOrders);
-    res.json({ success: true, archivedCount, activeRemaining: Object.keys(active).length });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
   }
 });
 
 app.post('/api/orders/clear/:tableId', async (req, res) => {
   try {
     let raw = sanitizeText(String(req.params.tableId || ''));
-    let cleanTableId = raw.replace(/^T(\d{2})$/i, 'T-$1');
-    const numOnly = raw.replace(/[^0-9]/g, '');
+    const keysToDelete = getTableKeyFamily(raw);
+    const now = Date.now();
 
     await fetchCloudOrders();
-    const keysToDelete = [raw, cleanTableId, raw.toUpperCase(), cleanTableId.toUpperCase()];
-    if (numOnly) {
-      keysToDelete.push(numOnly, numOnly.padStart(2, '0'), 'AC' + numOnly, 'T-' + numOnly.padStart(2, '0'), 'T' + numOnly.padStart(2, '0'));
-    }
 
     keysToDelete.forEach(k => {
+      serverClearedTables[k] = now;
       delete memoryOrders[k];
     });
 
@@ -443,15 +484,22 @@ app.post('/api/orders/clear/:tableId', async (req, res) => {
       const o = memoryOrders[k];
       if (o) {
         const oTid = String(o.tableId || '').toUpperCase();
-        const oNum = oTid.replace(/[^0-9]/g, '');
-        if (keysToDelete.includes(oTid) || (numOnly && oNum === numOnly)) {
+        if (keysToDelete.includes(oTid) || keysToDelete.includes(k)) {
           delete memoryOrders[k];
         }
       }
     });
 
     await persistCloudOrders(memoryOrders);
-    res.json({ success: true, tableId: cleanTableId });
+
+    broadcastCloudEvent({
+      action: 'TABLE_CLEAR',
+      tableId: raw,
+      aliases: keysToDelete,
+      clearedAt: now
+    }).catch(() => {});
+
+    res.json({ success: true, tableId: raw, clearedAt: now });
   } catch (err) {
     res.status(500).json({ error: 'Failed to clear order' });
   }
@@ -492,6 +540,15 @@ app.get('/api/orders', async (req, res) => {
       const order = memoryOrders[key];
       const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
       if (order && order.status !== 'billed' && order.status !== 'empty') {
+        // Enforce Server Tombstone: If order timestamp <= clear time, discard ghost order
+        const clearTime = Math.max(serverClearedTables[key] || 0, serverClearedTables[normKey] || 0);
+        const ordTime = order.updatedAt || order.placedAt || 0;
+        const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
+        if (clearTime > 0 && ordTimeMs <= clearTime) {
+          delete memoryOrders[key];
+          return;
+        }
+
         const placed = order.placedItems || order.items || [];
         if (placed.length > 0) {
           let total = order.totalAmount || 0;

@@ -4348,6 +4348,147 @@
 
     window.ALL_TABLES = getAllTablesDynamic();
 
+    // ─── Table Key Family Isolation Engine ────────────────────────
+    function getTableKeyFamily(tableId) {
+      if (!tableId) return [];
+      const raw = String(tableId).trim();
+      const upper = raw.toUpperCase();
+      const numMatch = raw.match(/\d+/);
+      const num = numMatch ? parseInt(numMatch[0], 10) : null;
+      const numStr = num !== null ? String(num) : '';
+      const numPadded = num !== null ? (num < 10 ? '0' + num : '' + num) : '';
+
+      const isAc = upper.startsWith('AC');
+      const isNonAc = upper.startsWith('T') || upper.startsWith('NON');
+
+      const keys = new Set();
+      keys.add(raw);
+      keys.add(upper);
+      keys.add(raw.toLowerCase());
+
+      if (isAc && num !== null) {
+        keys.add(`AC${num}`);
+        keys.add(`AC-${num}`);
+        keys.add(`AC${numPadded}`);
+        keys.add(`AC-${numPadded}`);
+        keys.add(`ac${num}`);
+        keys.add(`ac-${num}`);
+        keys.add(`ac${numPadded}`);
+        keys.add(`ac-${numPadded}`);
+        keys.add(`Table ${num} (AC)`);
+        keys.add(`Table ${num} AC`);
+      } else if (isNonAc && num !== null) {
+        keys.add(`T-${numPadded}`);
+        keys.add(`T${numPadded}`);
+        keys.add(`T-${numStr}`);
+        keys.add(`T${numStr}`);
+        keys.add(`t-${numPadded}`);
+        keys.add(`t${numPadded}`);
+        keys.add(`t-${numStr}`);
+        keys.add(`t${numStr}`);
+        keys.add(`Table ${num}`);
+        keys.add(`Table T-${numPadded}`);
+      } else if (num !== null) {
+        keys.add(numStr);
+        keys.add(numPadded);
+      }
+
+      return Array.from(keys);
+    }
+    window.getTableKeyFamily = getTableKeyFamily;
+
+    // ─── Table Clear Tombstone Engine ──────────────────────────────
+    const TOMBSTONE_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes protection window
+
+    function getClearedTablesTombstones() {
+      try {
+        const raw = localStorage.getItem('patelhotel_cleared_tables');
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return {};
+        const now = Date.now();
+        const active = {};
+        let changed = false;
+        Object.keys(parsed).forEach(k => {
+          if (now - parsed[k] < TOMBSTONE_EXPIRY_MS) {
+            active[k] = parsed[k];
+          } else {
+            changed = true;
+          }
+        });
+        if (changed) {
+          localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(active));
+        }
+        return active;
+      } catch(e) {
+        return {};
+      }
+    }
+    window.getClearedTablesTombstones = getClearedTablesTombstones;
+
+    function recordTableClearTombstone(tableId) {
+      if (!tableId) return;
+      const family = getTableKeyFamily(tableId);
+      const now = Date.now();
+      const current = getClearedTablesTombstones();
+      family.forEach(k => {
+        current[k] = now;
+      });
+      try {
+        localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(current));
+      } catch(e) {}
+      window.__clearedTablesTombstones = current;
+    }
+    window.recordTableClearTombstone = recordTableClearTombstone;
+
+    function removeTableClearTombstone(tableId) {
+      if (!tableId) return;
+      const family = getTableKeyFamily(tableId);
+      const current = getClearedTablesTombstones();
+      family.forEach(k => {
+        delete current[k];
+      });
+      try {
+        localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(current));
+      } catch(e) {}
+      window.__clearedTablesTombstones = current;
+    }
+    window.removeTableClearTombstone = removeTableClearTombstone;
+
+    function isTableTombstoned(tableId, incomingOrder = null) {
+      if (!tableId) return false;
+      const family = getTableKeyFamily(tableId);
+      const tombstones = window.__clearedTablesTombstones || getClearedTablesTombstones();
+
+      let maxClearedTime = 0;
+      family.forEach(k => {
+        if (tombstones[k] && tombstones[k] > maxClearedTime) {
+          maxClearedTime = tombstones[k];
+        }
+      });
+
+      if (!maxClearedTime) return false;
+      if (Date.now() - maxClearedTime > TOMBSTONE_EXPIRY_MS) return false;
+
+      if (!incomingOrder) return true;
+
+      const ordTime = incomingOrder.updatedAt 
+        ? (typeof incomingOrder.updatedAt === 'number' ? incomingOrder.updatedAt : new Date(incomingOrder.updatedAt).getTime())
+        : (incomingOrder.placedAt ? new Date(incomingOrder.placedAt).getTime() : 0);
+
+      if (ordTime <= maxClearedTime) {
+        return true; // Tombstoned!
+      }
+
+      if (ordTime > maxClearedTime && ['placed', 'preparing', 'ready', 'served', 'active'].includes(incomingOrder.status)) {
+        removeTableClearTombstone(tableId);
+        return false;
+      }
+
+      return true;
+    }
+    window.isTableTombstoned = isTableTombstoned;
+
     function getSafeMenuData() {
       try {
         if (typeof window.MENU_DATA !== 'undefined' && window.MENU_DATA && window.MENU_DATA.items && window.MENU_DATA.items.length) {
@@ -7382,15 +7523,18 @@
       const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
 
       tables.forEach(t => {
-        // Robust ID lookup across AC1, T-01, T01, etc.
-        const order = orders[t.id] ||
-          orders[t.id.replace('-', '')] ||
-          orders[t.id.replace('T-', 'T')] ||
-          orders[t.id.replace(/^T-?0?/, '')] ||
-          { status: 'empty', items: [] };
+        // Isolated ID lookup strictly within table's family (Zero AC vs Non-AC collision)
+        const family = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(t.id) : [t.id, t.id.replace('-', '')];
+        let order = null;
+        for (const k of family) {
+          if (orders[k]) { order = orders[k]; break; }
+        }
+        if (!order) order = { status: 'empty', items: [] };
 
+        // Tombstone Check: If table was recently cleared, force clean Available state
+        const tombstoned = (typeof isTableTombstoned === 'function') ? isTableTombstoned(t.id, order) : false;
         const placed = order.placedItems || order.items || [];
-        const isBilledOrEmpty = (order.status === 'empty' || order.status === 'billed' || order.status === 'ordering');
+        const isBilledOrEmpty = tombstoned || (order.status === 'empty' || order.status === 'billed' || order.status === 'ordering');
         const effectiveStatus = (isBilledOrEmpty || placed.length === 0) ? 'empty' : (order.status || 'placed');
         const hasOrder = effectiveStatus !== 'empty';
 
@@ -7408,7 +7552,7 @@
       <div class="item-count" style="font-size:0.8rem;color:#666;font-weight:500;">${displayItemCount}</div>
       ${displayAmount}
     `;
-        card.onclick = () => openTableModal(t.id, (order && order.status !== 'empty') ? order : null);
+        card.onclick = () => openTableModal(t.id, (order && order.status !== 'empty' && !tombstoned) ? order : null);
         container.appendChild(card);
       });
     }
@@ -9398,8 +9542,19 @@
       const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
       const allTables = (typeof ALL_TABLES !== 'undefined' && Array.isArray(ALL_TABLES)) ? ALL_TABLES : [];
       const activeOrders = allTables
-        .map(t => ({ table: t, order: orders[t.id] || orders[t.id.replace('-', '')] }))
-        .filter(({ order }) => order && ['placed', 'preparing', 'ready', 'served', 'active'].includes(order.status) && (order.placedItems || order.items || []).length > 0);
+        .map(t => {
+          const family = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(t.id) : [t.id];
+          let order = null;
+          for (const k of family) {
+            if (orders[k]) { order = orders[k]; break; }
+          }
+          return { table: t, order };
+        })
+        .filter(({ table, order }) => {
+          if (!order) return false;
+          if (typeof isTableTombstoned === 'function' && isTableTombstoned(table.id, order)) return false;
+          return ['placed', 'preparing', 'ready', 'served', 'active'].includes(order.status) && (order.placedItems || order.items || []).length > 0;
+        });
 
       const container = document.getElementById('activeOrdersList');
       if (!container) return;
@@ -9704,34 +9859,24 @@
     function openTableModal(tableId, passedOrder = null) {
       try {
         const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
-        let order = passedOrder || (window.__activeOrdersCache && (window.__activeOrdersCache[tableId] || window.__activeOrdersCache[String(tableId).replace('-', '')]));
-
-        if (!order || (order.status === 'empty' && (!order.placedItems || order.placedItems.length === 0) && (!order.batches || order.batches.length === 0))) {
-          if (typeof getTableOrder === 'function') {
-            order = getTableOrder(tableId);
-          }
-        }
-
         const cleanTid = String(tableId || '').trim();
-        const upperTid = cleanTid.toUpperCase();
-        const numOnly = cleanTid.replace(/[^0-9]/g, '');
-        const withHyphen = upperTid.replace(/^T(\d{2})$/i, 'T-$1');
-        const noHyphen = upperTid.replace(/-/g, '');
+        const family = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(cleanTid) : [cleanTid];
+        const tombstoned = (typeof isTableTombstoned === 'function') ? isTableTombstoned(cleanTid) : false;
 
-        if (!order || order.status === 'empty' || ((!order.placedItems || order.placedItems.length === 0) && (!order.items || order.items.length === 0) && (!order.batches || order.batches.length === 0))) {
-          order = orders[cleanTid] || orders[upperTid] || orders[withHyphen] || orders[noHyphen];
-          if (!order && numOnly) {
-            order = orders['AC' + numOnly] || orders['T-' + numOnly.padStart(2, '0')] || orders['T' + numOnly.padStart(2, '0')] || orders[numOnly];
+        let order = passedOrder || (window.__activeOrdersCache && (window.__activeOrdersCache[cleanTid] || window.__activeOrdersCache[String(cleanTid).replace('-', '')]));
+
+        if (tombstoned) {
+          order = { status: 'empty', items: [], placedItems: [], batches: [] };
+        } else {
+          if (!order || (order.status === 'empty' && (!order.placedItems || order.placedItems.length === 0) && (!order.batches || order.batches.length === 0))) {
+            if (typeof getTableOrder === 'function') {
+              order = getTableOrder(cleanTid);
+            }
           }
-          if (!order) {
-            for (const k of Object.keys(orders)) {
-              const o = orders[k];
-              if (o && (o.tableId === cleanTid || o.tableId === upperTid || o.tableId === withHyphen || o.tableId === noHyphen ||
-                        String(o.tableId || '').replace(/[^0-9]/g, '') === numOnly ||
-                        (o.orderCode && o.orderCode.includes(upperTid)))) {
-                order = o;
-                break;
-              }
+
+          if (!order || order.status === 'empty' || ((!order.placedItems || order.placedItems.length === 0) && (!order.items || order.items.length === 0) && (!order.batches || order.batches.length === 0))) {
+            for (const k of family) {
+              if (orders[k]) { order = orders[k]; break; }
             }
           }
         }
@@ -9917,32 +10062,13 @@
         if (m) m.style.display = 'none';
 
         const cleanTid = String(tableId || '').trim();
-        const upperTid = cleanTid.toUpperCase();
-        const numOnly = cleanTid.replace(/[^0-9]/g, '');
-        const withHyphen = upperTid.replace(/^T(\d{2})$/i, 'T-$1');
-        const noHyphen = upperTid.replace(/-/g, '');
-        const ordTableId = (passedOrder && passedOrder.tableId) ? String(passedOrder.tableId).trim() : '';
-        const ordCode = (passedOrder && passedOrder.orderCode) ? String(passedOrder.orderCode).trim() : '';
+        const keysToDelete = (typeof getTableKeyFamily === 'function') 
+          ? getTableKeyFamily(cleanTid) 
+          : [cleanTid, cleanTid.toUpperCase(), cleanTid.toLowerCase()];
 
-        // Collect all possible table key variations
-        const keysToDelete = new Set([
-          cleanTid,
-          upperTid,
-          cleanTid.toLowerCase(),
-          withHyphen,
-          noHyphen,
-          ordTableId,
-          ordTableId.toUpperCase(),
-          ordTableId.toLowerCase()
-        ]);
-        if (numOnly) {
-          keysToDelete.add(numOnly);
-          keysToDelete.add(numOnly.padStart(2, '0'));
-          keysToDelete.add('AC' + numOnly);
-          keysToDelete.add('T-' + numOnly.padStart(2, '0'));
-          keysToDelete.add('T' + numOnly.padStart(2, '0'));
-          keysToDelete.add('T-' + numOnly);
-          keysToDelete.add('T' + numOnly);
+        // Record Tombstone immediately
+        if (typeof recordTableClearTombstone === 'function') {
+          recordTableClearTombstone(cleanTid);
         }
 
         // 2. Clear from localStorage orders store
@@ -9951,13 +10077,12 @@
           if (k) delete all[k];
         });
 
-        // Purge any order matching tableId or number or orderCode
+        // Purge any order matching this table family
         Object.keys(all).forEach(k => {
           const o = all[k];
           if (!o) return;
-          const oTid = String(o.tableId || '').trim().toUpperCase();
-          const oNum = oTid.replace(/[^0-9]/g, '');
-          if (keysToDelete.has(oTid) || (numOnly && oNum === numOnly) || (ordCode && o.orderCode === ordCode)) {
+          const oTid = String(o.tableId || '').trim();
+          if (keysToDelete.includes(oTid) || (passedOrder && passedOrder.orderCode && o.orderCode === passedOrder.orderCode)) {
             delete all[k];
           }
         });
@@ -9976,9 +10101,8 @@
           Object.keys(window.__activeOrdersCache).forEach(k => {
             const o = window.__activeOrdersCache[k];
             if (!o) return;
-            const oTid = String(o.tableId || '').trim().toUpperCase();
-            const oNum = oTid.replace(/[^0-9]/g, '');
-            if (keysToDelete.has(oTid) || (numOnly && oNum === numOnly) || (ordCode && o.orderCode === ordCode)) {
+            const oTid = String(o.tableId || '').trim();
+            if (keysToDelete.includes(oTid) || (passedOrder && passedOrder.orderCode && o.orderCode === passedOrder.orderCode)) {
               delete window.__activeOrdersCache[k];
             }
           });
@@ -9998,7 +10122,7 @@
         lastActiveOrdersHash = '';
         _lastDiningSectionsStateKey = '';
 
-        // 6. Force immediate UI re-render
+        // 6. Force immediate UI re-render (0ms latency)
         renderAll();
         if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
         if (typeof recordSecurityAuditLog === 'function') {
@@ -10029,23 +10153,14 @@
         if (typeof clearTable === 'function') {
           try {
             await clearTable(cleanTid);
-            if (withHyphen !== cleanTid) await clearTable(withHyphen);
-            if (ordTableId && ordTableId !== cleanTid) await clearTable(ordTableId);
           } catch(e) {}
         }
 
-        // 9. Call backend API DELETE to purge from server memory
+        // 9. Call backend API DELETE & CLEAR to purge from server memory
         const apiCalls = [
           fetch(`/api/orders/${encodeURIComponent(cleanTid)}`, { method: 'DELETE' }),
-          fetch(`/api/orders/${encodeURIComponent(withHyphen)}`, { method: 'DELETE' })
+          fetch(`/api/orders/clear/${encodeURIComponent(cleanTid)}`, { method: 'POST' })
         ];
-        if (ordTableId) {
-          apiCalls.push(fetch(`/api/orders/${encodeURIComponent(ordTableId)}`, { method: 'DELETE' }));
-        }
-        if (numOnly) {
-          apiCalls.push(fetch(`/api/orders/AC${numOnly}`, { method: 'DELETE' }));
-          apiCalls.push(fetch(`/api/orders/T-${numOnly.padStart(2, '0')}`, { method: 'DELETE' }));
-        }
         Promise.all(apiCalls.map(p => p.catch(() => {}))).catch(() => {});
 
         // 10. Final UI Sync & Success Toast
@@ -10187,9 +10302,15 @@
           '👑 Admin (Mere)'
         );
       }
+      if (typeof recordTableClearTombstone === 'function') {
+        recordTableClearTombstone(tableId);
+      }
       await clearTable(tableId);
       closeModal();
+      lastRenderedOrdersHash = '';
+      lastActiveOrdersHash = '';
       renderAll();
+      if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
       showToast(`💳 Billing Done! ₹${finalTotal.toFixed(2)} added to Total Revenue!`, 'success');
     }
 
@@ -10720,12 +10841,13 @@
     // ─── Actions ──────────────────────────────────────────────────
     async function doMarkReady(id, batchCode = '') {
       try {
-        // 1. Instant local order mutation for zero-latency UI response
+        const family = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(id) : [id];
         let order = (window.__activeOrdersCache && (window.__activeOrdersCache[id] || window.__activeOrdersCache[String(id).replace('-', '')])) || (typeof getTableOrder === 'function' ? getTableOrder(id) : null);
         if (!order || order.status === 'empty') {
           const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
-          const numOnly = String(id || '').replace(/[^0-9]/g, '');
-          order = orders[id] || orders['AC' + numOnly] || orders['T-' + numOnly.padStart(2, '0')] || orders[numOnly];
+          for (const k of family) {
+            if (orders[k]) { order = orders[k]; break; }
+          }
         }
 
         if (order) {
@@ -10772,11 +10894,13 @@
 
     async function doMarkServed(id, batchCode = '') {
       try {
+        const family = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(id) : [id];
         let order = (window.__activeOrdersCache && (window.__activeOrdersCache[id] || window.__activeOrdersCache[String(id).replace('-', '')])) || (typeof getTableOrder === 'function' ? getTableOrder(id) : null);
         if (!order || order.status === 'empty') {
           const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
-          const numOnly = String(id || '').replace(/[^0-9]/g, '');
-          order = orders[id] || orders['AC' + numOnly] || orders['T-' + numOnly.padStart(2, '0')] || orders[numOnly];
+          for (const k of family) {
+            if (orders[k]) { order = orders[k]; break; }
+          }
         }
 
         if (order) {
@@ -10826,21 +10950,19 @@
       try {
         if (!tableId) return;
         const cleanId = String(tableId).trim();
-        const normId = cleanId.replace(/^T(\d{2})$/i, 'T-$1');
+        const family = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(cleanId) : [cleanId];
 
         // 1. Order lookup: check active cache, getTableOrder, and getAllOrders
-        let order = (window.__activeOrdersCache && (window.__activeOrdersCache[cleanId] || window.__activeOrdersCache[normId] || window.__activeOrdersCache[String(cleanId).replace('-', '')])) || null;
+        let order = (window.__activeOrdersCache && (window.__activeOrdersCache[cleanId] || window.__activeOrdersCache[String(cleanId).replace('-', '')])) || null;
 
         if (!order || order.status === 'empty') {
           order = (typeof getTableOrder === 'function') ? getTableOrder(cleanId) : null;
         }
         if (!order || order.status === 'empty') {
-          order = (typeof getTableOrder === 'function') ? getTableOrder(normId) : null;
-        }
-        if (!order || order.status === 'empty') {
           const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
-          const numOnly = String(cleanId || '').replace(/[^0-9]/g, '');
-          order = orders[cleanId] || orders[normId] || orders['AC' + numOnly] || orders['T-' + numOnly.padStart(2, '0')] || orders[numOnly];
+          for (const k of family) {
+            if (orders[k]) { order = orders[k]; break; }
+          }
         }
 
         if (!order) {
@@ -10904,7 +11026,7 @@
 
         // 5. Save into Sales History & Total Revenue
         const allTables = typeof ALL_TABLES !== 'undefined' ? ALL_TABLES : [];
-        const tInfo = allTables.find(t => t.id === cleanId || t.id === normId || t.id === cleanId.replace('-', ''));
+        const tInfo = allTables.find(t => t.id === cleanId || t.id === cleanId.replace('-', ''));
         const billId = bill.billNo || ('BILL-' + Math.floor(100000 + Math.random() * 900000));
         const entry = {
           id: billId,
@@ -10921,19 +11043,20 @@
           saveSalesHistoryEntry(entry);
         }
 
-        // 6. Clear table from active orders
+        // 6. Clear table from active orders with Tombstone
+        if (typeof recordTableClearTombstone === 'function') {
+          recordTableClearTombstone(cleanId);
+        }
         if (typeof clearTable === 'function') {
           await clearTable(cleanId);
-          if (normId !== cleanId) await clearTable(normId);
         }
 
         // 7. Update UI
         if (typeof closeModal === 'function') closeModal();
+        lastRenderedOrdersHash = '';
+        lastActiveOrdersHash = '';
         if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
         if (typeof renderAll === 'function') renderAll();
-        if (typeof syncAndRenderAll === 'function') {
-          await syncAndRenderAll(true);
-        }
 
         if (typeof showToast === 'function') {
           showToast(`🧾 Bill Generated (₹${finalTotal.toFixed(2)})! Opening print invoice...`, 'success');

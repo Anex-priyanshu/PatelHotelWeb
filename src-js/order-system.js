@@ -424,34 +424,178 @@ function saveAllOrders(orders) {
   }
 }
 
+// Helper: Resolve isolated table key family (Strict AC vs Non-AC separation)
+function getTableKeyFamily(tableId) {
+  if (!tableId) return [];
+  const raw = String(tableId).trim();
+  const upper = raw.toUpperCase();
+  const numMatch = raw.match(/\d+/);
+  const num = numMatch ? parseInt(numMatch[0], 10) : null;
+  const numStr = num !== null ? String(num) : '';
+  const numPadded = num !== null ? (num < 10 ? '0' + num : '' + num) : '';
+
+  const isAc = upper.startsWith('AC');
+  const isNonAc = upper.startsWith('T') || upper.startsWith('NON');
+
+  const keys = new Set();
+  keys.add(raw);
+  keys.add(upper);
+  keys.add(raw.toLowerCase());
+
+  if (isAc && num !== null) {
+    keys.add(`AC${num}`);
+    keys.add(`AC-${num}`);
+    keys.add(`AC${numPadded}`);
+    keys.add(`AC-${numPadded}`);
+    keys.add(`ac${num}`);
+    keys.add(`ac-${num}`);
+    keys.add(`ac${numPadded}`);
+    keys.add(`ac-${numPadded}`);
+    keys.add(`Table ${num} (AC)`);
+    keys.add(`Table ${num} AC`);
+  } else if (isNonAc && num !== null) {
+    keys.add(`T-${numPadded}`);
+    keys.add(`T${numPadded}`);
+    keys.add(`T-${numStr}`);
+    keys.add(`T${numStr}`);
+    keys.add(`t-${numPadded}`);
+    keys.add(`t${numPadded}`);
+    keys.add(`t-${numStr}`);
+    keys.add(`t${numStr}`);
+    keys.add(`Table ${num}`);
+    keys.add(`Table T-${numPadded}`);
+  } else if (num !== null) {
+    keys.add(numStr);
+    keys.add(numPadded);
+  }
+
+  return Array.from(keys);
+}
+
+// ─── Table Clear Tombstone Engine ──────────────────────────────
+const TOMBSTONE_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes protection window
+
+function getClearedTablesTombstones() {
+  try {
+    const raw = localStorage.getItem('patelhotel_cleared_tables');
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const now = Date.now();
+    const active = {};
+    let changed = false;
+    Object.keys(parsed).forEach(k => {
+      if (now - parsed[k] < TOMBSTONE_EXPIRY_MS) {
+        active[k] = parsed[k];
+      } else {
+        changed = true;
+      }
+    });
+    if (changed) {
+      localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(active));
+    }
+    return active;
+  } catch(e) {
+    return {};
+  }
+}
+
+function recordTableClearTombstone(tableId) {
+  if (!tableId) return;
+  const family = getTableKeyFamily(tableId);
+  const now = Date.now();
+  const current = getClearedTablesTombstones();
+  family.forEach(k => {
+    current[k] = now;
+  });
+  try {
+    localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(current));
+  } catch(e) {}
+  if (typeof window !== 'undefined') {
+    window.__clearedTablesTombstones = current;
+  }
+}
+
+function removeTableClearTombstone(tableId) {
+  if (!tableId) return;
+  const family = getTableKeyFamily(tableId);
+  const current = getClearedTablesTombstones();
+  family.forEach(k => {
+    delete current[k];
+  });
+  try {
+    localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(current));
+  } catch(e) {}
+  if (typeof window !== 'undefined') {
+    window.__clearedTablesTombstones = current;
+  }
+}
+
+function isTableTombstoned(tableId, incomingOrder = null) {
+  if (!tableId) return false;
+  const family = getTableKeyFamily(tableId);
+  const tombstones = (typeof window !== 'undefined' && window.__clearedTablesTombstones) 
+    ? window.__clearedTablesTombstones 
+    : getClearedTablesTombstones();
+
+  let maxClearedTime = 0;
+  family.forEach(k => {
+    if (tombstones[k] && tombstones[k] > maxClearedTime) {
+      maxClearedTime = tombstones[k];
+    }
+  });
+
+  if (!maxClearedTime) return false;
+  if (Date.now() - maxClearedTime > TOMBSTONE_EXPIRY_MS) return false;
+
+  if (!incomingOrder) return true;
+
+  const ordTime = incomingOrder.updatedAt 
+    ? (typeof incomingOrder.updatedAt === 'number' ? incomingOrder.updatedAt : new Date(incomingOrder.updatedAt).getTime())
+    : (incomingOrder.placedAt ? new Date(incomingOrder.placedAt).getTime() : 0);
+
+  if (ordTime <= maxClearedTime) {
+    return true; // Tombstoned!
+  }
+
+  if (ordTime > maxClearedTime && ['placed', 'preparing', 'ready', 'served', 'active'].includes(incomingOrder.status)) {
+    removeTableClearTombstone(tableId);
+    return false;
+  }
+
+  return true;
+}
+
 function getTableOrder(tableId) {
   if (!tableId) tableId = 'AC1';
   const clean = String(tableId).trim();
-  const upper = clean.toUpperCase();
-  const withHyphen = upper.replace(/^T(\d{2})$/i, 'T-$1');
-  const noHyphen = upper.replace(/-/g, '');
-  const numOnly = clean.replace(/[^0-9]/g, '');
-
+  const family = getTableKeyFamily(clean);
   const all = getAllOrders();
-  let order = all[clean] || all[upper] || all[withHyphen] || all[noHyphen];
 
-  if (!order && numOnly) {
-    order = all['AC' + numOnly] || all['T-' + numOnly.padStart(2, '0')] || all['T' + numOnly.padStart(2, '0')] || all[numOnly];
+  let order = null;
+  for (const k of family) {
+    if (all[k]) {
+      order = all[k];
+      break;
+    }
   }
 
   if (!order) {
     for (const k of Object.keys(all)) {
       const o = all[k];
-      if (o && (o.tableId === clean || o.tableId === upper || o.tableId === withHyphen || o.tableId === noHyphen ||
-                String(o.tableId || '').replace(/[^0-9]/g, '') === numOnly)) {
+      if (o && family.includes(String(o.tableId || '').trim())) {
         order = o;
         break;
       }
     }
   }
 
-  if (!order || order.status === 'billed') {
-    return { tableId: withHyphen, items: [], placedItems: [], draftItems: [], status: 'empty', createdAt: null, customerName: '' };
+  if (isTableTombstoned(clean, order)) {
+    return { tableId: clean, items: [], placedItems: [], draftItems: [], status: 'empty', createdAt: null, customerName: '' };
+  }
+
+  if (!order || order.status === 'billed' || order.status === 'empty') {
+    return { tableId: clean, items: [], placedItems: [], draftItems: [], status: 'empty', createdAt: null, customerName: '' };
   }
 
   // Robust item extraction from placedItems, items, or batches
@@ -615,48 +759,65 @@ async function fetchOrdersFromCloud() {
           const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
           normalized[normKey] = data[key];
         }
-        if (Object.keys(normalized).length > 0) return normalized;
+        // Authoritative cloud response (even if empty {} - empty means 0 active tables, do not revive old history!)
+        return normalized;
       }
     }
   } catch (e) { }
 
-  // 2. Poll Realtime Stream for all recent events (last 12h) to hydrate active tables
+  // 2. Poll Realtime Stream for all recent events (last 12h) ONLY if backend API is unreachable
   try {
     const res = await fetch(`${REALTIME_SYNC_URL}/json?poll=1`, { cache: 'no-store' });
     if (res.ok) {
       const text = await res.text();
       const lines = text.trim().split('\n');
       const rebuilt = {};
+      const clearedTableTimes = {};
+
       for (const line of lines) {
         if (!line.trim()) continue;
         try {
           const entry = JSON.parse(line);
           if (entry.event === 'message' && entry.message) {
             const parsed = JSON.parse(entry.message);
-            if (parsed.action === 'ORDER_UPDATE' && parsed.tableId && parsed.order) {
+            const msgTime = parsed.clearedAt || parsed.updatedAt || (entry.time ? entry.time * 1000 : Date.now());
+
+            if ((parsed.action === 'TABLE_CLEAR' || parsed.action === 'TABLE_BILLED') && parsed.tableId) {
+              const family = getTableKeyFamily(parsed.tableId);
+              family.forEach(k => {
+                clearedTableTimes[k] = Math.max(clearedTableTimes[k] || 0, msgTime);
+                delete rebuilt[k];
+              });
+            } else if (parsed.action === 'ORDER_UPDATE' && parsed.tableId && parsed.order) {
               const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
-              if (['placed', 'preparing', 'ready', 'served', 'active'].includes(parsed.order.status)) {
+              const clearT = clearedTableTimes[normKey] || 0;
+              const ordTime = parsed.order.updatedAt || parsed.updatedAt || msgTime || 0;
+
+              if (ordTime > clearT && ['placed', 'preparing', 'ready', 'served', 'active'].includes(parsed.order.status)) {
                 rebuilt[normKey] = parsed.order;
               } else {
                 delete rebuilt[normKey];
               }
-            } else if ((parsed.action === 'TABLE_CLEAR' || parsed.action === 'TABLE_BILLED') && parsed.tableId) {
-              const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
-              delete rebuilt[normKey];
             } else if (parsed.action === 'SNAPSHOT' && parsed.orders && typeof parsed.orders === 'object') {
               for (const k of Object.keys(parsed.orders)) {
                 const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
-                rebuilt[normKey] = parsed.orders[k];
+                const clearT = clearedTableTimes[normKey] || 0;
+                const o = parsed.orders[k];
+                const ordTime = (o && (o.updatedAt || o.placedAt)) || parsed.updatedAt || 0;
+
+                if (ordTime > clearT && o && ['placed', 'preparing', 'ready', 'served', 'active'].includes(o.status)) {
+                  rebuilt[normKey] = o;
+                }
               }
             }
           }
         } catch (_) {}
       }
-      if (Object.keys(rebuilt).length > 0) return rebuilt;
+      return rebuilt;
     }
   } catch (e) { }
 
-  return null;
+  return {};
 }
 
 // ─── Realtime Server-Sent Events (SSE) Live Stream Listener ─────────
@@ -690,6 +851,8 @@ function handleIncomingRealtimeEvent(evt) {
   if (evt.action === 'ORDER_UPDATE' && evt.tableId && evt.order) {
     const tId = evt.tableId.replace(/^T(\d{2})$/i, 'T-$1');
     const newOrd = evt.order;
+    if (isTableTombstoned(tId, newOrd)) return;
+
     if (['placed', 'preparing', 'ready', 'served', 'active'].includes(newOrd.status)) {
       if (JSON.stringify(local[tId]) !== JSON.stringify(newOrd)) {
         local[tId] = newOrd;
@@ -702,16 +865,21 @@ function handleIncomingRealtimeEvent(evt) {
       }
     }
   } else if ((evt.action === 'TABLE_CLEAR' || evt.action === 'TABLE_BILLED') && evt.tableId) {
-    const tId = evt.tableId.replace(/^T(\d{2})$/i, 'T-$1');
-    if (local[tId]) {
-      delete local[tId];
-      changed = true;
-    }
+    recordTableClearTombstone(evt.tableId);
+    const family = getTableKeyFamily(evt.tableId);
+    family.forEach(k => {
+      if (local[k]) {
+        delete local[k];
+        changed = true;
+      }
+    });
   } else if (evt.action === 'SNAPSHOT' && evt.orders && typeof evt.orders === 'object') {
     Object.keys(evt.orders).forEach(k => {
       const tId = k.replace(/^T(\d{2})$/i, 'T-$1');
-      if (JSON.stringify(local[tId]) !== JSON.stringify(evt.orders[k])) {
-        local[tId] = evt.orders[k];
+      const o = evt.orders[k];
+      if (isTableTombstoned(tId, o)) return;
+      if (JSON.stringify(local[tId]) !== JSON.stringify(o)) {
+        local[tId] = o;
         changed = true;
       }
     });
@@ -732,6 +900,9 @@ async function setTableOrder(tableId, order) {
   const normTableId = (tableId || 'AC1').replace(/^T(\d{2})$/i, 'T-$1');
 
   if (order && order.status && order.status !== 'empty' && order.status !== 'billed') {
+    removeTableClearTombstone(normTableId);
+    removeTableClearTombstone(tableId);
+
     if (!order.deviceSessionId && typeof getDeviceSessionId === 'function') {
       order.deviceSessionId = getDeviceSessionId();
     }
@@ -767,8 +938,28 @@ async function syncOrdersFromServer() {
       ];
 
       allTableIds.forEach(tId => {
-        const sOrd = cloudOrders[tId];
-        const currentLocal = local[tId];
+        const family = getTableKeyFamily(tId);
+        let sOrd = null;
+        for (const k of family) {
+          if (cloudOrders[k]) { sOrd = cloudOrders[k]; break; }
+        }
+
+        let currentLocal = null;
+        for (const k of family) {
+          if (local[k]) { currentLocal = local[k]; break; }
+        }
+
+        // Tombstone check: If table was cleared, purge zombie
+        if (isTableTombstoned(tId, sOrd)) {
+          if (currentLocal) {
+            family.forEach(k => delete local[k]);
+            updated = true;
+          }
+          if (sOrd) {
+            fetch(`/api/orders/${encodeURIComponent(tId)}`, { method: 'DELETE' }).catch(() => {});
+          }
+          return;
+        }
 
         const serverItemsToCheck = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
         const hasActiveCloudOrder = sOrd && Array.isArray(serverItemsToCheck) && serverItemsToCheck.length > 0 &&
@@ -798,22 +989,13 @@ async function syncOrdersFromServer() {
             };
             updated = true;
           }
-        } else if (sOrd && (sOrd.status === 'empty' || sOrd.status === 'billed')) {
-          if (currentLocal) {
-            const localDrafts = Array.isArray(currentLocal.draftItems) ? currentLocal.draftItems : [];
-            if (localDrafts.length > 0) {
-              local[tId] = {
-                ...currentLocal,
-                placedItems: [],
-                items: localDrafts,
-                status: 'ordering',
-                orderCode: '',
-                waiterVerified: false,
-                waiterName: ''
-              };
-              updated = true;
-            } else {
-              delete local[tId];
+        } else {
+          // Cloud has NO active order for this table
+          if (currentLocal && ['placed', 'preparing', 'ready', 'served', 'active', 'billed'].includes(currentLocal.status)) {
+            const ordTime = currentLocal.updatedAt || currentLocal.placedAt || 0;
+            const ordAge = Date.now() - (typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime() || 0);
+            if (ordAge > 3500) {
+              family.forEach(k => delete local[k]);
               updated = true;
             }
           }
@@ -823,6 +1005,9 @@ async function syncOrdersFromServer() {
 
     if (updated) {
       saveAllOrders(local);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: local }));
+      }
     }
     return updated;
   } catch (e) {
@@ -1179,29 +1364,13 @@ function generateBill(tableId) {
 async function clearTable(tableId) {
   if (!tableId) return;
   const tClean = String(tableId).trim();
-  const tUpper = tClean.toUpperCase();
-  const numOnly = tClean.replace(/[^0-9]/g, '');
-  const normTableId = tClean.replace(/^T(\d{2})$/i, 'T-$1');
+  const keysToDelete = getTableKeyFamily(tClean);
   const all = getAllOrders();
 
-  const keysToDelete = [
-    tClean,
-    tClean.toLowerCase(),
-    tClean.toUpperCase(),
-    normTableId,
-    normTableId.toLowerCase(),
-    normTableId.toUpperCase(),
-    tUpper.replace(/-/g, '')
-  ];
-  if (numOnly) {
-    keysToDelete.push(numOnly);
-    keysToDelete.push(numOnly.padStart(2, '0'));
-    keysToDelete.push('AC' + numOnly);
-    keysToDelete.push('T-' + numOnly.padStart(2, '0'));
-    keysToDelete.push('T' + numOnly.padStart(2, '0'));
-    keysToDelete.push('T-' + numOnly);
-  }
+  // 1. Record Tombstone immediately (Prevents any race condition from restoring old order)
+  recordTableClearTombstone(tClean);
 
+  // 2. Delete all keys strictly belonging to this table family from local storage
   keysToDelete.forEach(k => {
     delete all[k];
     if (typeof unbindDeviceFromTable === 'function') {
@@ -1209,65 +1378,66 @@ async function clearTable(tableId) {
     }
   });
 
-  // Also purge any entry matching tableId or number or orderCode
+  // Purge any entry matching this table family
   Object.keys(all).forEach(k => {
     const o = all[k];
-    if (o) {
-      const oTid = String(o.tableId || '').toUpperCase();
-      const oNum = oTid.replace(/[^0-9]/g, '');
-      if (keysToDelete.includes(oTid) || (numOnly && oNum === numOnly)) {
-        delete all[k];
-      }
+    if (o && keysToDelete.includes(String(o.tableId || '').trim())) {
+      delete all[k];
     }
   });
 
   saveAllOrders(all);
 
-  // Invalidate in-memory caches
+  // 3. Invalidate in-memory caches
   if (typeof window !== 'undefined') {
     if (window.__activeOrdersCache) {
       keysToDelete.forEach(k => delete window.__activeOrdersCache[k]);
       Object.keys(window.__activeOrdersCache).forEach(k => {
         const o = window.__activeOrdersCache[k];
-        if (o) {
-          const oTid = String(o.tableId || '').toUpperCase();
-          const oNum = oTid.replace(/[^0-9]/g, '');
-          if (keysToDelete.includes(oTid) || (numOnly && oNum === numOnly)) {
-            delete window.__activeOrdersCache[k];
-          }
+        if (o && keysToDelete.includes(String(o.tableId || '').trim())) {
+          delete window.__activeOrdersCache[k];
         }
       });
     }
     window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: getAllOrders() }));
   }
 
-  // 1-Click Instant Async Cloud Sync
+  // 4. Multi-Target Cloud Purge
   try {
-    fetch(`/api/orders/${encodeURIComponent(normTableId)}`, { method: 'DELETE' }).catch(() => { });
-    fetch(`/api/orders/${encodeURIComponent(tClean)}`, { method: 'DELETE' }).catch(() => { });
-    if (numOnly) {
-      fetch(`/api/orders/AC${numOnly}`, { method: 'DELETE' }).catch(() => { });
-      fetch(`/api/orders/T-${numOnly.padStart(2, '0')}`, { method: 'DELETE' }).catch(() => { });
-    }
+    const cloudPromises = [
+      fetch(`/api/orders/${encodeURIComponent(tClean)}`, { method: 'DELETE' }),
+      fetch(`/api/orders/clear/${encodeURIComponent(tClean)}`, { method: 'POST' })
+    ];
 
-    try {
-      fetch(REALTIME_SYNC_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Title': 'Patel Hotel Table Clear',
-          'Priority': 'high'
-        },
-        body: JSON.stringify({
-          action: 'TABLE_CLEAR',
-          tableId: normTableId,
-          clearedAt: Date.now()
-        })
-      }).catch(() => { });
-    } catch(e) {}
+    const fbBase = 'https://patel-hotel-2026-default-rtdb.firebaseio.com';
+    keysToDelete.forEach(k => {
+      cloudPromises.push(fetch(`${fbBase}/orders/${encodeURIComponent(k)}.json`, { method: 'DELETE' }));
+      cloudPromises.push(fetch(`${fbBase}/cleared_sessions/${encodeURIComponent(k)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clearedAt: Date.now() })
+      }));
+    });
+
+    cloudPromises.push(fetch(REALTIME_SYNC_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Title': 'Patel Hotel Table Clear',
+        'Priority': 'urgent'
+      },
+      body: JSON.stringify({
+        action: 'TABLE_CLEAR',
+        tableId: tClean,
+        aliases: keysToDelete,
+        clearedAt: Date.now()
+      })
+    }));
+
+    await Promise.all(cloudPromises.map(p => p.catch(() => {})));
   } catch (e) { }
 
-  // 🔑 Rotate 30-character Cryptographic Token for this table so old URL becomes permanently invalid
+  // 5. 🔑 Rotate 30-character Cryptographic Token for this table so old URL becomes permanently invalid
   if (typeof rotateTableToken === 'function') {
     try { rotateTableToken(tClean); } catch(e) {}
   }
@@ -1284,6 +1454,11 @@ if (typeof window !== 'undefined') {
   window.syncOrderToCloud = syncOrderToCloud;
   window.fetchOrdersFromCloud = fetchOrdersFromCloud;
   window.startRealtimeOrderListener = startRealtimeOrderListener;
+  window.getTableKeyFamily = getTableKeyFamily;
+  window.getClearedTablesTombstones = getClearedTablesTombstones;
+  window.recordTableClearTombstone = recordTableClearTombstone;
+  window.removeTableClearTombstone = removeTableClearTombstone;
+  window.isTableTombstoned = isTableTombstoned;
 }
 
 if (typeof window !== 'undefined') {
