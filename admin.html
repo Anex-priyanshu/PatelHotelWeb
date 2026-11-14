@@ -5051,7 +5051,7 @@
                   <button onclick="updateMbQty('${item.id}', 1)" style="border:none; background:none; font-weight:600; color:#7A1414; cursor:pointer; font-size:0.95rem; padding:0 3px;">+</button>
                 </div>
               ` : `
-                <button onclick="addMbItemToCart(${itemJson})" style="border:none; background:linear-gradient(135deg,#7A1414,#9C1818); color:#fff; font-weight:500; font-size:0.78rem; padding:5px 12px; border-radius:8px; cursor:pointer; transition:transform 0.15s ease, box-shadow 0.15s ease; box-shadow:0 2px 6px rgba(122,20,20,0.2);">
+                <button onclick="addMbItemById('${item.id}')" style="border:none; background:linear-gradient(135deg,#7A1414,#9C1818); color:#fff; font-weight:500; font-size:0.78rem; padding:5px 12px; border-radius:8px; cursor:pointer; transition:transform 0.15s ease, box-shadow 0.15s ease; box-shadow:0 2px 6px rgba(122,20,20,0.2);">
                   + Add
                 </button>
               `}
@@ -5061,8 +5061,28 @@
       }).join('');
     }
 
+    function addMbItemById(itemId) {
+      const items = getMbMenuItemsList();
+      const item = items.find(i => String(i.id) === String(itemId) || String(i.name) === String(itemId));
+      if (!item) return;
+      const effectivePrice = getEffectivePrice(item, mbHallType);
+      addMbItem({ ...item, price: effectivePrice });
+    }
+
+    function addMbItemToCart(item) {
+      if (typeof item === 'string') {
+        try { item = JSON.parse(item); } catch (e) {}
+      }
+      if (typeof item === 'number' || (typeof item === 'string' && !String(item).startsWith('{'))) {
+        addMbItemById(item);
+        return;
+      }
+      addMbItem(item);
+    }
+
     function addMbItem(item) {
-      const existing = mbCart.find(i => i.id === item.id || i.name === item.name);
+      if (!item) return;
+      const existing = mbCart.find(i => String(i.id) === String(item.id) || i.name === item.name);
       if (existing) {
         existing.qty += 1;
       } else {
@@ -5076,23 +5096,33 @@
       }
       renderMbCart();
       renderMbMenuGrid();
+      if (typeof showToast === 'function') {
+        showToast(`➕ Added "${item.name}" (₹${item.price})`, 'success');
+      }
     }
 
     function updateMbQty(itemId, delta) {
-      const item = mbCart.find(i => i.id === itemId || String(i.id) === String(itemId));
+      const item = mbCart.find(i => String(i.id) === String(itemId) || i.name === String(itemId));
       if (!item) return;
       item.qty += delta;
       if (item.qty <= 0) {
         mbCart = mbCart.filter(i => i !== item);
+        if (typeof showToast === 'function') {
+          showToast(`➖ Removed "${item.name}" from cart`, 'info');
+        }
       }
       renderMbCart();
       renderMbMenuGrid();
     }
 
     function removeMbItem(itemId) {
-      mbCart = mbCart.filter(i => i.id !== itemId && String(i.id) !== String(itemId));
+      const item = mbCart.find(i => String(i.id) === String(itemId) || i.name === String(itemId));
+      mbCart = mbCart.filter(i => String(i.id) !== String(itemId) && i.name !== String(itemId));
       renderMbCart();
       renderMbMenuGrid();
+      if (item && typeof showToast === 'function') {
+        showToast(`🗑️ Removed "${item.name}"`, 'info');
+      }
     }
 
     function clearMbCart() {
@@ -5234,7 +5264,11 @@
 
       // Open print/view bill page
       localStorage.setItem('patelhotel_admin_authenticated', 'true');
-      window.location.href = 'B4C1D6E3F7F8A2E9B4C1D6E3F7F89B?source=admin';
+      const billUrl = 'B4C1D6E3F7F8A2E9B4C1D6E3F7F89B?source=admin';
+      const billWin = window.open(billUrl, '_blank');
+      if (!billWin || billWin.closed || typeof billWin.closed === 'undefined') {
+        window.location.href = billUrl;
+      }
     }
 
     async function executeMbSendKdsOrder() {
