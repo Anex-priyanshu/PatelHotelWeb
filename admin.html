@@ -2171,7 +2171,7 @@
         <div class="time-clock" id="timeClock" style="flex-shrink:0;"></div>
 
         <!-- Live Sync Now Pill Button -->
-        <button id="headerSyncNowBtn" onclick="syncAndRenderAll(true); if(typeof showToast==='function') showToast('🔄 Tables &amp; Cloud synced live!', 'success')" class="table-action-btn"
+        <button id="headerSyncNowBtn" onclick="forceSyncCloudToFloor(true); syncAndRenderAll(true); if(typeof showToast==='function') showToast('🔄 Tables &amp; Cloud synced live!', 'success')" class="table-action-btn"
           style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
           title="Click to force sync live dining tables with Cloud">
           <span>🔄</span>
@@ -3279,7 +3279,7 @@
             <div id="cloudDbModalStatusTitle" style="font-size:1rem;font-weight:700;color:#A5D6A7;">Connected &amp; Live Synchronized</div>
           </div>
         </div>
-        <button onclick="checkCloudDbConnection(true)"
+        <button onclick="forceSyncCloudToFloor(true); checkCloudDbConnection(true);"
           style="padding:7px 16px;font-size:0.82rem;font-weight:600;border-radius:50px;background:#2E7D32;color:#fff;border:1.5px solid #81C784;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
           🔄 Sync Now
         </button>
@@ -3307,7 +3307,7 @@
 
       <!-- Action Buttons Bar -->
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1.5px solid rgba(166,124,30,0.4);padding-top:16px;">
-        <button type="button" onclick="checkCloudDbConnection(true)" id="testCloudDbPingBtn"
+        <button type="button" onclick="forceSyncCloudToFloor(true); checkCloudDbConnection(true);" id="testCloudDbPingBtn"
           style="padding:10px 18px;font-size:0.84rem;font-weight:600;border-radius:50px;background:rgba(255,255,255,0.12);color:#FFF8E7;border:1.5px solid #A67C1E;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
           ⚡ Ping Cloud Database
         </button>
@@ -4402,11 +4402,122 @@
       try {
         if (window.OrderSystem && typeof window.OrderSystem.getAllOrders === 'function') return window.OrderSystem.getAllOrders();
         const raw = localStorage.getItem('patelhotel_orders');
-        return raw ? JSON.parse(raw) : {};
+        if (!raw) return {};
+        let parsed = null;
+        try {
+          parsed = JSON.parse(raw);
+        } catch (_) {
+          if (typeof PatelCrypto !== 'undefined' && typeof PatelCrypto.decrypt === 'function') {
+            parsed = PatelCrypto.decrypt(raw);
+          }
+        }
+        if (!parsed || typeof parsed !== 'object') return {};
+        const normalized = {};
+        Object.keys(parsed).forEach(k => {
+          const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
+          normalized[normKey] = parsed[k];
+        });
+        return normalized;
       } catch (e) {
         return {};
       }
     }
+    window.getAllOrders = getAllOrders;
+
+    function saveAllOrders(orders) {
+      try {
+        const normalized = {};
+        Object.keys(orders || {}).forEach(k => {
+          const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
+          normalized[normKey] = orders[k];
+        });
+        localStorage.setItem('patelhotel_orders', JSON.stringify(normalized));
+        window.dispatchEvent(new CustomEvent('ordersUpdated', { detail: normalized }));
+      } catch (e) {
+        console.error('Error saving all orders:', e);
+      }
+    }
+    window.saveAllOrders = saveAllOrders;
+
+    async function forceSyncCloudToFloor(showFeedback = false) {
+      try {
+        let orders = null;
+        try {
+          const res = await fetch('/api/orders?_t=' + Date.now(), { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data === 'object' && !data.error && Object.keys(data).length > 0) {
+              orders = data;
+            }
+          }
+        } catch (_) {}
+
+        if (!orders && typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
+          try {
+            const vRes = await fetch('https://frontend-six-kohl-44.vercel.app/api/orders?_t=' + Date.now(), { cache: 'no-store' });
+            if (vRes.ok) {
+              const vData = await vRes.json();
+              if (vData && typeof vData === 'object' && !vData.error && Object.keys(vData).length > 0) {
+                orders = vData;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!orders || typeof orders !== 'object') {
+          if (showFeedback && typeof showToast === 'function') {
+            showToast('☁️ Cloud connected (No active pending orders)', 'info');
+          }
+          return false;
+        }
+
+        let current = getAllOrders();
+        let changed = false;
+
+        for (const key of Object.keys(orders)) {
+          const sOrd = orders[key];
+          const placed = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
+          if (placed.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status)) {
+            const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
+            if (typeof removeTableClearTombstone === 'function') {
+              removeTableClearTombstone(normKey);
+              removeTableClearTombstone(key);
+            }
+            const existing = current[normKey] || current[key];
+            const oldPlaced = existing ? (existing.placedItems || existing.items || []) : [];
+            const newStatus = sOrd.status === 'active' ? 'placed' : sOrd.status;
+
+            if (!existing || JSON.stringify(oldPlaced) !== JSON.stringify(placed) || existing.status !== newStatus) {
+              current[normKey] = {
+                ...(existing || {}),
+                ...sOrd,
+                tableId: normKey,
+                placedItems: placed,
+                items: placed,
+                status: newStatus,
+                customerName: sOrd.customerName || (existing ? existing.customerName : 'Guest'),
+                updatedAt: sOrd.updatedAt || new Date().toISOString()
+              };
+              changed = true;
+            }
+          }
+        }
+
+        saveAllOrders(current);
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof renderActiveOrders === 'function') renderActiveOrders();
+
+        if (showFeedback && typeof showToast === 'function') {
+          const activeCount = Object.values(current).filter(o => o.status && o.status !== 'empty' && o.status !== 'billed').length;
+          showToast(`✅ Synced with Cloud: ${activeCount} active table(s) live!`, 'success');
+        }
+        return true;
+      } catch (err) {
+        console.error('forceSyncCloudToFloor error:', err);
+        return false;
+      }
+    }
+    window.forceSyncCloudToFloor = forceSyncCloudToFloor;
 
     function getAcTableCount() {
       try {
@@ -7262,6 +7373,12 @@
               ? `🟢 ${activeKeys.length} Tables Active (${activeKeys.join(', ')})`
               : '🟢 Connected (0 Active Tables)';
           }
+
+          // Authoritative Cloud -> Floor Live Sync
+          try {
+            await forceSyncCloudToFloor(false);
+          } catch (_) {}
+
           if (showFeedback && typeof showToast === 'function') {
             showToast(`☁️ Cloud Database Connected! Ping: ${elapsed}ms • Active: ${activeKeys.length} tables`, 'success');
           }
@@ -7295,6 +7412,11 @@
 
     function initCloudDbStatusEngine() {
       checkCloudDbConnection(false);
+      if (typeof forceSyncCloudToFloor === 'function') {
+        setTimeout(() => { forceSyncCloudToFloor(false); }, 300);
+        setTimeout(() => { forceSyncCloudToFloor(false); }, 1200);
+        setTimeout(() => { forceSyncCloudToFloor(false); }, 3000);
+      }
       setInterval(() => {
         checkCloudDbConnection(false);
       }, 5000);
@@ -8093,31 +8215,55 @@
 
       // Authoritative Direct Cloud Orders Pull (Guarantees all live phone/web orders show immediately)
       try {
+        let cloudData = null;
         const cRes = await fetch('/api/orders?_t=' + Date.now(), { cache: 'no-store' });
         if (cRes.ok) {
-          const cloudData = await cRes.json();
-          if (cloudData && typeof cloudData === 'object' && !cloudData.error) {
-            let directUpdated = false;
-            for (const key of Object.keys(cloudData)) {
-              const sOrd = cloudData[key];
-              const placed = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
-              if (placed.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status)) {
-                const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
-                if (!currentOrders[normKey] || JSON.stringify(currentOrders[normKey].placedItems) !== JSON.stringify(placed) || currentOrders[normKey].status !== sOrd.status) {
-                  currentOrders[normKey] = {
-                    ...(currentOrders[normKey] || {}),
-                    ...sOrd,
-                    tableId: normKey,
-                    placedItems: placed,
-                    items: placed,
-                    status: sOrd.status === 'active' ? 'placed' : sOrd.status
-                  };
-                  directUpdated = true;
-                }
+          const cJson = await cRes.json();
+          if (cJson && typeof cJson === 'object' && !cJson.error && Object.keys(cJson).length > 0) {
+            cloudData = cJson;
+          }
+        }
+        if (!cloudData && typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
+          try {
+            const vRes = await fetch('https://frontend-six-kohl-44.vercel.app/api/orders?_t=' + Date.now(), { cache: 'no-store' });
+            if (vRes.ok) {
+              const vJson = await vRes.json();
+              if (vJson && typeof vJson === 'object' && !vJson.error && Object.keys(vJson).length > 0) {
+                cloudData = vJson;
               }
             }
-            if (directUpdated && typeof saveAllOrders === 'function') {
+          } catch (_) {}
+        }
+
+        if (cloudData && typeof cloudData === 'object' && !cloudData.error) {
+          let directUpdated = false;
+          for (const key of Object.keys(cloudData)) {
+            const sOrd = cloudData[key];
+            const placed = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
+            if (placed.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status)) {
+              const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
+              if (typeof removeTableClearTombstone === 'function') {
+                removeTableClearTombstone(normKey);
+                removeTableClearTombstone(key);
+              }
+              if (!currentOrders[normKey] || JSON.stringify(currentOrders[normKey].placedItems) !== JSON.stringify(placed) || currentOrders[normKey].status !== sOrd.status) {
+                currentOrders[normKey] = {
+                  ...(currentOrders[normKey] || {}),
+                  ...sOrd,
+                  tableId: normKey,
+                  placedItems: placed,
+                  items: placed,
+                  status: sOrd.status === 'active' ? 'placed' : sOrd.status
+                };
+                directUpdated = true;
+              }
+            }
+          }
+          if (directUpdated) {
+            if (typeof saveAllOrders === 'function') {
               saveAllOrders(currentOrders);
+            } else {
+              localStorage.setItem('patelhotel_orders', JSON.stringify(currentOrders));
             }
           }
         }

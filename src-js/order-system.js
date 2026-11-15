@@ -740,7 +740,7 @@ async function syncOrderToCloud(tableId, order) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tableId: cleanId, order: payload })
       }).catch(() => { });
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // 3. Broadcast immediately to Realtime Stream for instant zero-latency sync across all devices
@@ -792,7 +792,7 @@ async function fetchOrdersFromCloud() {
           }
         }
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // 3. Fallback to direct restful-api.dev persistent cloud store if still empty
@@ -822,7 +822,7 @@ async function fetchOrdersFromCloud() {
             }
           }
         }
-      } catch (_) {}
+      } catch (_) { }
     }
   }
 
@@ -1098,7 +1098,7 @@ async function syncOrdersFromServer() {
               updated = true;
             } else if (currentLocal && ['placed', 'preparing', 'ready', 'served'].includes(currentLocal.status)) {
               // Local order exists but cloud missed it: re-sync local order to cloud!
-              syncOrderToCloud(tId, currentLocal).catch(() => {});
+              syncOrderToCloud(tId, currentLocal).catch(() => { });
             }
           }
         }
@@ -1515,8 +1515,8 @@ async function clearTable(tableId) {
     ];
 
     if (typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
-      cloudPromises.push(fetch(`https://frontend-six-kohl-44.vercel.app/api/orders/${encodeURIComponent(tClean)}`, { method: 'DELETE' }).catch(() => {}));
-      cloudPromises.push(fetch(`https://frontend-six-kohl-44.vercel.app/api/orders/clear/${encodeURIComponent(tClean)}`, { method: 'POST' }).catch(() => {}));
+      cloudPromises.push(fetch(`https://frontend-six-kohl-44.vercel.app/api/orders/${encodeURIComponent(tClean)}`, { method: 'DELETE' }).catch(() => { }));
+      cloudPromises.push(fetch(`https://frontend-six-kohl-44.vercel.app/api/orders/clear/${encodeURIComponent(tClean)}`, { method: 'POST' }).catch(() => { }));
     }
 
     const fbBase = 'https://patel-hotel-2026-default-rtdb.firebaseio.com';
