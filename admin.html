@@ -322,39 +322,67 @@
     }
 
     .admin-tabs-vertical .admin-tab {
-      background: #FAFAFA !important;
-      color: #333333 !important;
-      border: 1px solid rgba(166, 124, 30, 0.25) !important;
+      position: relative !important;
+      background: #FFFFFF !important;
+      color: #2D0B0B !important;
+      border: 1.5px solid rgba(166, 124, 30, 0.25) !important;
       border-radius: 12px !important;
-      padding: 11px 14px !important;
+      padding: 11px 14px 11px 18px !important;
       font-size: 0.88rem !important;
       font-weight: 500 !important;
       text-align: left !important;
       cursor: pointer !important;
-      transition: all 0.2s ease !important;
       display: flex !important;
       align-items: center !important;
       gap: 12px !important;
       white-space: nowrap !important;
       box-sizing: border-box !important;
       width: 100% !important;
+      overflow: hidden !important;
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+
+    /* Fixed left accent bar using GPU transform scale - Zero layout shift, Zero lag */
+    .admin-tabs-vertical .admin-tab::before {
+      content: '' !important;
+      position: absolute !important;
+      left: 0 !important;
+      top: 0 !important;
+      bottom: 0 !important;
+      width: 4.5px !important;
+      background: #C9A84C !important;
+      transform: scaleY(0) !important;
+      -webkit-transform: scaleY(0) !important;
+      transform-origin: center center !important;
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+      border-radius: 4px 0 0 4px !important;
     }
 
     .admin-tabs-vertical .admin-tab:hover {
       background: #FFF8F0 !important;
       color: #7A1414 !important;
       border-color: #A67C1E !important;
-      transform: translateX(4px) !important;
+      transform: translateX(3px) translateZ(0) !important;
     }
 
     .admin-tabs-vertical .admin-tab.active {
       background: linear-gradient(135deg, #7A1414, #4A0808) !important;
       color: #FFFFFF !important;
-      border: 1px solid #7A1414 !important;
-      border-left: 4px solid #C9A84C !important;
-      box-shadow: 0 4px 16px rgba(122, 20, 20, 0.25) !important;
+      border-color: #7A1414 !important;
+      box-shadow: 0 4px 16px rgba(122, 20, 20, 0.28) !important;
       font-weight: 600 !important;
-      transform: none !important;
+      transform: translateX(0) translateZ(0) !important;
+    }
+
+    .admin-tabs-vertical .admin-tab.active::before {
+      transform: scaleY(1) !important;
+      -webkit-transform: scaleY(1) !important;
+    }
+
+    .admin-tabs-vertical .admin-tab:active {
+      transform: scale(0.98) !important;
     }
 
     .sidebar-footer {
@@ -1082,19 +1110,17 @@
       will-change: transform;
     }
 
-    /* ─── ULTRA-SMOOTH TAB ENTRANCE ANIMATION (60 FPS FLUID) ─── */
-    [id^="tab-"] {
-      animation: tabFadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-      will-change: opacity, transform !important;
+    /* ─── ULTRA-SMOOTH TAB ENTRANCE (60 FPS GPU ACCELERATED OPACITY) ─── */
+    .tab-active-visible {
+      animation: tabQuickFadeIn 0.16s ease-out forwards !important;
+      will-change: opacity !important;
     }
-    @keyframes tabFadeSlideIn {
+    @keyframes tabQuickFadeIn {
       0% {
-        opacity: 0;
-        transform: translateY(8px);
+        opacity: 0.35;
       }
       100% {
         opacity: 1;
-        transform: translateY(0);
       }
     }
 
@@ -5619,6 +5645,8 @@
 
     // ─── Tab Switching ────────────────────────────────────────────
     function showTab(name, btn) {
+      if (!name) return;
+
       const tabTitleMap = {
         'tables': '🪑 Live Dining Floor & Tables',
         'orders': '📋 Active Kitchen & Customer Orders',
@@ -5629,36 +5657,63 @@
         'menu': '🍕 Food Menu & Dining Hall Categories',
         'sec-logs': '🛡️ Central Activity & Audit Logs'
       };
+
+      // 1. Instant Active Tab State (0ms Latency on Click)
+      document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
+      if (btn) {
+        btn.classList.add('active');
+      } else {
+        const matchingBtn = document.querySelector(`.admin-tab[onclick*="'${name}'"]`);
+        if (matchingBtn) matchingBtn.classList.add('active');
+      }
+
       const headerTitleEl = document.getElementById('adminHeaderTitle');
       if (headerTitleEl && tabTitleMap[name]) {
         headerTitleEl.innerHTML = `<span style="color:#C9A84C;">●</span> ${tabTitleMap[name]}`;
       }
-      // Lock QR code tab when navigating to any other tab so returning to QR code tab requires password authentication
+
+      // Lock QR code tab when navigating away
       if (name !== 'qrcodes') {
         sessionStorage.removeItem('patelhotel_qr_tab_authenticated');
       }
 
-      ['tables', 'orders', 'staff', 'manual-billing', 'settings', 'qrcodes', 'links', 'menu', 'sec-logs'].forEach(t => {
+      // Hide all tabs & activate target tab with hardware accelerated opacity fade
+      const allTabs = ['tables', 'orders', 'staff', 'manual-billing', 'settings', 'qrcodes', 'links', 'menu', 'sec-logs'];
+      allTabs.forEach(t => {
         const el = document.getElementById('tab-' + t);
-        if (el) el.style.display = 'none';
+        if (el) {
+          if (t === name) {
+            el.style.display = 'block';
+            el.classList.remove('tab-active-visible');
+            void el.offsetWidth; // Restart clean animation without frame drop
+            el.classList.add('tab-active-visible');
+          } else {
+            el.style.display = 'none';
+            el.classList.remove('tab-active-visible');
+          }
+        }
       });
-      document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
-      const target = document.getElementById('tab-' + name);
-      if (target) target.style.display = 'block';
-      if (btn) btn.classList.add('active');
-      if (name === 'tables') renderAll();
-      if (name === 'orders') renderActiveOrders();
-      if (name === 'staff') fetchActiveStaff();
-      if (name === 'manual-billing') initManualBillingUI();
-      if (name === 'settings') loadSettingsForm();
-      if (name === 'qrcodes') renderAdminQrCodes();
-      if (name === 'links') renderAdminTableLinks();
-      if (name === 'sec-logs') renderSecurityLogsTable();
-      if (name === 'menu') {
-        renderMenuDiningHallsGrid();
-        if (typeof renderAdminMenuList === 'function') renderAdminMenuList();
-        if (typeof renderCategoriesPanel === 'function') renderCategoriesPanel();
-      }
+
+      // 2. Yield execution to next frame so browser draws active tab button immediately without blocking UI
+      requestAnimationFrame(() => {
+        try {
+          if (name === 'tables') renderAll();
+          else if (name === 'orders') renderActiveOrders(true);
+          else if (name === 'staff') fetchActiveStaff();
+          else if (name === 'manual-billing') initManualBillingUI();
+          else if (name === 'settings') loadSettingsForm();
+          else if (name === 'qrcodes') renderAdminQrCodes();
+          else if (name === 'links') renderAdminTableLinks();
+          else if (name === 'sec-logs') renderSecurityLogsTable();
+          else if (name === 'menu') {
+            renderMenuDiningHallsGrid();
+            if (typeof renderAdminMenuList === 'function') renderAdminMenuList();
+            if (typeof renderCategoriesPanel === 'function') renderCategoriesPanel();
+          }
+        } catch (err) {
+          console.warn('Tab data render error:', err);
+        }
+      });
     }
 
     // ─── DIRECT MANUAL BILLING (POS) ENGINE ─────────────────────────
@@ -14066,11 +14121,9 @@ function hideSaveSuccessPopup() {
     // ══════════════════════════════════════════════════════════════════════
     (function initUniversalClickAnimations() {
       const CLICKABLE_SELECTOR = [
-        'button',
+        'button:not(.admin-tab)',
         '.btn',
-        '.admin-tab',
         '.table-action-btn',
-        '.admin-table-card',
         '.dining-hall-select-card',
         '.stat-card',
         '.ds-emoji-opt',
@@ -14085,16 +14138,17 @@ function hideSaveSuccessPopup() {
       function triggerRipple(target, clientX, clientY) {
         if (!target) return;
 
-        const rect = target.getBoundingClientRect();
-        const size = Math.max(rect.width, rect.height) * 1.6;
-        const x = (typeof clientX === 'number') ? (clientX - rect.left) : (rect.width / 2);
-        const y = (typeof clientY === 'number') ? (clientY - rect.top) : (rect.height / 2);
-
         // Lightweight tactile press without forced synchronous reflow
         target.classList.add('pos-btn-pressed');
         setTimeout(() => {
           target.classList.remove('pos-btn-pressed');
-        }, 140);
+        }, 120);
+
+        const w = target.offsetWidth || 80;
+        const h = target.offsetHeight || 36;
+        const size = Math.max(w, h) * 1.5;
+        const x = (typeof clientX === 'number' && target.offsetLeft) ? (clientX - target.getBoundingClientRect().left) : (w / 2);
+        const y = (typeof clientY === 'number' && target.offsetTop) ? (clientY - target.getBoundingClientRect().top) : (h / 2);
 
         // Create fluid ripple element
         const ripple = document.createElement('span');
@@ -14111,7 +14165,7 @@ function hideSaveSuccessPopup() {
           if (ripple && ripple.parentNode) {
             ripple.parentNode.removeChild(ripple);
           }
-        }, 600);
+        }, 550);
       }
 
       // Universal Pointerdown listener (Delegation for instant zero-lag responsiveness)
