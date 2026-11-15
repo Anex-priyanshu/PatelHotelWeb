@@ -2971,6 +2971,21 @@
                     </label>
                   </div>
 
+                  <!-- 3. Natural Hindi Neural Voice Tone Selector -->
+                  <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:14px 18px;flex-wrap:wrap;gap:12px;">
+                    <div>
+                      <div style="font-weight:600;color:var(--maroon);font-size:0.95rem;">🎙️ Natural Hindi Voice Tone (आवाज़ का प्रकार)</div>
+                      <div style="font-size:0.8rem;color:var(--text-light);">100% Genuine Studio Neural Hindi (महिला / पुरुष आवाज़ चयन करें)</div>
+                    </div>
+                    <div>
+                      <select id="voiceGenderSelect" onchange="setVoiceGender(this.value)"
+                        style="padding:8px 14px;border-radius:8px;border:1.5px solid #A67C1E;font-weight:600;color:var(--maroon);background:#FFFDF7;cursor:pointer;font-size:0.88rem;">
+                        <option value="female">🌸 महिला आवाज़ (Swara Neural - Natural &amp; Polite)</option>
+                        <option value="male">🎙️ पुरुष आवाज़ (Madhur Neural - Professional &amp; Clear)</option>
+                      </select>
+                    </div>
+                  </div>
+
                   <!-- 3. Announcement Format & Quick Tests -->
                   <div style="background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:16px 18px;">
                     <div style="font-weight:600;color:var(--maroon);font-size:0.92rem;margin-bottom:8px;">Live Hindi Voice Announcement Format:</div>
@@ -8351,6 +8366,28 @@
       updateAudioSettingsUI();
     }
 
+    function getVoiceGender() {
+      try {
+        return localStorage.getItem('patelhotel_voice_gender') || 'female';
+      } catch (_) {
+        return 'female';
+      }
+    }
+    window.getVoiceGender = getVoiceGender;
+
+    function setVoiceGender(val) {
+      const g = (val === 'male') ? 'male' : 'female';
+      try {
+        localStorage.setItem('patelhotel_voice_gender', g);
+      } catch (_) {}
+      updateAudioSettingsUI();
+      if (typeof showToast === 'function') {
+        showToast(g === 'male' ? '🎙️ पुरुष आवाज़ (Madhur Neural) चुनी गई' : '🌸 महिला आवाज़ (Swara Neural) चुनी गई', 'info');
+      }
+      testOrderVoiceAnnouncement('ac');
+    }
+    window.setVoiceGender = setVoiceGender;
+
     function updateAudioSettingsUI() {
       // 1. Voice Speaker UI Updates
       const isVoiceOn = isVoiceAnnouncementEnabled();
@@ -8359,6 +8396,11 @@
       const voiceIcon = document.getElementById('headerVoiceStatusIcon');
       const voiceToggle = document.getElementById('voiceAnnounceToggle');
       const voiceLabelText = document.getElementById('voiceToggleLabelText');
+      const voiceGenderSelect = document.getElementById('voiceGenderSelect');
+
+      if (voiceGenderSelect) {
+        voiceGenderSelect.value = getVoiceGender();
+      }
 
       if (voiceBtn) {
         voiceBtn.style.borderColor = isVoiceOn ? '#4CAF50' : '#888';
@@ -8552,8 +8594,8 @@
             (bestVoice.name && bestVoice.name.toLowerCase().includes('hindi'))
           );
 
-          // If native Hindi voice is present, speak Hindi text, else Hinglish
-          const textToSpeak = isHindiVoice ? hindiText : speechText;
+          // Always speak pure Hindi text, never English phonetic fallback
+          const textToSpeak = hindiText || speechText;
           const utterance = new SpeechSynthesisUtterance(textToSpeak);
           if (bestVoice) {
             utterance.voice = bestVoice;
@@ -8592,15 +8634,19 @@
         }
       };
 
-      // 1. Primary: Studio-Quality Native Pre-recorded Hindi Voice Pack (100% Genuine Hindi)
+      // 1. Primary: Studio-Quality Native Pre-recorded Hindi Neural Voice Pack (100% Genuine Hindi)
       let primaryAudioSrc = '';
       const numVal = item.num;
-      if (item.isAc && numVal && numVal >= 1 && numVal <= 20) {
-        primaryAudioSrc = 'audio/ac_' + numVal + '.mp3';
-      } else if (item.isNonAc && numVal && numVal >= 1 && numVal <= 20) {
-        primaryAudioSrc = 'audio/nonac_' + numVal + '.mp3';
+      const isMale = (typeof getVoiceGender === 'function' && getVoiceGender() === 'male');
+      const baseDir = isMale ? 'audio/male/' : 'audio/';
+      if (item.isAc && numVal && numVal >= 1 && numVal <= 50) {
+        primaryAudioSrc = baseDir + 'ac_' + numVal + '.mp3';
+      } else if (item.isNonAc && numVal && numVal >= 1 && numVal <= 50) {
+        primaryAudioSrc = baseDir + 'nonac_' + numVal + '.mp3';
+      } else if (numVal && numVal >= 1 && numVal <= 50) {
+        primaryAudioSrc = baseDir + 'table_' + numVal + '.mp3';
       } else {
-        primaryAudioSrc = '/api/tts?text=' + encodeURIComponent(hindiText);
+        primaryAudioSrc = baseDir + 'order_alert.mp3';
       }
 
       try {
@@ -8627,8 +8673,9 @@
         ttsAudio.onended = markEnded;
 
         ttsAudio.onerror = () => {
-          if (primaryAudioSrc !== 'audio/order_alert.mp3') {
-            const fallbackAudio = new Audio('audio/order_alert.mp3');
+          const alertFallback = baseDir + 'order_alert.mp3';
+          if (primaryAudioSrc !== alertFallback) {
+            const fallbackAudio = new Audio(alertFallback);
             fallbackAudio.onended = markEnded;
             fallbackAudio.onerror = () => { triggerSpeechSynthesisFallback(); };
             fallbackAudio.play().catch(() => { triggerSpeechSynthesisFallback(); });
@@ -8658,8 +8705,10 @@
       const testTid = sectionType === 'ac' ? 'AC4' : 'T-02';
       const testOrder = { tableId: testTid, isAc: sectionType === 'ac' };
       const info = resolveTableSectionAndNumber(testTid, testOrder);
+      const isMale = (typeof getVoiceGender === 'function' && getVoiceGender() === 'male');
+      const voiceLabel = isMale ? 'पुरुष आवाज़ (Madhur)' : 'महिला आवाज़ (Swara)';
       if (typeof showToast === 'function') {
-        showToast('🔊 Speaking: "' + info.hindiText + '"', 'info');
+        showToast('🔊 [' + voiceLabel + '] "' + info.hindiText + '"', 'info');
       }
       speakOrderAnnouncement(testTid, testOrder, true);
     }
