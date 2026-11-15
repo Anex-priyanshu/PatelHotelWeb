@@ -8378,7 +8378,15 @@
       const upper = raw.toUpperCase();
 
       if (upper.includes('COUNTER') || upper.includes('PARCEL')) {
-        return { section: 'Counter', number: 'Parcel', speechText: 'Counter Parcel se order aaya hai' };
+        return {
+          section: 'Counter',
+          number: 'Parcel',
+          num: null,
+          isAc: false,
+          isNonAc: false,
+          speechText: 'Counter Parcel se order aaya hai',
+          hindiText: 'काउंटर पार्सल से आर्डर आया है'
+        };
       }
 
       const numMatch = raw.match(/\d+/);
@@ -8431,9 +8439,10 @@
       }
 
       const displayNum = num !== '' ? num : raw;
+      const numVal = (typeof num === 'number' && !isNaN(num)) ? num : null;
       const speechText = secLabel + ' Table ' + displayNum + ' se order aaya hai';
       const hindiText = secHindi + ' टेबल ' + displayNum + ' से आर्डर आया है';
-      return { section: secLabel, number: displayNum, speechText, hindiText };
+      return { section: secLabel, number: displayNum, num: numVal, isAc, isNonAc, speechText, hindiText };
     }
     window.resolveTableSectionAndNumber = resolveTableSectionAndNumber;
 
@@ -8520,50 +8529,60 @@
         }
       };
 
-      // 1. Primary: Studio-Quality Native Hindi Voice Audio (Crystal-clear Indian Hindi)
+      // 1. Primary: Studio-Quality Native Pre-recorded Hindi Voice Pack (100% Genuine Hindi)
+      let primaryAudioSrc = '';
+      const numVal = item.num;
+      if (item.isAc && numVal && numVal >= 1 && numVal <= 20) {
+        primaryAudioSrc = 'audio/ac_' + numVal + '.mp3';
+      } else if (item.isNonAc && numVal && numVal >= 1 && numVal <= 20) {
+        primaryAudioSrc = 'audio/nonac_' + numVal + '.mp3';
+      } else {
+        primaryAudioSrc = '/api/tts?text=' + encodeURIComponent(hindiText);
+      }
+
       try {
-        const audioUrl = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=hi&client=tw-ob&q=' + encodeURIComponent(hindiText);
         if (currentHindiAudio) {
           try { currentHindiAudio.pause(); } catch (_) {}
           currentHindiAudio = null;
         }
 
-        const ttsAudio = new Audio(audioUrl);
+        const ttsAudio = new Audio(primaryAudioSrc);
         ttsAudio.preload = 'auto';
         currentHindiAudio = ttsAudio;
 
         let audioStarted = false;
-        const safetyTimer = setTimeout(() => {
-          if (!audioStarted) {
-            audioStarted = true;
-            try { ttsAudio.pause(); } catch (_) {}
-            triggerSpeechSynthesisFallback();
-          }
-        }, 1600);
-
-        ttsAudio.oncanplaythrough = () => {
-          // If chime is enabled, wait 650ms for chime to complete so bell and voice do not clash; if chime is off, speak immediately (40ms)
-          const waitTime = isChimeSoundEnabled() ? 650 : 40;
-          setTimeout(() => {
-            if (!fallbackTriggered && !audioStarted) {
-              clearTimeout(safetyTimer);
-              audioStarted = true;
-              ttsAudio.play().catch(() => {
-                triggerSpeechSynthesisFallback();
-              });
-            }
-          }, waitTime);
-        };
-
-        ttsAudio.onended = () => {
+        let endedCalled = false;
+        const markEnded = () => {
+          if (endedCalled) return;
+          endedCalled = true;
           isSpeakingAnnouncement = false;
           setTimeout(processNextSpeechAnnouncement, 300);
         };
 
+        const waitTime = isChimeSoundEnabled() ? 650 : 40;
+
+        ttsAudio.onended = markEnded;
+
         ttsAudio.onerror = () => {
-          clearTimeout(safetyTimer);
-          triggerSpeechSynthesisFallback();
+          if (primaryAudioSrc !== 'audio/order_alert.mp3') {
+            const fallbackAudio = new Audio('audio/order_alert.mp3');
+            fallbackAudio.onended = markEnded;
+            fallbackAudio.onerror = () => { triggerSpeechSynthesisFallback(); };
+            fallbackAudio.play().catch(() => { triggerSpeechSynthesisFallback(); });
+          } else {
+            triggerSpeechSynthesisFallback();
+          }
         };
+
+        setTimeout(() => {
+          if (!audioStarted && !fallbackTriggered) {
+            audioStarted = true;
+            ttsAudio.play().catch((err) => {
+              console.warn('Audio play error, falling back:', err);
+              triggerSpeechSynthesisFallback();
+            });
+          }
+        }, waitTime);
 
       } catch (e) {
         triggerSpeechSynthesisFallback();

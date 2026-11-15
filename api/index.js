@@ -978,4 +978,30 @@ app.post('/api/waiter/accept-order', async (req, res) => {
   }
 });
 
+// ─── API: Dynamic Native Hindi TTS Audio Streamer & Cache ────────────
+app.get('/api/tts', async (req, res) => {
+  try {
+    const text = (req.query.text || '').trim();
+    if (!text) return res.status(400).send('Text required');
+
+    const url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=hi&client=tw-ob&q=' + encodeURIComponent(text);
+    const audioRes = await fetchWithTimeout(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      }
+    }, 4000);
+
+    if (!audioRes.ok) {
+      return res.status(audioRes.status).send('TTS upstream error');
+    }
+
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+    const arrayBuffer = await audioRes.arrayBuffer();
+    res.send(Buffer.from(arrayBuffer));
+  } catch (err) {
+    res.status(500).send('TTS server error: ' + err.message);
+  }
+});
+
 module.exports = app;
