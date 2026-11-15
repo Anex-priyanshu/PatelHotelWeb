@@ -6,6 +6,22 @@
       "dest": "/api/index.js"
     },
     {
+      "src": "/audio/(.*)",
+      "dest": "/audio/$1"
+    },
+    {
+      "src": "/notification.wav",
+      "dest": "/notification.wav"
+    },
+    {
+      "src": ".*/audio/(.*)",
+      "dest": "/audio/$1"
+    },
+    {
+      "src": ".*/notification.wav",
+      "dest": "/notification.wav"
+    },
+    {
       "src": "/F9A82E4B6C1D0F82E4B6C1D07F8A2E(.*)",
       "headers": { "Location": "/" },
       "status": 301

@@ -8410,6 +8410,59 @@
     let originalDocumentTitle = document.title;
     let titleFlashTimer = null;
 
+    // Guaranteed absolute URL helper so audio never resolves to relative HTML subpath
+    function getAudioAbsoluteUrl(subPath) {
+      const clean = String(subPath || '').replace(/^\/+/, '');
+      try {
+        if (typeof window !== 'undefined' && window.location) {
+          if (window.location.protocol === 'file:') return clean;
+          return window.location.origin + '/' + clean;
+        }
+      } catch (_) {}
+      return '/' + clean;
+    }
+
+    // High-performance Audio Preload Pool for Instant 0ms Playback
+    const preloadedAudioPool = new Map();
+
+    function getPreloadedAudio(relPath) {
+      const url = getAudioAbsoluteUrl(relPath);
+      if (preloadedAudioPool.has(url)) {
+        return preloadedAudioPool.get(url);
+      }
+      try {
+        const audio = new Audio();
+        audio.preload = 'auto';
+        audio.src = url;
+        preloadedAudioPool.set(url, audio);
+        return audio;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // Warm-up and prime essential audio files into memory
+    function primeAudioPacks() {
+      const testFiles = [
+        'notification.wav',
+        'audio/order_alert.mp3',
+        'audio/ac_4.mp3',
+        'audio/nonac_2.mp3',
+        'audio/male/order_alert.mp3',
+        'audio/male/ac_4.mp3',
+        'audio/male/nonac_2.mp3'
+      ];
+      for (let i = 1; i <= 10; i++) {
+        testFiles.push('audio/ac_' + i + '.mp3');
+        testFiles.push('audio/nonac_' + i + '.mp3');
+        testFiles.push('audio/male/ac_' + i + '.mp3');
+        testFiles.push('audio/male/nonac_' + i + '.mp3');
+      }
+      testFiles.forEach(f => {
+        try { getPreloadedAudio(f); } catch (_) {}
+      });
+    }
+
     function getAdminAudioContext() {
       if (!adminAudioCtx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -8424,17 +8477,22 @@
         ctx.resume().catch(() => { });
       }
       if (!adminAudioObj) {
-        adminAudioObj = new Audio('notification.wav');
-        adminAudioObj.preload = 'auto';
+        try {
+          adminAudioObj = new Audio(getAudioAbsoluteUrl('notification.wav'));
+          adminAudioObj.preload = 'auto';
+        } catch (_) {}
       }
       if (!adminAudioUnlocked && adminAudioObj) {
-        adminAudioObj.play().then(() => {
-          adminAudioObj.pause();
-          adminAudioObj.currentTime = 0;
-          adminAudioUnlocked = true;
-        }).catch(() => { });
+        try {
+          adminAudioObj.play().then(() => {
+            adminAudioObj.pause();
+            adminAudioObj.currentTime = 0;
+            adminAudioUnlocked = true;
+          }).catch(() => { });
+        } catch (_) {}
       }
       initSpeechEngine();
+      primeAudioPacks();
     }
 
     // ─── Real-Time Table Voice Order Announcement Engine (SpeechSynthesis) ───
@@ -8690,12 +8748,29 @@
     window.resolveTableSectionAndNumber = resolveTableSectionAndNumber;
 
     let currentHindiAudio = null;
+    let announcementSafetyTimer = null;
 
     function speakOrderAnnouncement(tableId, order = null, force = false) {
       if (!force && !isVoiceAnnouncementEnabled()) return;
 
       try {
         const info = resolveTableSectionAndNumber(tableId, order);
+        if (force) {
+          // If forced (e.g. user clicked test button), immediately cancel any hanging audio / speech
+          speechAnnouncementQueue.length = 0;
+          if (currentHindiAudio) {
+            try { currentHindiAudio.pause(); currentHindiAudio.currentTime = 0; } catch (_) {}
+            currentHindiAudio = null;
+          }
+          if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (_) {}
+          }
+          if (announcementSafetyTimer) {
+            clearTimeout(announcementSafetyTimer);
+            announcementSafetyTimer = null;
+          }
+          isSpeakingAnnouncement = false;
+        }
         speechAnnouncementQueue.push(info);
         processNextSpeechAnnouncement();
       } catch (e) {
@@ -8711,6 +8786,16 @@
       if (!item) return;
       isSpeakingAnnouncement = true;
 
+      // Watchdog safety timer: releases lock if anything hangs for > 4.5s
+      if (announcementSafetyTimer) clearTimeout(announcementSafetyTimer);
+      announcementSafetyTimer = setTimeout(() => {
+        if (isSpeakingAnnouncement) {
+          console.warn('Voice announcement watchdog timeout; releasing lock');
+          isSpeakingAnnouncement = false;
+          processNextSpeechAnnouncement();
+        }
+      }, 4500);
+
       const hindiText = item.hindiText;
       const speechText = item.speechText;
 
@@ -8719,18 +8804,20 @@
         if (fallbackTriggered) return;
         fallbackTriggered = true;
         if (!('speechSynthesis' in window)) {
+          if (announcementSafetyTimer) {
+            clearTimeout(announcementSafetyTimer);
+            announcementSafetyTimer = null;
+          }
           isSpeakingAnnouncement = false;
-          setTimeout(processNextSpeechAnnouncement, 200);
+          setTimeout(processNextSpeechAnnouncement, 50);
           return;
         }
 
         try {
+          // Chrome speech synthesis freeze fix: cancel any hung utterance first
+          window.speechSynthesis.cancel();
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
           const bestVoice = getBestIndianVoice();
-          const isHindiVoice = bestVoice && (
-            (bestVoice.lang && bestVoice.lang.toLowerCase().startsWith('hi')) ||
-            (bestVoice.name && bestVoice.name.toLowerCase().includes('hindi'))
-          );
 
           // Always speak pure Hindi text, never English phonetic fallback
           const textToSpeak = hindiText || speechText;
@@ -8742,58 +8829,65 @@
             utterance.lang = 'hi-IN';
           }
 
-          utterance.rate = 0.90;
+          utterance.rate = 0.92;
           utterance.pitch = 1.0;
           utterance.volume = 1.0;
 
           utterance.onend = () => {
+            if (announcementSafetyTimer) {
+              clearTimeout(announcementSafetyTimer);
+              announcementSafetyTimer = null;
+            }
             isSpeakingAnnouncement = false;
-            setTimeout(processNextSpeechAnnouncement, 300);
+            setTimeout(processNextSpeechAnnouncement, 60);
           };
           utterance.onerror = (e) => {
             console.warn('Utterance error:', e);
+            if (announcementSafetyTimer) {
+              clearTimeout(announcementSafetyTimer);
+              announcementSafetyTimer = null;
+            }
             isSpeakingAnnouncement = false;
-            setTimeout(processNextSpeechAnnouncement, 200);
+            setTimeout(processNextSpeechAnnouncement, 50);
           };
 
-          const waitTime = isChimeSoundEnabled() ? 650 : 40;
-          setTimeout(() => {
-            try {
-              window.speechSynthesis.speak(utterance);
-            } catch (err) {
-              isSpeakingAnnouncement = false;
-              setTimeout(processNextSpeechAnnouncement, 200);
-            }
-          }, waitTime);
+          // Speak immediately with zero delay
+          window.speechSynthesis.speak(utterance);
         } catch (err) {
           console.warn('SpeechSynthesis fallback error:', err);
+          if (announcementSafetyTimer) {
+            clearTimeout(announcementSafetyTimer);
+            announcementSafetyTimer = null;
+          }
           isSpeakingAnnouncement = false;
-          setTimeout(processNextSpeechAnnouncement, 200);
+          setTimeout(processNextSpeechAnnouncement, 50);
         }
       };
 
       // 1. Primary: Studio-Quality Native Pre-recorded Hindi Neural Voice Pack (100% Genuine Hindi)
-      let primaryAudioSrc = '';
+      let primaryAudioRel = '';
       const numVal = item.num;
       const isMale = (typeof getVoiceGender === 'function' && getVoiceGender() === 'male');
       const baseDir = isMale ? 'audio/male/' : 'audio/';
       if (item.isAc && numVal && numVal >= 1 && numVal <= 50) {
-        primaryAudioSrc = baseDir + 'ac_' + numVal + '.mp3';
+        primaryAudioRel = baseDir + 'ac_' + numVal + '.mp3';
       } else if (item.isNonAc && numVal && numVal >= 1 && numVal <= 50) {
-        primaryAudioSrc = baseDir + 'nonac_' + numVal + '.mp3';
+        primaryAudioRel = baseDir + 'nonac_' + numVal + '.mp3';
       } else if (numVal && numVal >= 1 && numVal <= 50) {
-        primaryAudioSrc = baseDir + 'table_' + numVal + '.mp3';
+        primaryAudioRel = baseDir + 'table_' + numVal + '.mp3';
       } else {
-        primaryAudioSrc = baseDir + 'order_alert.mp3';
+        primaryAudioRel = baseDir + 'order_alert.mp3';
       }
+
+      const primaryAudioUrl = getAudioAbsoluteUrl(primaryAudioRel);
 
       try {
         if (currentHindiAudio) {
-          try { currentHindiAudio.pause(); } catch (_) {}
+          try { currentHindiAudio.pause(); currentHindiAudio.currentTime = 0; } catch (_) {}
           currentHindiAudio = null;
         }
 
-        const ttsAudio = new Audio(primaryAudioSrc);
+        const ttsAudio = new Audio(primaryAudioUrl);
         ttsAudio.preload = 'auto';
         currentHindiAudio = ttsAudio;
 
@@ -8802,35 +8896,41 @@
         const markEnded = () => {
           if (endedCalled) return;
           endedCalled = true;
+          if (announcementSafetyTimer) {
+            clearTimeout(announcementSafetyTimer);
+            announcementSafetyTimer = null;
+          }
           isSpeakingAnnouncement = false;
-          setTimeout(processNextSpeechAnnouncement, 300);
+          setTimeout(processNextSpeechAnnouncement, 60);
         };
-
-        const waitTime = isChimeSoundEnabled() ? 650 : 40;
 
         ttsAudio.onended = markEnded;
 
-        ttsAudio.onerror = () => {
-          const alertFallback = baseDir + 'order_alert.mp3';
-          if (primaryAudioSrc !== alertFallback) {
-            const fallbackAudio = new Audio(alertFallback);
-            fallbackAudio.onended = markEnded;
-            fallbackAudio.onerror = () => { triggerSpeechSynthesisFallback(); };
-            fallbackAudio.play().catch(() => { triggerSpeechSynthesisFallback(); });
-          } else {
-            triggerSpeechSynthesisFallback();
-          }
+        ttsAudio.onerror = (err) => {
+          console.warn('Primary audio failed to play:', primaryAudioUrl, err);
+          triggerSpeechSynthesisFallback();
         };
 
-        setTimeout(() => {
+        // Safety fallback timer: if audio doesn't start in 350ms, trigger instant speech fallback (never wait 10s)
+        const startSafetyTimeout = setTimeout(() => {
           if (!audioStarted && !fallbackTriggered) {
-            audioStarted = true;
-            ttsAudio.play().catch((err) => {
-              console.warn('Audio play error, falling back:', err);
-              triggerSpeechSynthesisFallback();
-            });
+            console.warn('Audio start delayed > 350ms, triggering instant speech fallback');
+            triggerSpeechSynthesisFallback();
           }
-        }, waitTime);
+        }, 350);
+
+        // Immediate zero-delay playback within user gesture microtask
+        const playPromise = ttsAudio.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            audioStarted = true;
+            clearTimeout(startSafetyTimeout);
+          }).catch((err) => {
+            clearTimeout(startSafetyTimeout);
+            console.warn('Audio play error, falling back:', err);
+            triggerSpeechSynthesisFallback();
+          });
+        }
 
       } catch (e) {
         triggerSpeechSynthesisFallback();
@@ -8880,12 +8980,14 @@
       unlockAdminAudio();
 
       // 1. Play pre-loaded HTML5 Audio element
-      if (adminAudioObj) {
-        try {
-          adminAudioObj.currentTime = 0;
-          adminAudioObj.play().catch(e => console.log('HTMLAudio play blocked:', e));
-        } catch (e) { }
-      }
+      try {
+        if (!adminAudioObj) {
+          adminAudioObj = new Audio(getAudioAbsoluteUrl('notification.wav'));
+          adminAudioObj.preload = 'auto';
+        }
+        adminAudioObj.currentTime = 0;
+        adminAudioObj.play().catch(e => console.log('HTMLAudio play blocked:', e));
+      } catch (e) { }
 
       // 2. Dual Fallback: Web Audio API Loud Multi-Chime Ring
       try {
