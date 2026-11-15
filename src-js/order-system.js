@@ -473,7 +473,7 @@ function getTableKeyFamily(tableId) {
 }
 
 // ─── Table Clear Tombstone Engine ──────────────────────────────
-const TOMBSTONE_EXPIRY_MS = 15 * 1000; // 15 seconds network transit window
+const TOMBSTONE_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24 hours business shift window
 
 function getClearedTablesTombstones() {
   try {
@@ -1120,9 +1120,19 @@ async function syncOrdersFromServer() {
           const isLocalActive = ['placed', 'preparing', 'ready', 'served', 'active', 'ordering'].includes(currentLocal.status);
 
           if (hasLocalDrafts || hasLocalPlaced || isLocalActive) {
-            // Strictly protect local session; only self-heal if not tombstoned
+            // Strictly protect local session; only self-heal if freshly placed within 20s and not tombstoned
             if (hasLocalPlaced && ['placed', 'preparing', 'ready', 'served', 'active'].includes(currentLocal.status) && !isTomb) {
-              syncOrderToCloud(tId, currentLocal).catch(() => { });
+              const ordTime = currentLocal.placedAt || currentLocal.lastPlacedAt || currentLocal.createdAt || 0;
+              const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
+              if (ordTimeMs && (Date.now() - ordTimeMs < 20000)) {
+                syncOrderToCloud(tId, currentLocal).catch(() => { });
+              } else {
+                // Stale order missing from cloud = table was cleared by Admin! Purge local ghost order!
+                family.forEach(k => delete local[k]);
+                delete local[tId];
+                if (foundLocalKey) delete local[foundLocalKey];
+                updated = true;
+              }
             }
           } else {
             family.forEach(k => delete local[k]);

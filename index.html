@@ -366,6 +366,9 @@ function closeTablePickerOutside(e) {
 }
 
 function isTableOccupied(tableId) {
+  if (typeof isTableTombstoned === 'function' && isTableTombstoned(tableId)) {
+    return false;
+  }
   if (typeof getTableOrder === 'function') {
     const order = getTableOrder(tableId);
     if (order && order.items && order.items.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(order.status)) {

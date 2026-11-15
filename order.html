@@ -1,72 +1,138 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#4A0808" />
   <meta name="color-scheme" content="light" />
   <title>Order — Patel Hotel</title>
-  <meta name="description" content="Place your order at Patel Hotel. Scan the QR code on your table to start ordering." />
+  <meta name="description"
+    content="Place your order at Patel Hotel. Scan the QR code on your table to start ordering." />
   <link rel="icon" href="logo.png" type="image/png" />
   <link rel="stylesheet" href="style.css" />
   <script src="menu-data.js"></script>
   <style>
-    :root { color-scheme: light; }
-    body { background: #FFF8F0 !important; color: #1A0A00 !important; min-height: 100vh; overflow-x: hidden; }
-    .order-item-card { background: #ffffff !important; color: #1A0A00 !important; }
-    .order-item-name { color: #1A0A00 !important; }
-    .order-item-desc { color: #555555 !important; }
-    .order-item-price { color: #E8610A !important; }
+    :root {
+      color-scheme: light;
+    }
+
+    body {
+      background: #FFF8F0 !important;
+      color: #1A0A00 !important;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .order-item-card {
+      background: #ffffff !important;
+      color: #1A0A00 !important;
+    }
+
+    .order-item-name {
+      color: #1A0A00 !important;
+    }
+
+    .order-item-desc {
+      color: #555555 !important;
+    }
+
+    .order-item-price {
+      color: #E8610A !important;
+    }
+
     .order-page-header {
       background: linear-gradient(135deg, var(--maroon-dk), var(--dark));
       padding: 20px 0;
-      position: sticky; top: 0; z-index: 100;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
     }
+
     .order-page-header-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
     }
-    .order-brand { display: flex; align-items: center; gap: 10px; }
-    .order-brand img { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--gold); }
-    .order-brand span { font-family: var(--font-title), sans-serif; color: #F8D888; font-size: 1.4rem; font-weight: 500; letter-spacing: 1px; text-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+
+    .order-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .order-brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+    }
+
+    .order-brand span {
+      font-family: var(--font-title), sans-serif;
+      color: #F8D888;
+      font-size: 1.4rem;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
     .order-table-badge {
-      background: rgba(201,168,76,0.2);
-      border: 1px solid rgba(201,168,76,0.4);
+      background: rgba(201, 168, 76, 0.2);
+      border: 1px solid rgba(201, 168, 76, 0.4);
       color: var(--gold-lt);
       padding: 8px 16px;
       border-radius: 50px;
       font-size: 0.85rem;
       font-weight: 600;
     }
+
     .order-status-bar {
       background: #fff;
       border-bottom: 1px solid var(--cream-dk);
       padding: 10px 0;
     }
+
     .order-status-inner {
       display: flex;
       align-items: center;
       gap: 20px;
       font-size: 0.85rem;
     }
+
     .status-step {
       display: flex;
       align-items: center;
       gap: 6px;
       color: var(--text-light);
     }
-    .status-step.active { color: var(--saffron); font-weight: 600; }
-    .status-step.done { color: #4CAF50; }
+
+    .status-step.active {
+      color: var(--saffron);
+      font-weight: 600;
+    }
+
+    .status-step.done {
+      color: #4CAF50;
+    }
+
     .status-dot {
-      width: 8px; height: 8px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: var(--cream-dk);
     }
-    .status-step.active .status-dot { background: var(--saffron); }
-    .status-step.done .status-dot { background: #4CAF50; }
+
+    .status-step.active .status-dot {
+      background: var(--saffron);
+    }
+
+    .status-step.done .status-dot {
+      background: #4CAF50;
+    }
+
     .customer-input-section {
       background: #fff;
       border-radius: var(--radius);
@@ -74,7 +140,14 @@
       margin-bottom: 20px;
       box-shadow: var(--shadow);
     }
-    .customer-input-section label { font-weight: 600; color: var(--maroon); margin-bottom: 8px; display: block; }
+
+    .customer-input-section label {
+      font-weight: 600;
+      color: var(--maroon);
+      margin-bottom: 8px;
+      display: block;
+    }
+
     .customer-input-section input {
       width: 100%;
       padding: 12px 16px;
@@ -83,14 +156,17 @@
       font-size: 1rem;
       transition: var(--transition);
     }
+
     .customer-input-section input:focus {
       border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(201,168,76,0.15);
+      box-shadow: 0 0 0 3px rgba(201, 168, 76, 0.15);
     }
+
     .menu-search {
       position: relative;
       margin-bottom: 20px;
     }
+
     .menu-search input {
       width: 100%;
       padding: 12px 16px 12px 44px;
@@ -100,11 +176,20 @@
       background: #fff;
       transition: var(--transition);
     }
-    .menu-search input:focus { border-color: var(--gold); }
-    .menu-search .search-icon {
-      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-      font-size: 1.1rem; color: var(--text-light);
+
+    .menu-search input:focus {
+      border-color: var(--gold);
     }
+
+    .menu-search .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.1rem;
+      color: var(--text-light);
+    }
+
     /* ── CATEGORY NAV BAR & DROPDOWN ──────────────────── */
     .cat-bar-wrapper {
       display: flex;
@@ -115,6 +200,7 @@
       width: 100%;
       min-width: 0;
     }
+
     .cat-pills-row {
       display: flex;
       align-items: center;
@@ -122,6 +208,7 @@
       width: 100%;
       min-width: 0;
     }
+
     .cat-scroll-container {
       display: flex;
       align-items: center;
@@ -134,13 +221,21 @@
       -webkit-overflow-scrolling: touch;
       padding: 4px 0;
     }
-    .cat-scroll-container::-webkit-scrollbar { display: none; }
+
+    .cat-scroll-container::-webkit-scrollbar {
+      display: none;
+    }
+
     .cat-pills {
       display: flex;
       gap: 8px;
       min-width: max-content;
     }
-    .cat-pills::-webkit-scrollbar { display: none; }
+
+    .cat-pills::-webkit-scrollbar {
+      display: none;
+    }
+
     .cat-pill {
       flex-shrink: 0;
       padding: 8px 16px;
@@ -157,13 +252,18 @@
       gap: 6px;
       color: var(--maroon-dk);
     }
-    .cat-pill:hover { border-color: var(--gold); }
+
+    .cat-pill:hover {
+      border-color: var(--gold);
+    }
+
     .cat-pill.active {
       background: var(--maroon);
       border-color: var(--maroon);
       color: #fff !important;
-      box-shadow: 0 4px 12px rgba(122,20,20,0.25);
+      box-shadow: 0 4px 12px rgba(122, 20, 20, 0.25);
     }
+
     .cat-scroll-btn {
       width: 32px;
       height: 32px;
@@ -178,16 +278,21 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
       transition: var(--transition);
     }
-    .cat-scroll-btn:hover { background: var(--gold-lt); color: var(--dark); }
+
+    .cat-scroll-btn:hover {
+      background: var(--gold-lt);
+      color: var(--dark);
+    }
 
     /* "+ More Categories" Button & Popover */
     .cat-more-wrapper {
       position: relative;
       align-self: flex-end;
     }
+
     .cat-more-btn {
       padding: 8px 16px;
       border-radius: 50px;
@@ -200,17 +305,23 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      box-shadow: 0 2px 10px rgba(232,97,10,0.25);
+      box-shadow: 0 2px 10px rgba(232, 97, 10, 0.25);
       transition: var(--transition);
       white-space: nowrap;
     }
-    .cat-more-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(232,97,10,0.4); }
+
+    .cat-more-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(232, 97, 10, 0.4);
+    }
+
     .cat-more-badge {
-      background: rgba(255,255,255,0.25);
+      background: rgba(255, 255, 255, 0.25);
       padding: 2px 7px;
       border-radius: 12px;
       font-size: 0.72rem;
     }
+
     .cat-dropdown-menu {
       position: absolute;
       top: calc(100% + 8px);
@@ -218,7 +329,7 @@
       left: auto;
       background: #fff;
       border-radius: var(--radius);
-      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
       border: 2px solid var(--gold);
       padding: 16px;
       width: 320px;
@@ -227,7 +338,11 @@
       display: none;
       animation: fadeIn 0.2s ease;
     }
-    .cat-dropdown-menu.open { display: block; }
+
+    .cat-dropdown-menu.open {
+      display: block;
+    }
+
     .cat-dropdown-header {
       display: flex;
       align-items: center;
@@ -239,6 +354,7 @@
       margin-bottom: 10px;
       border-bottom: 1px solid var(--cream-dk);
     }
+
     .cat-dropdown-close {
       background: none;
       border: none;
@@ -246,6 +362,7 @@
       color: var(--text-light);
       cursor: pointer;
     }
+
     .cat-dropdown-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -253,6 +370,7 @@
       max-height: 280px;
       overflow-y: auto;
     }
+
     .cat-dropdown-item {
       padding: 10px 12px;
       border-radius: 8px;
@@ -266,11 +384,14 @@
       gap: 8px;
       transition: var(--transition);
     }
-    .cat-dropdown-item:hover, .cat-dropdown-item.active {
+
+    .cat-dropdown-item:hover,
+    .cat-dropdown-item.active {
       background: var(--maroon);
       color: #fff;
       border-color: var(--maroon);
     }
+
     .cat-dropdown-item .count {
       margin-left: auto;
       font-size: 0.7rem;
@@ -287,8 +408,9 @@
       background: #fff;
       border-radius: var(--radius);
       border-left: 4px solid var(--saffron);
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     }
+
     .cat-banner-title {
       font-family: var(--font-title);
       font-size: 1.05rem;
@@ -298,6 +420,7 @@
       align-items: center;
       gap: 8px;
     }
+
     .cat-banner-count {
       font-size: 0.78rem;
       color: var(--text-light);
@@ -315,6 +438,7 @@
       width: 100%;
       box-sizing: border-box;
     }
+
     .order-item-card {
       background: #fff;
       border-radius: var(--radius);
@@ -330,9 +454,22 @@
       box-sizing: border-box;
       overflow: visible;
     }
-    .order-item-card:hover { border-color: var(--gold); transform: translateY(-2px); }
-    .order-item-card.in-cart { border-color: var(--saffron); background: #FFF8F0; }
-    .order-item-info { flex: 1; min-width: 0; }
+
+    .order-item-card:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .order-item-card.in-cart {
+      border-color: var(--saffron);
+      background: #FFF8F0;
+    }
+
+    .order-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
     .order-item-name {
       font-weight: 700;
       font-size: 0.95rem;
@@ -340,6 +477,7 @@
       margin-bottom: 2px;
       word-break: break-word;
     }
+
     .order-item-desc {
       font-size: 0.78rem;
       color: var(--text-light);
@@ -351,35 +489,81 @@
       overflow: hidden;
       line-height: 1.3;
     }
-    .order-item-price { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; color: var(--saffron); }
+
+    .order-item-price {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--saffron);
+    }
+
     .add-btn {
-      width: 36px; height: 36px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--saffron), var(--maroon));
       color: #fff;
       font-size: 1.4rem;
-      display: flex; align-items: center; justify-content: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
       transition: var(--transition);
-      box-shadow: 0 2px 10px rgba(232,97,10,0.3);
+      box-shadow: 0 2px 10px rgba(232, 97, 10, 0.3);
     }
-    .add-btn:hover { transform: scale(1.1); }
+
+    .add-btn:hover {
+      transform: scale(1.1);
+    }
+
     .item-qty-ctrl {
-      display: flex; align-items: center; gap: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
       flex-shrink: 0;
     }
+
     .success-overlay {
-      position: fixed; inset: 0; z-index: 9999;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
       background: linear-gradient(135deg, var(--maroon-dk), var(--dark));
-      display: flex; align-items: center; justify-content: center;
-      flex-direction: column; gap: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
       color: #fff;
       animation: fadeIn 0.3s ease;
     }
-    .success-overlay .success-icon { font-size: 6rem; animation: bounce 0.6s ease; }
-    .success-overlay h2 { font-family: var(--font-title); font-size: 2rem; color: var(--gold-lt); }
-    .success-overlay p { color: rgba(255,248,240,0.7); font-size: 1rem; }
-    @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.3)} }
+
+    .success-overlay .success-icon {
+      font-size: 6rem;
+      animation: bounce 0.6s ease;
+    }
+
+    .success-overlay h2 {
+      font-family: var(--font-title);
+      font-size: 2rem;
+      color: var(--gold-lt);
+    }
+
+    .success-overlay p {
+      color: rgba(255, 248, 240, 0.7);
+      font-size: 1rem;
+    }
+
+    @keyframes bounce {
+
+      0%,
+      100% {
+        transform: scale(1)
+      }
+
+      50% {
+        transform: scale(1.3)
+      }
+    }
 
     /* ── IN-APP SCANNER REQUIRED SECURITY MODAL ───────────────── */
     .inapp-required-overlay {
@@ -393,6 +577,7 @@
       justify-content: center;
       padding: 20px;
     }
+
     .inapp-required-card {
       background: #ffffff;
       border-radius: 24px;
@@ -400,14 +585,16 @@
       max-width: 420px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
       border-top: 6px solid var(--maroon);
       animation: fadeIn 0.3s ease;
     }
+
     .inapp-required-icon {
       font-size: 4rem;
       margin-bottom: 12px;
     }
+
     .inapp-required-card h2 {
       font-family: var(--font-display);
       color: var(--maroon);
@@ -415,12 +602,14 @@
       margin-bottom: 8px;
       font-weight: 700;
     }
+
     .inapp-required-card p {
       color: var(--text-light);
       font-size: 0.9rem;
       line-height: 1.5;
       margin-bottom: 16px;
     }
+
     .inapp-required-alert {
       background: #FFF3E0;
       border: 1.5px dashed #FFB74D;
@@ -431,6 +620,7 @@
       line-height: 1.5;
       margin-bottom: 24px;
     }
+
     .btn-open-inapp-scanner {
       width: 100%;
       padding: 14px;
@@ -441,38 +631,48 @@
       border-radius: 30px;
       border: none;
       cursor: pointer;
-      box-shadow: 0 4px 16px rgba(232,97,10,0.35);
+      box-shadow: 0 4px 16px rgba(232, 97, 10, 0.35);
       transition: var(--transition);
     }
+
     .btn-open-inapp-scanner:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(232,97,10,0.5);
+      box-shadow: 0 6px 20px rgba(232, 97, 10, 0.5);
     }
 
     /* ── MOBILE FIXES ──────────────────────────────────── */
     @media (max-width: 768px) {
-      .container { padding-left: 12px; padding-right: 12px; }
+      .container {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
       .order-layout {
         grid-template-columns: 1fr !important;
         gap: 16px;
       }
+
       .order-cart {
         position: relative !important;
         top: 0 !important;
         width: 100% !important;
         order: 2;
       }
+
       .order-page-header-inner {
         flex-wrap: wrap;
         gap: 8px;
       }
+
       .order-brand span {
         font-size: 0.95rem;
       }
+
       .order-table-badge {
         font-size: 0.78rem;
         padding: 6px 12px;
       }
+
       .order-status-inner {
         gap: 8px;
         font-size: 0.76rem;
@@ -480,33 +680,69 @@
         white-space: nowrap;
         padding: 4px 0;
       }
-      .cart-items { max-height: none !important; height: auto !important; overflow-y: visible !important; padding: 14px; }
-      .menu-filter-btns { flex-wrap: wrap; }
-      .cat-scroll-btn { display: none; }
-      .cat-bar-wrapper { gap: 6px; }
+
+      .cart-items {
+        max-height: none !important;
+        height: auto !important;
+        overflow-y: visible !important;
+        padding: 14px;
+      }
+
+      .menu-filter-btns {
+        flex-wrap: wrap;
+      }
+
+      .cat-scroll-btn {
+        display: none;
+      }
+
+      .cat-bar-wrapper {
+        gap: 6px;
+      }
+
       .cat-pill {
         padding: 6px 12px;
         font-size: 0.78rem;
         gap: 4px;
       }
+
       .cat-more-btn {
         padding: 6px 10px;
         font-size: 0.75rem;
         gap: 4px;
       }
+
       .cat-more-badge {
         font-size: 0.68rem;
         padding: 1px 5px;
       }
+
       .cat-dropdown-menu {
         right: 0;
         width: calc(100vw - 32px);
         max-width: 320px;
       }
-      .order-menu-grid { grid-template-columns: 1fr !important; gap: 12px; }
-      .customer-input-section input { font-size: 0.88rem; padding: 10px 14px; }
-      .menu-search input { font-size: 0.88rem; padding: 10px 14px 10px 40px; }
-      .menu-search .search-icon { font-size: 1rem; left: 12px; }
+
+      .order-menu-grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px;
+      }
+
+      .customer-input-section input {
+        font-size: 0.88rem;
+        padding: 10px 14px;
+      }
+
+      .menu-search input {
+        font-size: 0.88rem;
+        padding: 10px 14px 10px 40px;
+      }
+
+      .menu-search .search-icon {
+        font-size: 1rem;
+        left: 12px;
+      }
+
       .order-menu-grid::after {
         content: '';
         display: block;
@@ -515,773 +751,837 @@
     }
   </style>
 </head>
+
 <body>
 
-<!-- Header -->
-<div class="order-page-header">
-  <div class="container order-page-header-inner">
-    <a class="order-brand" href="index.html">
-      <img src="logo.png" alt="Logo" />
-      <span>PATEL HOTEL</span>
-    </a>
-    <div class="order-table-badge" id="tableBadge" onclick="openOrderTableModal()" style="cursor:pointer;" title="Click to Change Table">Loading…</div>
+  <!-- Header -->
+  <div class="order-page-header">
+    <div class="container order-page-header-inner">
+      <a class="order-brand" href="index.html">
+        <img src="logo.png" alt="Logo" />
+        <span>PATEL HOTEL</span>
+      </a>
+      <div class="order-table-badge" id="tableBadge" onclick="openOrderTableModal()" style="cursor:pointer;"
+        title="Click to Change Table">Loading…</div>
+    </div>
   </div>
-</div>
 
-<!-- Status Bar -->
-<div class="order-status-bar">
-  <div class="container order-status-inner">
-    <div class="status-step active" id="step1"><div class="status-dot"></div> Select Items</div>
-    <div style="color:var(--cream-dk);">›</div>
-    <div class="status-step" id="step2"><div class="status-dot"></div> Review Cart</div>
-    <div style="color:var(--cream-dk);">›</div>
-    <div class="status-step" id="step3"><div class="status-dot"></div> Order Placed</div>
+  <!-- Status Bar -->
+  <div class="order-status-bar">
+    <div class="container order-status-inner">
+      <div class="status-step active" id="step1">
+        <div class="status-dot"></div> Select Items
+      </div>
+      <div style="color:var(--cream-dk);">›</div>
+      <div class="status-step" id="step2">
+        <div class="status-dot"></div> Review Cart
+      </div>
+      <div style="color:var(--cream-dk);">›</div>
+      <div class="status-step" id="step3">
+        <div class="status-dot"></div> Order Placed
+      </div>
+    </div>
   </div>
-</div>
 
-<div class="container" style="padding-top:24px;padding-bottom:120px;">
-  <div class="order-layout" id="orderLayout">
-    <!-- LEFT: Menu -->
-    <div style="min-width: 0; width: 100%;">
-      <!-- Customer Name -->
-      <div class="customer-input-section">
-        <label for="custName">👤 Your Name (optional)</label>
-        <input type="text" id="custName" placeholder="Enter your name..." />
-      </div>
-
-      <!-- Search -->
-      <div class="menu-search">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="searchInput" placeholder="Search menu items..." oninput="filterSearch()" />
-      </div>
-
-      <!-- Pure Veg Badge -->
-      <div class="menu-filter-btns" style="justify-content:flex-start;margin-bottom:16px;">
-        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(76,175,80,0.12);border:1.5px solid #4CAF50;color:#2E7D32;padding:6px 16px;border-radius:20px;font-weight:700;font-size:0.85rem;">
-          🟢 100% Pure Vegetarian
+  <div class="container" style="padding-top:24px;padding-bottom:120px;">
+    <div class="order-layout" id="orderLayout">
+      <!-- LEFT: Menu -->
+      <div style="min-width: 0; width: 100%;">
+        <!-- Customer Name -->
+        <div class="customer-input-section">
+          <label for="custName">👤 Your Name (optional)</label>
+          <input type="text" id="custName" placeholder="Enter your name..." />
         </div>
-      </div>
 
-      <!-- Category Nav Bar with Scroll Arrows & "+ More Categories" Popover -->
-      <div class="cat-bar-wrapper">
-        <div class="cat-pills-row">
-          <button class="cat-scroll-btn" onclick="scrollCatPills(-180)" title="Previous">‹</button>
-          <div class="cat-scroll-container">
-            <div class="cat-pills" id="catPills"></div>
+        <!-- Search -->
+        <div class="menu-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Search menu items..." oninput="filterSearch()" />
+        </div>
+
+        <!-- Pure Veg Badge -->
+        <div class="menu-filter-btns" style="justify-content:flex-start;margin-bottom:16px;">
+          <div
+            style="display:inline-flex;align-items:center;gap:6px;background:rgba(76,175,80,0.12);border:1.5px solid #4CAF50;color:#2E7D32;padding:6px 16px;border-radius:20px;font-weight:700;font-size:0.85rem;">
+            🟢 100% Pure Vegetarian
           </div>
-          <button class="cat-scroll-btn" onclick="scrollCatPills(180)" title="Next">›</button>
         </div>
 
-        <div class="cat-more-wrapper">
-          <button class="cat-more-btn" id="catMoreBtn" onclick="toggleCatDropdown(event)">
-            🏷️ <span>Categories</span>
-            <span class="cat-more-badge" id="catMoreBadge">+ More</span>
-          </button>
-          <div class="cat-dropdown-menu" id="catDropdownMenu">
-            <div class="cat-dropdown-header">
-              <span>All Food Categories</span>
-              <button class="cat-dropdown-close" onclick="toggleCatDropdown(event)">✕</button>
+        <!-- Category Nav Bar with Scroll Arrows & "+ More Categories" Popover -->
+        <div class="cat-bar-wrapper">
+          <div class="cat-pills-row">
+            <button class="cat-scroll-btn" onclick="scrollCatPills(-180)" title="Previous">‹</button>
+            <div class="cat-scroll-container">
+              <div class="cat-pills" id="catPills"></div>
             </div>
-            <div class="cat-dropdown-grid" id="catDropdownGrid"></div>
+            <button class="cat-scroll-btn" onclick="scrollCatPills(180)" title="Next">›</button>
+          </div>
+
+          <div class="cat-more-wrapper">
+            <button class="cat-more-btn" id="catMoreBtn" onclick="toggleCatDropdown(event)">
+              🏷️ <span>Categories</span>
+              <span class="cat-more-badge" id="catMoreBadge">+ More</span>
+            </button>
+            <div class="cat-dropdown-menu" id="catDropdownMenu">
+              <div class="cat-dropdown-header">
+                <span>All Food Categories</span>
+                <button class="cat-dropdown-close" onclick="toggleCatDropdown(event)">✕</button>
+              </div>
+              <div class="cat-dropdown-grid" id="catDropdownGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Category Header Banner -->
+        <div class="cat-banner" id="catBanner">
+          <div class="cat-banner-title" id="catBannerTitle">🥗 Starters</div>
+          <div class="cat-banner-count" id="catBannerCount">7 Items</div>
+        </div>
+
+        <!-- Items Grid -->
+        <div class="order-menu-grid" id="orderMenuGrid"></div>
+      </div>
+
+      <!-- RIGHT: Cart -->
+      <div class="order-cart">
+        <div class="cart-header" id="cartHeader"
+          style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#5A0B0B,#320303);padding:14px 18px;border-top-left-radius:15px;border-top-right-radius:15px;color:#fff;">
+          <div>
+            <h3 style="margin:0;font-size:1.15rem;display:flex;align-items:center;gap:6px;font-weight:800;">🛒 Your
+              Order</h3>
+            <div id="cartTableLabel" style="font-size:0.82rem;opacity:0.8;margin-top:2px;font-weight:700;">Table: —
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <button onclick="clearCartAction()" id="clearCartBtn"
+              style="background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.35);color:#fff;padding:5px 12px;border-radius:20px;font-size:0.75rem;font-weight:700;cursor:pointer;display:block;"
+              title="Clear selected items">🗑️ Clear Cart</button>
+            <div id="headerBarcodeContainer" style="display:none;"></div>
+          </div>
+        </div>
+        <div class="cart-items" id="cartItems">
+          <div class="cart-empty">
+            <div class="icon">🍽️</div>
+            <p>Your cart is empty<br /><small>Add items from the menu</small></p>
+          </div>
+        </div>
+        <div class="cart-footer" id="cartFooter" style="display:none;">
+          <div class="cart-total-row"><span>Subtotal</span><span id="cartSubtotal">₹0</span></div>
+          <div class="cart-total-row grand"><span>Total</span><span id="cartTotal">₹0</span></div>
+          <button class="place-order-btn" id="placeOrderBtn" onclick="placeOrderAction()">
+            ✅ Place Order
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+
+
+    <!-- ═══ TABLE PICKER MODAL ═════════════════════════════════════ -->
+    <div class="modal-overlay" id="orderTableModal" style="display:none;" onclick="closeOrderTableModalOutside(event)">
+      <div class="modal" style="max-width:540px;">
+        <div class="modal-header">
+          <h2>🪑 Select / Change Table Number</h2>
+          <div style="font-size:0.82rem;opacity:0.7;">Select your dining table or scan QR code</div>
+          <button class="close-btn" onclick="closeOrderTableModal()">✕</button>
+        </div>
+        <div class="modal-body" style="padding:20px;">
+          <div style="font-weight:700;color:#1565C0;margin-bottom:10px;font-size:0.95rem;">❄️ AC Dining Hall</div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;" id="orderPickerAcGrid"></div>
+
+          <div style="font-weight:700;color:var(--maroon);margin:20px 0 10px;font-size:0.95rem;">🌿 Non-AC Dining Hall
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;" id="orderPickerNonAcGrid"></div>
+        </div>
+      </div>
+      <!-- ═══ TABLE RESERVED / OCCUPIED MODAL ════════════════════════ -->
+      <div class="modal-overlay" id="tableOccupiedModal" style="display:none;z-index:99999;">
+        <div class="modal" style="max-width:440px;text-align:center;padding:24px;border-top:6px solid #D32F2F;">
+          <div style="font-size:3.5rem;margin-bottom:8px;">🔒</div>
+          <h2 style="color:#D32F2F;font-family:var(--font-title);font-size:1.5rem;margin-bottom:8px;">Table <span
+              id="occTableNum">AC1</span> is Occupied!</h2>
+          <div
+            style="background:rgba(211,47,47,0.08);border:1px dashed rgba(211,47,47,0.3);color:#B71C1C;padding:12px 16px;border-radius:12px;font-size:0.88rem;font-weight:600;margin-bottom:20px;line-height:1.5;">
+            🔴 This table currently has an active order being served. Until the bill is cleared by Admin, new orders
+            cannot be placed.
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <button class="btn btn-primary"
+              style="background:var(--maroon);border-color:var(--maroon);width:100%;justify-content:center;font-size:0.95rem;padding:12px;"
+              onclick="closeTableOccupiedModal(); openOrderTableModal();">
+              🪑 Choose Another Available Table
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- Active Category Header Banner -->
-      <div class="cat-banner" id="catBanner">
-        <div class="cat-banner-title" id="catBannerTitle">🥗 Starters</div>
-        <div class="cat-banner-count" id="catBannerCount">7 Items</div>
-      </div>
+      <div class="toast-container" id="toastContainer"></div>
 
-      <!-- Items Grid -->
-      <div class="order-menu-grid" id="orderMenuGrid"></div>
-    </div>
-
-    <!-- RIGHT: Cart -->
-    <div class="order-cart">
-      <div class="cart-header" id="cartHeader" style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#5A0B0B,#320303);padding:14px 18px;border-top-left-radius:15px;border-top-right-radius:15px;color:#fff;">
-        <div>
-          <h3 style="margin:0;font-size:1.15rem;display:flex;align-items:center;gap:6px;font-weight:800;">🛒 Your Order</h3>
-          <div id="cartTableLabel" style="font-size:0.82rem;opacity:0.8;margin-top:2px;font-weight:700;">Table: —</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <button onclick="clearCartAction()" id="clearCartBtn" style="background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.35);color:#fff;padding:5px 12px;border-radius:20px;font-size:0.75rem;font-weight:700;cursor:pointer;display:block;" title="Clear selected items">🗑️ Clear Cart</button>
-          <div id="headerBarcodeContainer" style="display:none;"></div>
-        </div>
-      </div>
-      <div class="cart-items" id="cartItems">
-        <div class="cart-empty">
-          <div class="icon">🍽️</div>
-          <p>Your cart is empty<br/><small>Add items from the menu</small></p>
-        </div>
-      </div>
-      <div class="cart-footer" id="cartFooter" style="display:none;">
-        <div class="cart-total-row"><span>Subtotal</span><span id="cartSubtotal">₹0</span></div>
-        <div class="cart-total-row grand"><span>Total</span><span id="cartTotal">₹0</span></div>
-        <button class="place-order-btn" id="placeOrderBtn" onclick="placeOrderAction()">
-          ✅ Place Order
-        </button>
-    </div>
-  </div>
-</div>
-
-
-
-
-<!-- ═══ TABLE PICKER MODAL ═════════════════════════════════════ -->
-<div class="modal-overlay" id="orderTableModal" style="display:none;" onclick="closeOrderTableModalOutside(event)">
-  <div class="modal" style="max-width:540px;">
-    <div class="modal-header">
-      <h2>🪑 Select / Change Table Number</h2>
-      <div style="font-size:0.82rem;opacity:0.7;">Select your dining table or scan QR code</div>
-      <button class="close-btn" onclick="closeOrderTableModal()">✕</button>
-    </div>
-    <div class="modal-body" style="padding:20px;">
-      <div style="font-weight:700;color:#1565C0;margin-bottom:10px;font-size:0.95rem;">❄️ AC Dining Hall</div>
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;" id="orderPickerAcGrid"></div>
-
-      <div style="font-weight:700;color:var(--maroon);margin:20px 0 10px;font-size:0.95rem;">🌿 Non-AC Dining Hall</div>
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;" id="orderPickerNonAcGrid"></div>
-    </div>
-  </div>
-<!-- ═══ TABLE RESERVED / OCCUPIED MODAL ════════════════════════ -->
-<div class="modal-overlay" id="tableOccupiedModal" style="display:none;z-index:99999;">
-  <div class="modal" style="max-width:440px;text-align:center;padding:24px;border-top:6px solid #D32F2F;">
-    <div style="font-size:3.5rem;margin-bottom:8px;">🔒</div>
-    <h2 style="color:#D32F2F;font-family:var(--font-title);font-size:1.5rem;margin-bottom:8px;">Table <span id="occTableNum">AC1</span> is Occupied!</h2>
-    <div style="background:rgba(211,47,47,0.08);border:1px dashed rgba(211,47,47,0.3);color:#B71C1C;padding:12px 16px;border-radius:12px;font-size:0.88rem;font-weight:600;margin-bottom:20px;line-height:1.5;">
-      🔴 This table currently has an active order being served. Until the bill is cleared by Admin, new orders cannot be placed.
-    </div>
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      <button class="btn btn-primary" style="background:var(--maroon);border-color:var(--maroon);width:100%;justify-content:center;font-size:0.95rem;padding:12px;" onclick="closeTableOccupiedModal(); openOrderTableModal();">
-        🪑 Choose Another Available Table
-      </button>
-    </div>
-  </div>
-</div>
-
-<div class="toast-container" id="toastContainer"></div>
-
-<!-- ═══ IN-APP SCANNER REQUIRED SECURITY MODAL ═══ -->
-<div class="inapp-required-overlay" id="inappRequiredOverlay">
-  <div class="inapp-required-card">
-    <div class="inapp-required-icon">📷</div>
-    <h2>Website Scanner Required</h2>
-    <p>Direct Google Lens & external QR scanner access is blocked for ordering security.</p>
-    <div class="inapp-required-alert">
-      🔒 Please use the official <b>Patel Hotel Website Scanner</b> to scan your table QR code.
-    </div>
-    <button class="btn-open-inapp-scanner" onclick="openWebsiteScanner()">📷 Open Website Scanner Now</button>
-  </div>
-</div>
-
-<!-- ═══ SAVED TAB HISTORY SECURITY MODAL ═══════════════════════ -->
-<div id="savedHistorySecurityModal" class="modal-overlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(12,6,6,0.95);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);align-items:center;justify-content:center;padding:20px;">
-  <div style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border:2px solid var(--gold);border-radius:24px;padding:36px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.85);color:#fff;">
-    <div style="width:72px;height:72px;margin:0 auto 16px;background:rgba(201,168,76,0.15);border:2px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;box-shadow:0 0 20px rgba(201,168,76,0.3);">
-      📱
-    </div>
-    <div style="display:inline-block;padding:4px 14px;background:rgba(232,97,10,0.25);border:1px solid #E8610A;border-radius:50px;font-size:0.75rem;font-weight:800;color:#FFB74D;letter-spacing:1px;margin-bottom:12px;text-transform:uppercase;">
-      SAVED BROWSER TAB DETECTED
-    </div>
-    <h2 style="font-family:var(--font-title);color:var(--gold-lt);font-size:1.55rem;margin:0 0 10px 0;">Patel Hotel Session Warning</h2>
-    <p style="font-size:0.88rem;color:rgba(255,255,255,0.8);margin-bottom:20px;line-height:1.45;">
-      You are reopening a previously saved table session from your browser history. For dining security &amp; accurate order tracking, please confirm table access:
-    </p>
-
-    <div style="background:rgba(201,168,76,0.1);border:1px dashed rgba(201,168,76,0.3);padding:12px 16px;border-radius:12px;font-size:0.82rem;color:var(--gold-lt);margin-bottom:24px;text-align:left;">
-      📌 <strong>Current Table Context:</strong> Table <span id="savedTabTableName">AC1</span><br/>
-      🔒 Unverified or stale sessions will be locked to prevent unauthorized ordering.
-    </div>
-
-    <div style="display:flex;gap:12px;justify-content:center;">
-      <button type="button" class="btn btn-outline" style="flex:1;border-color:rgba(255,255,255,0.35);color:#fff;padding:13px;font-weight:700;border-radius:12px;" onclick="cancelSavedTabHistory()">
-        ← Back to Home
-      </button>
-      <button type="button" class="btn btn-gold" style="flex:1.3;padding:13px;font-weight:800;border-radius:12px;background:linear-gradient(135deg,#E8610A,#7A1414);color:#fff;border:none;box-shadow:0 4px 16px rgba(232,97,10,0.4);" onclick="continueSavedTabHistory()">
-        🔑 Continue &amp; Unlock
-      </button>
-</div>
-
-<!-- ═══ SESSION EXPIRED / TABLE CLEARED BY ADMIN MODAL ══════ -->
-<div id="tableSessionExpiredModal" class="modal-overlay" style="display:none;position:fixed;inset:0;z-index:999999;background:rgba(12,6,6,0.96);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);align-items:center;justify-content:center;padding:20px;">
-  <div style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border:2px solid #D32F2F;border-radius:24px;padding:36px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.9);color:#fff;">
-    <div style="width:76px;height:76px;margin:0 auto 16px;background:rgba(211,47,47,0.18);border:2px solid #D32F2F;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.4rem;box-shadow:0 0 25px rgba(211,47,47,0.4);">
-      🧾
-    </div>
-    <div style="display:inline-block;padding:4px 14px;background:rgba(211,47,47,0.25);border:1px solid #D32F2F;border-radius:50px;font-size:0.75rem;font-weight:800;color:#FF8A80;letter-spacing:1px;margin-bottom:12px;text-transform:uppercase;">
-      🔴 BILLING DONE &amp; SESSION EXPIRED
-    </div>
-    <h2 style="font-family:var(--font-title);color:var(--gold-lt);font-size:1.55rem;margin:0 0 10px 0;">Aapka Session Expire Ho Gaya Hai</h2>
-    <p style="font-size:0.9rem;color:rgba(255,255,255,0.9);margin-bottom:20px;line-height:1.5;">
-      Hotel Staff ne Table <strong style="color:var(--gold);"><span id="expModalTableId">AC1</span></strong> ki billing complete kar di hai aur session closed kar diya hai.
-    </p>
-
-    <div style="background:rgba(211,47,47,0.12);border:1px dashed rgba(211,47,47,0.4);padding:14px;border-radius:14px;font-size:0.85rem;color:#FF8A80;margin-bottom:24px;text-align:center;line-height:1.5;">
-      📲 <strong>Naye order ke liye firse Table QR Code scan karein.</strong>
-    </div>
-
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      <button type="button" class="btn btn-gold" style="width:100%;padding:14px;font-weight:800;border-radius:12px;background:linear-gradient(135deg,#E8610A,#7A1414);color:#fff;border:none;box-shadow:0 4px 16px rgba(232,97,10,0.4);font-size:0.95rem;" onclick="document.getElementById('tableSessionExpiredModal').style.display='none'; openOrderTableModal();">
-        🪑 Select Table
-      </button>
-      <button type="button" class="btn btn-outline" style="width:100%;padding:12px;border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.8);border-radius:12px;font-size:0.88rem;" onclick="window.location.href='index.html'">
-        🏠 Return to Patel Hotel Home
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- ═══ LIVE CAMERA & FILE QR SCANNER MODAL ════════════════════ -->
-<div id="qrScannerModal" class="modal-overlay" style="display:none;position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);align-items:center;justify-content:center;padding:16px;box-sizing:border-box;" onclick="closeQrScannerOutside(event)">
-  <div style="background:#ffffff;border-radius:28px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.6);overflow:hidden;position:relative;border:2px solid var(--gold);">
-    
-    <!-- Dark Maroon Header Banner (Exact Match to Screenshot 1) -->
-    <div style="background:linear-gradient(135deg, #4A0808, #2D0B0B);padding:24px 20px 18px;text-align:center;position:relative;color:#fff;">
-      <button type="button" onclick="closeQrScannerModal()" style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.2);color:#ffffff;border:none;width:36px;height:36px;border-radius:50%;font-size:1.1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;">
-        ✕
-      </button>
-
-      <div style="font-family:var(--font-title);font-size:1.45rem;font-weight:800;color:#ffffff;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:8px;">
-        📷 Scan Table QR Code
-      </div>
-      <div style="font-size:0.84rem;color:rgba(255,255,255,0.8);">
-        Point camera at Table QR code to auto-select table
-      </div>
-    </div>
-
-    <!-- White Card Body Container -->
-    <div style="padding:20px;text-align:center;background:#ffffff;">
-      <!-- Live Video Viewfinder Box -->
-      <div style="position:relative;width:100%;height:260px;background:#000000;border-radius:20px;overflow:hidden;border:3px solid var(--gold);margin-bottom:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,0.4);">
-        <video id="qrScannerVideo" playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;"></video>
-        <canvas id="qrCanvas" style="display:none;"></canvas>
-
-        <!-- Laser Scanner Viewfinder Overlay (Golden Box with Dashed Border & Up-Down Moving Laser) -->
-        <div id="orderLaserFrame" style="position:absolute;width:185px;height:185px;border:3px solid #FFD700;border-radius:24px;box-shadow:0 0 20px rgba(255,215,0,0.5);pointer-events:none;overflow:hidden;display:block;">
-          <div style="width:100%;height:100%;border:1.5px dashed rgba(255,255,255,0.6);border-radius:18px;box-sizing:border-box;"></div>
-          <div style="position:absolute;left:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,#FFD700,#FF5722,#FFD700,transparent);box-shadow:0 0 12px #FFD700, 0 0 4px #FF5722;animation:scanLaser 2.2s infinite ease-in-out;"></div>
-        </div>
-
-        <!-- In-Box Status Overlay Pill (Cleanly Centered in Box when no camera) -->
-        <div id="orderInBoxStatus" style="position:absolute;background:rgba(20,5,5,0.9);color:#FF5252;border:1.5px solid rgba(255,82,82,0.5);padding:10px 20px;border-radius:50px;font-size:0.85rem;font-weight:700;display:none;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 16px rgba(0,0,0,0.6);z-index:10;">
-          📷 No Camera Found on this device!
+      <!-- ═══ IN-APP SCANNER REQUIRED SECURITY MODAL ═══ -->
+      <div class="inapp-required-overlay" id="inappRequiredOverlay">
+        <div class="inapp-required-card">
+          <div class="inapp-required-icon">📷</div>
+          <h2>Website Scanner Required</h2>
+          <p>Direct Google Lens & external QR scanner access is blocked for ordering security.</p>
+          <div class="inapp-required-alert">
+            🔒 Please use the official <b>Patel Hotel Website Scanner</b> to scan your table QR code.
+          </div>
+          <button class="btn-open-inapp-scanner" onclick="openWebsiteScanner()">📷 Open Website Scanner Now</button>
         </div>
       </div>
 
-      <!-- External Status / Error Alert Box (Permission Blocked Alert) -->
-      <div id="qrScannerStatus" style="font-size:0.85rem;font-weight:700;padding:10px 14px;border-radius:12px;background:#FFF8F0;color:var(--maroon);margin-bottom:16px;border:1px solid rgba(201,168,76,0.3);line-height:1.4;">
-        ⌛ Align printed Table QR code inside scanner frame...
-      </div>
+      <!-- ═══ SAVED TAB HISTORY SECURITY MODAL ═══════════════════════ -->
+      <div id="savedHistorySecurityModal" class="modal-overlay"
+        style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(12,6,6,0.95);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);align-items:center;justify-content:center;padding:20px;">
+        <div
+          style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border:2px solid var(--gold);border-radius:24px;padding:36px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.85);color:#fff;">
+          <div
+            style="width:72px;height:72px;margin:0 auto 16px;background:rgba(201,168,76,0.15);border:2px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;box-shadow:0 0 20px rgba(201,168,76,0.3);">
+            📱
+          </div>
+          <div
+            style="display:inline-block;padding:4px 14px;background:rgba(232,97,10,0.25);border:1px solid #E8610A;border-radius:50px;font-size:0.75rem;font-weight:800;color:#FFB74D;letter-spacing:1px;margin-bottom:12px;text-transform:uppercase;">
+            SAVED BROWSER TAB DETECTED
+          </div>
+          <h2 style="font-family:var(--font-title);color:var(--gold-lt);font-size:1.55rem;margin:0 0 10px 0;">Patel
+            Hotel Session Warning</h2>
+          <p style="font-size:0.88rem;color:rgba(255,255,255,0.8);margin-bottom:20px;line-height:1.45;">
+            You are reopening a previously saved table session from your browser history. For dining security &amp;
+            accurate order tracking, please confirm table access:
+          </p>
 
-      <!-- Action Buttons Row (Orange/Gold Flip Camera Pill Button with Click Animation) -->
-      <style>
-        @keyframes scanLaser {
-          0% {
-            top: 4%;
-            opacity: 0.8;
-          }
-          50% {
-            top: 92%;
-            opacity: 1;
-          }
-          100% {
-            top: 4%;
-            opacity: 0.8;
-          }
-        }
-        .btn-flip-cam {
-          width: 100%;
-          padding: 13px 24px;
-          font-weight: 800;
-          font-size: 0.95rem;
-          border-radius: 50px;
-          background: linear-gradient(135deg, #E8610A, #C9A84C);
-          color: #ffffff;
-          border: none;
-          box-shadow: 0 6px 20px rgba(232, 97, 10, 0.35);
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-          user-select: none;
-          -webkit-tap-highlight-color: transparent;
-        }
-        .btn-flip-cam:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 10px 25px rgba(232, 97, 10, 0.45);
-          filter: brightness(1.08);
-        }
-        .btn-flip-cam:active {
-          transform: scale(0.93);
-          box-shadow: 0 2px 8px rgba(232, 97, 10, 0.5);
-          filter: brightness(0.92);
-        }
-        .btn-flip-cam .spin-icon {
-          display: inline-block;
-          transition: transform 0.4s ease-in-out;
-        }
-        .btn-flip-cam:active .spin-icon {
-          transform: rotate(180deg);
-        }
-      </style>
+          <div
+            style="background:rgba(201,168,76,0.1);border:1px dashed rgba(201,168,76,0.3);padding:12px 16px;border-radius:12px;font-size:0.82rem;color:var(--gold-lt);margin-bottom:24px;text-align:left;">
+            📌 <strong>Current Table Context:</strong> Table <span id="savedTabTableName">AC1</span><br />
+            🔒 Unverified or stale sessions will be locked to prevent unauthorized ordering.
+          </div>
 
-      <div style="display:flex;flex-direction:column;gap:10px;align-items:center;">
-        <button type="button" class="btn-flip-cam" onclick="switchCameraFacing(this)">
-          <span class="spin-icon">🔄</span> Flip Camera
-        </button>
-      </div>
+          <div style="display:flex;gap:12px;justify-content:center;">
+            <button type="button" class="btn btn-outline"
+              style="flex:1;border-color:rgba(255,255,255,0.35);color:#fff;padding:13px;font-weight:700;border-radius:12px;"
+              onclick="cancelSavedTabHistory()">
+              ← Back to Home
+            </button>
+            <button type="button" class="btn btn-gold"
+              style="flex:1.3;padding:13px;font-weight:800;border-radius:12px;background:linear-gradient(135deg,#E8610A,#7A1414);color:#fff;border:none;box-shadow:0 4px 16px rgba(232,97,10,0.4);"
+              onclick="continueSavedTabHistory()">
+              🔑 Continue &amp; Unlock
+            </button>
+          </div>
 
-    </div>
-  </div>
-</div>
+          <!-- ═══ SESSION EXPIRED / TABLE CLEARED BY ADMIN MODAL ══════ -->
+          <div id="tableSessionExpiredModal" class="modal-overlay"
+            style="display:none;position:fixed;inset:0;z-index:999999;background:rgba(12,6,6,0.96);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);align-items:center;justify-content:center;padding:20px;">
+            <div
+              style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border:2px solid #D32F2F;border-radius:24px;padding:36px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.9);color:#fff;">
+              <div
+                style="width:76px;height:76px;margin:0 auto 16px;background:rgba(211,47,47,0.18);border:2px solid #D32F2F;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.4rem;box-shadow:0 0 25px rgba(211,47,47,0.4);">
+                🧾
+              </div>
+              <div
+                style="display:inline-block;padding:4px 14px;background:rgba(211,47,47,0.25);border:1px solid #D32F2F;border-radius:50px;font-size:0.75rem;font-weight:800;color:#FF8A80;letter-spacing:1px;margin-bottom:12px;text-transform:uppercase;">
+                🔴 BILLING DONE &amp; SESSION EXPIRED
+              </div>
+              <h2 style="font-family:var(--font-title);color:var(--gold-lt);font-size:1.55rem;margin:0 0 10px 0;">Aapka
+                Session Expire Ho Gaya Hai</h2>
+              <p style="font-size:0.9rem;color:rgba(255,255,255,0.9);margin-bottom:20px;line-height:1.5;">
+                Hotel Staff ne Table <strong style="color:var(--gold);"><span id="expModalTableId">AC1</span></strong>
+                ki billing complete kar di hai aur session closed kar diya hai.
+              </p>
 
-<script src="system-db.js"></script>
-<script src="order-system.js"></script>
-<script>
-// ─── Camera & File QR Scanner Engine ────────────────────────────────
-let qrStream = null;
-let qrScanAnimFrame = null;
-let currentFacingMode = 'environment';
-let isScanningActive = false;
+              <div
+                style="background:rgba(211,47,47,0.12);border:1px dashed rgba(211,47,47,0.4);padding:14px;border-radius:14px;font-size:0.85rem;color:#FF8A80;margin-bottom:24px;text-align:center;line-height:1.5;">
+                📲 <strong>Naye order ke liye firse Table QR Code scan karein.</strong>
+              </div>
 
-function openQrScannerModal() {
-  const modal = document.getElementById('qrScannerModal');
-  const statusEl = document.getElementById('qrScannerStatus');
-  const inBoxStatus = document.getElementById('orderInBoxStatus');
-  if (modal) modal.style.display = 'flex';
-  if (inBoxStatus) inBoxStatus.style.display = 'none';
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <button type="button" class="btn btn-gold"
+                  style="width:100%;padding:14px;font-weight:800;border-radius:12px;background:linear-gradient(135deg,#E8610A,#7A1414);color:#fff;border:none;box-shadow:0 4px 16px rgba(232,97,10,0.4);font-size:0.95rem;"
+                  onclick="document.getElementById('tableSessionExpiredModal').style.display='none'; openOrderTableModal();">
+                  🪑 Select Table
+                </button>
+                <button type="button" class="btn btn-outline"
+                  style="width:100%;padding:12px;border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.8);border-radius:12px;font-size:0.88rem;"
+                  onclick="window.location.href='index.html'">
+                  🏠 Return to Patel Hotel Home
+                </button>
+              </div>
+            </div>
+          </div>
 
-  if (statusEl) {
-    statusEl.className = '';
-    statusEl.style.background = '#FFF8F0';
-    statusEl.style.color = 'var(--maroon)';
-    statusEl.style.borderColor = 'rgba(201,168,76,0.3)';
-    statusEl.innerHTML = '⌛ Starting camera...';
-  }
+          <!-- ═══ LIVE CAMERA & FILE QR SCANNER MODAL ════════════════════ -->
+          <div id="qrScannerModal" class="modal-overlay"
+            style="display:none;position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);align-items:center;justify-content:center;padding:16px;box-sizing:border-box;"
+            onclick="closeQrScannerOutside(event)">
+            <div
+              style="background:#ffffff;border-radius:28px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.6);overflow:hidden;position:relative;border:2px solid var(--gold);">
 
-  startCameraStream();
-}
+              <!-- Dark Maroon Header Banner (Exact Match to Screenshot 1) -->
+              <div
+                style="background:linear-gradient(135deg, #4A0808, #2D0B0B);padding:24px 20px 18px;text-align:center;position:relative;color:#fff;">
+                <button type="button" onclick="closeQrScannerModal()"
+                  style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.2);color:#ffffff;border:none;width:36px;height:36px;border-radius:50%;font-size:1.1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+                  ✕
+                </button>
 
-function closeQrScannerModal() {
-  isScanningActive = false;
-  if (qrScanAnimFrame) cancelAnimationFrame(qrScanAnimFrame);
-  if (qrStream) {
-    qrStream.getTracks().forEach(track => track.stop());
-    qrStream = null;
-  }
-  const video = document.getElementById('qrScannerVideo');
-  if (video) video.srcObject = null;
-  const modal = document.getElementById('qrScannerModal');
-  if (modal) modal.style.display = 'none';
-}
+                <div
+                  style="font-family:var(--font-title);font-size:1.45rem;font-weight:800;color:#ffffff;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  📷 Scan Table QR Code
+                </div>
+                <div style="font-size:0.84rem;color:rgba(255,255,255,0.8);">
+                  Point camera at Table QR code to auto-select table
+                </div>
+              </div>
 
-function closeQrScannerOutside(e) {
-  if (e.target.id === 'qrScannerModal') closeQrScannerModal();
-}
+              <!-- White Card Body Container -->
+              <div style="padding:20px;text-align:center;background:#ffffff;">
+                <!-- Live Video Viewfinder Box -->
+                <div
+                  style="position:relative;width:100%;height:260px;background:#000000;border-radius:20px;overflow:hidden;border:3px solid var(--gold);margin-bottom:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+                  <video id="qrScannerVideo" playsinline autoplay muted
+                    style="width:100%;height:100%;object-fit:cover;"></video>
+                  <canvas id="qrCanvas" style="display:none;"></canvas>
 
-async function switchCameraFacing(btn) {
-  if (btn) {
-    btn.style.opacity = '0.7';
-    btn.style.pointerEvents = 'none';
-  }
+                  <!-- Laser Scanner Viewfinder Overlay (Golden Box with Dashed Border & Up-Down Moving Laser) -->
+                  <div id="orderLaserFrame"
+                    style="position:absolute;width:185px;height:185px;border:3px solid #FFD700;border-radius:24px;box-shadow:0 0 20px rgba(255,215,0,0.5);pointer-events:none;overflow:hidden;display:block;">
+                    <div
+                      style="width:100%;height:100%;border:1.5px dashed rgba(255,255,255,0.6);border-radius:18px;box-sizing:border-box;">
+                    </div>
+                    <div
+                      style="position:absolute;left:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,#FFD700,#FF5722,#FFD700,transparent);box-shadow:0 0 12px #FFD700, 0 0 4px #FF5722;animation:scanLaser 2.2s infinite ease-in-out;">
+                    </div>
+                  </div>
 
-  // 1. Stop all active camera tracks & release hardware lock
-  isScanningActive = false;
-  if (qrScanAnimFrame) cancelAnimationFrame(qrScanAnimFrame);
-  if (qrStream) {
-    qrStream.getTracks().forEach(track => {
-      try { track.stop(); } catch(e) {}
-    });
-    qrStream = null;
-  }
-  const video = document.getElementById('qrScannerVideo');
-  if (video) video.srcObject = null;
+                  <!-- In-Box Status Overlay Pill (Cleanly Centered in Box when no camera) -->
+                  <div id="orderInBoxStatus"
+                    style="position:absolute;background:rgba(20,5,5,0.9);color:#FF5252;border:1.5px solid rgba(255,82,82,0.5);padding:10px 20px;border-radius:50px;font-size:0.85rem;font-weight:700;display:none;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 16px rgba(0,0,0,0.6);z-index:10;">
+                    📷 No Camera Found on this device!
+                  </div>
+                </div>
 
-  // 2. Toggle target camera facing mode
-  currentFacingMode = (currentFacingMode === 'environment') ? 'user' : 'environment';
+                <!-- External Status / Error Alert Box (Permission Blocked Alert) -->
+                <div id="qrScannerStatus"
+                  style="font-size:0.85rem;font-weight:700;padding:10px 14px;border-radius:12px;background:#FFF8F0;color:var(--maroon);margin-bottom:16px;border:1px solid rgba(201,168,76,0.3);line-height:1.4;">
+                  ⌛ Align printed Table QR code inside scanner frame...
+                </div>
 
-  // 3. Small delay (120ms) for hardware camera driver to release
-  await new Promise(r => setTimeout(r, 120));
+                <!-- Action Buttons Row (Orange/Gold Flip Camera Pill Button with Click Animation) -->
+                <style>
+                  @keyframes scanLaser {
+                    0% {
+                      top: 4%;
+                      opacity: 0.8;
+                    }
 
-  // 4. Start new camera stream
-  await startCameraStream();
+                    50% {
+                      top: 92%;
+                      opacity: 1;
+                    }
 
-  if (btn) {
-    btn.style.opacity = '1';
-    btn.style.pointerEvents = 'auto';
-  }
-}
+                    100% {
+                      top: 4%;
+                      opacity: 0.8;
+                    }
+                  }
 
-async function startCameraStream() {
-  const video = document.getElementById('qrScannerVideo');
-  const statusEl = document.getElementById('qrScannerStatus');
-  const inBoxStatus = document.getElementById('orderInBoxStatus');
-  if (statusEl) statusEl.innerHTML = '<span>🎥 Starting camera...</span>';
-  if (inBoxStatus) inBoxStatus.style.display = 'none';
+                  .btn-flip-cam {
+                    width: 100%;
+                    padding: 13px 24px;
+                    font-weight: 800;
+                    font-size: 0.95rem;
+                    border-radius: 50px;
+                    background: linear-gradient(135deg, #E8610A, #C9A84C);
+                    color: #ffffff;
+                    border: none;
+                    box-shadow: 0 6px 20px rgba(232, 97, 10, 0.35);
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                    user-select: none;
+                    -webkit-tap-highlight-color: transparent;
+                  }
 
-  // Always stop existing stream & clear srcObject first
-  if (qrStream) {
-    qrStream.getTracks().forEach(t => { try { t.stop(); } catch(e) {} });
-    qrStream = null;
-  }
-  if (video) video.srcObject = null;
+                  .btn-flip-cam:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 10px 25px rgba(232, 97, 10, 0.45);
+                    filter: brightness(1.08);
+                  }
 
-  // Robust Multi-Stage Camera Fallback Strategy (Exact Mode -> Ideal Mode -> Alternate -> Generic)
-  const cameraConfigs = [
-    { video: { facingMode: { exact: currentFacingMode } } },
-    { video: { facingMode: { ideal: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } } },
-    { video: { facingMode: currentFacingMode } },
-    { video: true }
-  ];
+                  .btn-flip-cam:active {
+                    transform: scale(0.93);
+                    box-shadow: 0 2px 8px rgba(232, 97, 10, 0.5);
+                    filter: brightness(0.92);
+                  }
 
-  let streamAcquired = null;
-  let lastErr = null;
-  for (const config of cameraConfigs) {
-    try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        streamAcquired = await navigator.mediaDevices.getUserMedia(config);
-        if (streamAcquired) break;
-      }
-    } catch(e) {
-      lastErr = e;
-      console.warn("Camera config attempt skipped:", e);
-    }
-  }
+                  .btn-flip-cam .spin-icon {
+                    display: inline-block;
+                    transition: transform 0.4s ease-in-out;
+                  }
 
-  const laserFrame = document.getElementById('orderLaserFrame');
+                  .btn-flip-cam:active .spin-icon {
+                    transform: rotate(180deg);
+                  }
+                </style>
 
-  if (streamAcquired && video) {
-    qrStream = streamAcquired;
-    if (laserFrame) laserFrame.style.display = 'block';
-    video.srcObject = qrStream;
-    video.setAttribute('playsinline', 'true');
-    try {
-      await video.play();
-    } catch(e) {}
-    isScanningActive = true;
-    if (statusEl) statusEl.innerHTML = '<span>🔍 Align Table QR code inside scanner frame...</span>';
-    requestAnimationFrame(scanQrFrame);
-  } else {
-    // Show Warning & In-Box Pill Badge when Camera is Blocked or Not Found (Matches Screenshot 1)
-    if (laserFrame) laserFrame.style.display = 'none';
-    const isDenied = lastErr && (lastErr.name === 'NotAllowedError' || lastErr.name === 'PermissionDeniedError');
+                <div style="display:flex;flex-direction:column;gap:10px;align-items:center;">
+                  <button type="button" class="btn-flip-cam" onclick="switchCameraFacing(this)">
+                    <span class="spin-icon">🔄</span> Flip Camera
+                  </button>
+                </div>
 
-    if (inBoxStatus) {
-      inBoxStatus.style.display = 'inline-flex';
-      if (isDenied) {
-        inBoxStatus.innerHTML = '🚫 Camera Permission Blocked!';
-      } else {
-        inBoxStatus.innerHTML = '📷 No Camera Found on this device!';
-      }
-    }
+              </div>
+            </div>
+          </div>
 
-    if (statusEl) {
-      if (isDenied) {
-        statusEl.style.background = '#FFEBEE';
-        statusEl.style.color = '#C62828';
-        statusEl.style.borderColor = '#EF5350';
-        statusEl.innerHTML = `
+          <script src="system-db.js"></script>
+          <script src="order-system.js"></script>
+          <script>
+            // ─── Camera & File QR Scanner Engine ────────────────────────────────
+            let qrStream = null;
+            let qrScanAnimFrame = null;
+            let currentFacingMode = 'environment';
+            let isScanningActive = false;
+
+            function openQrScannerModal() {
+              const modal = document.getElementById('qrScannerModal');
+              const statusEl = document.getElementById('qrScannerStatus');
+              const inBoxStatus = document.getElementById('orderInBoxStatus');
+              if (modal) modal.style.display = 'flex';
+              if (inBoxStatus) inBoxStatus.style.display = 'none';
+
+              if (statusEl) {
+                statusEl.className = '';
+                statusEl.style.background = '#FFF8F0';
+                statusEl.style.color = 'var(--maroon)';
+                statusEl.style.borderColor = 'rgba(201,168,76,0.3)';
+                statusEl.innerHTML = '⌛ Starting camera...';
+              }
+
+              startCameraStream();
+            }
+
+            function closeQrScannerModal() {
+              isScanningActive = false;
+              if (qrScanAnimFrame) cancelAnimationFrame(qrScanAnimFrame);
+              if (qrStream) {
+                qrStream.getTracks().forEach(track => track.stop());
+                qrStream = null;
+              }
+              const video = document.getElementById('qrScannerVideo');
+              if (video) video.srcObject = null;
+              const modal = document.getElementById('qrScannerModal');
+              if (modal) modal.style.display = 'none';
+            }
+
+            function closeQrScannerOutside(e) {
+              if (e.target.id === 'qrScannerModal') closeQrScannerModal();
+            }
+
+            async function switchCameraFacing(btn) {
+              if (btn) {
+                btn.style.opacity = '0.7';
+                btn.style.pointerEvents = 'none';
+              }
+
+              // 1. Stop all active camera tracks & release hardware lock
+              isScanningActive = false;
+              if (qrScanAnimFrame) cancelAnimationFrame(qrScanAnimFrame);
+              if (qrStream) {
+                qrStream.getTracks().forEach(track => {
+                  try { track.stop(); } catch (e) { }
+                });
+                qrStream = null;
+              }
+              const video = document.getElementById('qrScannerVideo');
+              if (video) video.srcObject = null;
+
+              // 2. Toggle target camera facing mode
+              currentFacingMode = (currentFacingMode === 'environment') ? 'user' : 'environment';
+
+              // 3. Small delay (120ms) for hardware camera driver to release
+              await new Promise(r => setTimeout(r, 120));
+
+              // 4. Start new camera stream
+              await startCameraStream();
+
+              if (btn) {
+                btn.style.opacity = '1';
+                btn.style.pointerEvents = 'auto';
+              }
+            }
+
+            async function startCameraStream() {
+              const video = document.getElementById('qrScannerVideo');
+              const statusEl = document.getElementById('qrScannerStatus');
+              const inBoxStatus = document.getElementById('orderInBoxStatus');
+              if (statusEl) statusEl.innerHTML = '<span>🎥 Starting camera...</span>';
+              if (inBoxStatus) inBoxStatus.style.display = 'none';
+
+              // Always stop existing stream & clear srcObject first
+              if (qrStream) {
+                qrStream.getTracks().forEach(t => { try { t.stop(); } catch (e) { } });
+                qrStream = null;
+              }
+              if (video) video.srcObject = null;
+
+              // Robust Multi-Stage Camera Fallback Strategy (Exact Mode -> Ideal Mode -> Alternate -> Generic)
+              const cameraConfigs = [
+                { video: { facingMode: { exact: currentFacingMode } } },
+                { video: { facingMode: { ideal: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+                { video: { facingMode: currentFacingMode } },
+                { video: true }
+              ];
+
+              let streamAcquired = null;
+              let lastErr = null;
+              for (const config of cameraConfigs) {
+                try {
+                  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    streamAcquired = await navigator.mediaDevices.getUserMedia(config);
+                    if (streamAcquired) break;
+                  }
+                } catch (e) {
+                  lastErr = e;
+                  console.warn("Camera config attempt skipped:", e);
+                }
+              }
+
+              const laserFrame = document.getElementById('orderLaserFrame');
+
+              if (streamAcquired && video) {
+                qrStream = streamAcquired;
+                if (laserFrame) laserFrame.style.display = 'block';
+                video.srcObject = qrStream;
+                video.setAttribute('playsinline', 'true');
+                try {
+                  await video.play();
+                } catch (e) { }
+                isScanningActive = true;
+                if (statusEl) statusEl.innerHTML = '<span>🔍 Align Table QR code inside scanner frame...</span>';
+                requestAnimationFrame(scanQrFrame);
+              } else {
+                // Show Warning & In-Box Pill Badge when Camera is Blocked or Not Found (Matches Screenshot 1)
+                if (laserFrame) laserFrame.style.display = 'none';
+                const isDenied = lastErr && (lastErr.name === 'NotAllowedError' || lastErr.name === 'PermissionDeniedError');
+
+                if (inBoxStatus) {
+                  inBoxStatus.style.display = 'inline-flex';
+                  if (isDenied) {
+                    inBoxStatus.innerHTML = '🚫 Camera Permission Blocked!';
+                  } else {
+                    inBoxStatus.innerHTML = '📷 No Camera Found on this device!';
+                  }
+                }
+
+                if (statusEl) {
+                  if (isDenied) {
+                    statusEl.style.background = '#FFEBEE';
+                    statusEl.style.color = '#C62828';
+                    statusEl.style.borderColor = '#EF5350';
+                    statusEl.innerHTML = `
           <div style="font-weight:800;margin-bottom:4px;">🚫 Camera Permission Denied!</div>
           <div style="font-size:0.82rem;color:#5D4037;margin-bottom:8px;">Camera access was blocked. Please allow camera in address bar settings.</div>
           <button onclick="startCameraStream()" style="background:#D32F2F;color:#fff;border:none;padding:6px 16px;border-radius:20px;font-weight:800;font-size:0.8rem;cursor:pointer;">
             🔄 Grant Permission / Try Again
           </button>
         `;
-      } else {
-        statusEl.style.background = '#FFF8F0';
-        statusEl.style.color = 'var(--maroon)';
-        statusEl.style.borderColor = 'rgba(201,168,76,0.3)';
-        statusEl.innerHTML = '📷 Camera not detected or permission denied on this device.';
-      }
-    }
-  }
-}
+                  } else {
+                    statusEl.style.background = '#FFF8F0';
+                    statusEl.style.color = 'var(--maroon)';
+                    statusEl.style.borderColor = 'rgba(201,168,76,0.3)';
+                    statusEl.innerHTML = '📷 Camera not detected or permission denied on this device.';
+                  }
+                }
+              }
+            }
 
-function handleQrFileUpload(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
+            function handleQrFileUpload(event) {
+              const file = event.target.files && event.target.files[0];
+              if (!file) return;
 
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const img = new Image();
-    img.onload = function() {
-      const canvas = document.createElement('canvas');
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      
-      if (typeof jsQR !== 'undefined') {
-        const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: "attemptBoth" });
-        if (code && code.data) {
-          const payload = parseQrPayload(code.data);
-          if (payload.tableId) {
-            closeQrScannerModal();
-            setOrderTableAndReload(payload.tableId, payload.token);
-            showToast(`✅ Table ${payload.tableId} auto-selected from uploaded QR photo!`, 'success');
-            return;
-          }
-        }
-      }
-      showToast('❌ No valid Patel Hotel Table QR code found in uploaded image!', 'error');
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-}
+              const reader = new FileReader();
+              reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                  const canvas = document.createElement('canvas');
+                  canvas.width = img.width;
+                  canvas.height = img.height;
+                  const ctx = canvas.getContext('2d');
+                  ctx.drawImage(img, 0, 0);
+                  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-function startQrCamera() {
-  openInAppQrScanner();
-}
+                  if (typeof jsQR !== 'undefined') {
+                    const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: "attemptBoth" });
+                    if (code && code.data) {
+                      const payload = parseQrPayload(code.data);
+                      if (payload.tableId) {
+                        closeQrScannerModal();
+                        setOrderTableAndReload(payload.tableId, payload.token);
+                        showToast(`✅ Table ${payload.tableId} auto-selected from uploaded QR photo!`, 'success');
+                        return;
+                      }
+                    }
+                  }
+                  showToast('❌ No valid Patel Hotel Table QR code found in uploaded image!', 'error');
+                };
+                img.src = e.target.result;
+              };
+              reader.readAsDataURL(file);
+            }
 
-function playBeepSound() {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(987.77, ctx.currentTime);
-    gain.gain.setValueAtTime(0.3, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.2);
-  } catch(e) {}
-}
+            function startQrCamera() {
+              openInAppQrScanner();
+            }
 
-function parseQrPayload(qrText) {
-  if (!qrText) return { tableId: null, token: null };
-  const str = String(qrText).trim();
+            function playBeepSound() {
+              try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(987.77, ctx.currentTime);
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.2);
+              } catch (e) { }
+            }
 
-  // 1. URL search parameter (e.g. https://.../A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=AC1)
-  try {
-    const url = new URL(str);
-    const tbl = url.searchParams.get('table');
-    if (tbl) return { tableId: cleanTableId(tbl), token: tbl };
-  } catch(e) {}
+            function parseQrPayload(qrText) {
+              if (!qrText) return { tableId: null, token: null };
+              const str = String(qrText).trim();
 
-  // 2. Query param style string
-  const mParam = str.match(/[?&]?table=([A-Za-z0-9_-]+)/i);
-  if (mParam && mParam[1]) return { tableId: cleanTableId(mParam[1]), token: mParam[1] };
+              // 1. URL search parameter (e.g. https://.../A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=AC1)
+              try {
+                const url = new URL(str);
+                const tbl = url.searchParams.get('table');
+                if (tbl) return { tableId: cleanTableId(tbl), token: tbl };
+              } catch (e) { }
 
-  // 3. Particular Non-URL Table Security Payload
-  const mKey = str.match(/PATEL_TABLE_KEY_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)/i);
-  if (mKey && mKey[1]) {
-    const cleaned = cleanTableId(mKey[1]);
-    return { tableId: cleaned, token: mKey[2] };
-  }
+              // 2. Query param style string
+              const mParam = str.match(/[?&]?table=([A-Za-z0-9_-]+)/i);
+              if (mParam && mParam[1]) return { tableId: cleanTableId(mParam[1]), token: mParam[1] };
 
-  // 4. Secure Payload
-  const mV4 = str.match(/(?:PATEL_QR_SECURE|PATEL_SECURE_QR|PHQR)[-_:v0-9]*([A-Z0-9_-]+):?([A-Za-z0-9_-]*)/i);
-  if (mV4 && mV4[1]) {
-    const cleaned = cleanTableId(mV4[1]);
-    const token = mV4[2] || null;
-    if (cleaned) return { tableId: cleaned, token: token };
-  }
+              // 3. Particular Non-URL Table Security Payload
+              const mKey = str.match(/PATEL_TABLE_KEY_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)/i);
+              if (mKey && mKey[1]) {
+                const cleaned = cleanTableId(mKey[1]);
+                return { tableId: cleaned, token: mKey[2] };
+              }
 
-  const tableId = parseTableIdFromQr(str);
-  return { tableId, token: null };
-}
+              // 4. Secure Payload
+              const mV4 = str.match(/(?:PATEL_QR_SECURE|PATEL_SECURE_QR|PHQR)[-_:v0-9]*([A-Z0-9_-]+):?([A-Za-z0-9_-]*)/i);
+              if (mV4 && mV4[1]) {
+                const cleaned = cleanTableId(mV4[1]);
+                const token = mV4[2] || null;
+                if (cleaned) return { tableId: cleaned, token: token };
+              }
 
-function parseTableIdFromQr(qrText) {
-  if (!qrText) return null;
-  const str = String(qrText).trim();
+              const tableId = parseTableIdFromQr(str);
+              return { tableId, token: null };
+            }
 
-  // 0. Secure In-App Token (PATEL_TABLE_KEY_AC1_...)
-  const mKey = str.match(/PATEL_TABLE_KEY_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)/i);
-  if (mKey && mKey[1]) {
-    const cleaned = cleanTableId(mKey[1]);
-    if (cleaned) return cleaned;
-  }
+            function parseTableIdFromQr(qrText) {
+              if (!qrText) return null;
+              const str = String(qrText).trim();
 
-  const mSecure = str.match(/(?:PATEL_QR_SECURE|PATEL_SECURE_QR|PHQR)[-_:v0-9]*([A-Z0-9_-]+)/i);
-  if (mSecure && mSecure[1]) {
-    const cleaned = cleanTableId(mSecure[1]);
-    if (cleaned) return cleaned;
-  }
+              // 0. Secure In-App Token (PATEL_TABLE_KEY_AC1_...)
+              const mKey = str.match(/PATEL_TABLE_KEY_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)/i);
+              if (mKey && mKey[1]) {
+                const cleaned = cleanTableId(mKey[1]);
+                if (cleaned) return cleaned;
+              }
 
-  // 1. URL search parameter
-  try {
-    const url = new URL(qrText);
-    const tbl = url.searchParams.get('table');
-    if (tbl) return cleanTableId(tbl);
-  } catch(e) {}
+              const mSecure = str.match(/(?:PATEL_QR_SECURE|PATEL_SECURE_QR|PHQR)[-_:v0-9]*([A-Z0-9_-]+)/i);
+              if (mSecure && mSecure[1]) {
+                const cleaned = cleanTableId(mSecure[1]);
+                if (cleaned) return cleaned;
+              }
 
-  // 2. Query param style string
-  const mParam = qrText.match(/[?&]?table=([A-Za-z0-9_-]+)/i);
-  if (mParam && mParam[1]) return cleanTableId(mParam[1]);
+              // 1. URL search parameter
+              try {
+                const url = new URL(qrText);
+                const tbl = url.searchParams.get('table');
+                if (tbl) return cleanTableId(tbl);
+              } catch (e) { }
 
-  // 3. Direct match for AC or Non-AC patterns (e.g. AC1, AC-1, T-01, T1)
-  const mAC = qrText.match(/^AC[-_\s]?([0-9]+)$/i);
-  if (mAC) return 'AC' + parseInt(mAC[1]);
+              // 2. Query param style string
+              const mParam = qrText.match(/[?&]?table=([A-Za-z0-9_-]+)/i);
+              if (mParam && mParam[1]) return cleanTableId(mParam[1]);
 
-  const mNonAC = qrText.match(/^(?:T|NONAC|N)[-_\s]?([0-9]+)$/i);
-  if (mNonAC) return 'T-' + String(parseInt(mNonAC[1])).padStart(2, '0');
+              // 3. Direct match for AC or Non-AC patterns (e.g. AC1, AC-1, T-01, T1)
+              const mAC = qrText.match(/^AC[-_\s]?([0-9]+)$/i);
+              if (mAC) return 'AC' + parseInt(mAC[1]);
 
-  // 4. Raw text check against ALL_TABLES
-  if (typeof ALL_TABLES !== 'undefined') {
-    const match = ALL_TABLES.find(t => t.id.toLowerCase() === qrText.toLowerCase());
-    if (match) return match.id;
-  }
+              const mNonAC = qrText.match(/^(?:T|NONAC|N)[-_\s]?([0-9]+)$/i);
+              if (mNonAC) return 'T-' + String(parseInt(mNonAC[1])).padStart(2, '0');
 
-  return null;
-}
+              // 4. Raw text check against ALL_TABLES
+              if (typeof ALL_TABLES !== 'undefined') {
+                const match = ALL_TABLES.find(t => t.id.toLowerCase() === qrText.toLowerCase());
+                if (match) return match.id;
+              }
 
-function cleanTableId(raw) {
-  if (!raw) return null;
-  raw = raw.toUpperCase().trim();
-  if (raw.startsWith('AC')) {
-    const num = parseInt(raw.replace(/[^0-9]/g, ''));
-    if (!isNaN(num)) return 'AC' + num;
-  }
-  if (raw.startsWith('T') || raw.startsWith('NONAC') || raw.startsWith('NAC') || raw.startsWith('N')) {
-    const num = parseInt(raw.replace(/[^0-9]/g, ''));
-    if (!isNaN(num)) return 'T-' + String(num).padStart(2, '0');
-  }
-  if (raw.length <= 12 && /^[A-Z0-9_-]+$/.test(raw)) {
-    return raw;
-  }
-  return null;
-}
+              return null;
+            }
 
-function verifyScannedQrToken(tableId, token) {
-  if (!tableId || !token) return true;
-  const cleanId = (tableId || 'AC1').trim().toUpperCase().replace(/^T(\d{2})$/, 'T-$1');
-  try {
-    const stored = localStorage.getItem('patelhotel_table_qr_tokens');
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (parsed && parsed[cleanId]) {
-        const activeToken = parsed[cleanId];
-        // Match active rotated token exactly
-        return (token === activeToken || token.endsWith(activeToken));
-      }
-    }
-  } catch(e) {}
-  return true;
-}
+            function cleanTableId(raw) {
+              if (!raw) return null;
+              raw = raw.toUpperCase().trim();
+              if (raw.startsWith('AC')) {
+                const num = parseInt(raw.replace(/[^0-9]/g, ''));
+                if (!isNaN(num)) return 'AC' + num;
+              }
+              if (raw.startsWith('T') || raw.startsWith('NONAC') || raw.startsWith('NAC') || raw.startsWith('N')) {
+                const num = parseInt(raw.replace(/[^0-9]/g, ''));
+                if (!isNaN(num)) return 'T-' + String(num).padStart(2, '0');
+              }
+              if (raw.length <= 12 && /^[A-Z0-9_-]+$/.test(raw)) {
+                return raw;
+              }
+              return null;
+            }
 
-let lastOrderScanTime = 0;
+            function verifyScannedQrToken(tableId, token) {
+              if (!tableId || !token) return true;
+              const cleanId = (tableId || 'AC1').trim().toUpperCase().replace(/^T(\d{2})$/, 'T-$1');
+              try {
+                const stored = localStorage.getItem('patelhotel_table_qr_tokens');
+                if (stored) {
+                  const parsed = JSON.parse(stored);
+                  if (parsed && parsed[cleanId]) {
+                    const activeToken = parsed[cleanId];
+                    // Match active rotated token exactly
+                    return (token === activeToken || token.endsWith(activeToken));
+                  }
+                }
+              } catch (e) { }
+              return true;
+            }
 
-async function scanQrFrame(timestamp) {
-  if (!isScanningActive) return;
+            let lastOrderScanTime = 0;
 
-  // Schedule next frame immediately for silky-smooth 60fps video preview
-  qrScanAnimFrame = requestAnimationFrame(scanQrFrame);
+            async function scanQrFrame(timestamp) {
+              if (!isScanningActive) return;
 
-  // Throttle heavy QR decoding to ~15fps (every 70ms) for 0% CPU lag
-  if (timestamp && lastOrderScanTime && (timestamp - lastOrderScanTime < 70)) {
-    return;
-  }
-  lastOrderScanTime = timestamp || performance.now();
+              // Schedule next frame immediately for silky-smooth 60fps video preview
+              qrScanAnimFrame = requestAnimationFrame(scanQrFrame);
 
-  const video = document.getElementById('qrScannerVideo');
-  const canvas = document.getElementById('qrCanvas');
+              // Throttle heavy QR decoding to ~15fps (every 70ms) for 0% CPU lag
+              if (timestamp && lastOrderScanTime && (timestamp - lastOrderScanTime < 70)) {
+                return;
+              }
+              lastOrderScanTime = timestamp || performance.now();
 
-  if (video && video.readyState === video.HAVE_ENOUGH_DATA) {
-    let detectedText = null;
+              const video = document.getElementById('qrScannerVideo');
+              const canvas = document.getElementById('qrCanvas');
 
-    // ⚡ 1. Native Hardware BarcodeDetector (GPU Accelerated)
-    if (nativeBarcodeDetectorOrder) {
-      try {
-        const barcodes = await nativeBarcodeDetectorOrder.detect(video);
-        if (barcodes && barcodes.length > 0) {
-          detectedText = barcodes[0].rawValue;
-        }
-      } catch(e) {}
-    }
+              if (video && video.readyState === video.HAVE_ENOUGH_DATA) {
+                let detectedText = null;
 
-    // ⚡ 2. Ultra-Fast High-Precision jsQR Engine (640px attemptBoth)
-    if (!detectedText && typeof jsQR !== 'undefined' && canvas) {
-      const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
-      const w = video.videoWidth;
-      const h = video.videoHeight;
-      if (w && h) {
-        const scale = Math.min(1, 640 / Math.max(w, h));
-        const sw = Math.floor(w * scale);
-        const sh = Math.floor(h * scale);
-        if (canvas.width !== sw || canvas.height !== sh) {
-          canvas.width = sw;
-          canvas.height = sh;
-        }
-        ctx.drawImage(video, 0, 0, sw, sh);
-        const imageData = ctx.getImageData(0, 0, sw, sh);
-        const code = jsQR(imageData.data, imageData.width, imageData.height, {
-          inversionAttempts: "attemptBoth",
-        });
-        if (code && code.data) {
-          detectedText = code.data;
-        }
-      }
-    }
+                // ⚡ 1. Native Hardware BarcodeDetector (GPU Accelerated)
+                if (nativeBarcodeDetectorOrder) {
+                  try {
+                    const barcodes = await nativeBarcodeDetectorOrder.detect(video);
+                    if (barcodes && barcodes.length > 0) {
+                      detectedText = barcodes[0].rawValue;
+                    }
+                  } catch (e) { }
+                }
 
-    if (detectedText) {
-      const payload = parseQrPayload(detectedText);
-      const scannedTableId = payload.tableId;
-      const scannedToken = payload.token;
+                // ⚡ 2. Ultra-Fast High-Precision jsQR Engine (640px attemptBoth)
+                if (!detectedText && typeof jsQR !== 'undefined' && canvas) {
+                  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+                  const w = video.videoWidth;
+                  const h = video.videoHeight;
+                  if (w && h) {
+                    const scale = Math.min(1, 640 / Math.max(w, h));
+                    const sw = Math.floor(w * scale);
+                    const sh = Math.floor(h * scale);
+                    if (canvas.width !== sw || canvas.height !== sh) {
+                      canvas.width = sw;
+                      canvas.height = sh;
+                    }
+                    ctx.drawImage(video, 0, 0, sw, sh);
+                    const imageData = ctx.getImageData(0, 0, sw, sh);
+                    const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                      inversionAttempts: "attemptBoth",
+                    });
+                    if (code && code.data) {
+                      detectedText = code.data;
+                    }
+                  }
+                }
 
-      if (scannedTableId) {
-        const currentSelectedTable = (TABLE_ID || 'AC1').toUpperCase();
-        const scannedTableUpper = scannedTableId.toUpperCase();
+                if (detectedText) {
+                  const payload = parseQrPayload(detectedText);
+                  const scannedTableId = payload.tableId;
+                  const scannedToken = payload.token;
 
-        // ⚡ Seamless Table Switch on Physical QR Scan
-        if (scannedTableUpper !== currentSelectedTable) {
-          TABLE_ID = scannedTableUpper;
-        }
+                  if (scannedTableId) {
+                    const currentSelectedTable = (TABLE_ID || 'AC1').toUpperCase();
+                    const scannedTableUpper = scannedTableId.toUpperCase();
 
-        if (scannedToken && !verifyScannedQrToken(scannedTableId, scannedToken)) {
-          isScanningActive = false;
-          playBeepSound();
-          const statusEl = document.getElementById('qrScannerStatus');
-          if (statusEl) statusEl.innerHTML = `<span style="color:#FF5252;font-weight:700;">🚫 Expired QR Code! Scan updated printed QR.</span>`;
-          showToast(`🚫 Expired QR Code scanned for Table ${scannedTableId}! Please scan updated printed QR code.`, 'error');
-          setTimeout(() => {
-            isScanningActive = true;
-            requestAnimationFrame(scanQrFrame);
-          }, 2200);
-          return;
-        }
+                    // ⚡ Seamless Table Switch on Physical QR Scan
+                    if (scannedTableUpper !== currentSelectedTable) {
+                      TABLE_ID = scannedTableUpper;
+                    }
 
-        isScanningActive = false;
-        sessionStorage.setItem('patelhotel_inapp_scan_verified', 'true');
-        sessionStorage.setItem('patelhotel_bound_scanned_table', scannedTableUpper);
-        playBeepSound();
-        const statusEl = document.getElementById('qrScannerStatus');
-        if (statusEl) statusEl.innerHTML = `<span style="color:#4CAF50;font-weight:800;font-size:1.05rem;">✅ Physical Table ${scannedTableUpper} Verified Successfully!</span>`;
-        showToast(`🎉 Physical Table ${scannedTableUpper} Verified Successfully!`, 'success');
+                    if (scannedToken && !verifyScannedQrToken(scannedTableId, scannedToken)) {
+                      isScanningActive = false;
+                      playBeepSound();
+                      const statusEl = document.getElementById('qrScannerStatus');
+                      if (statusEl) statusEl.innerHTML = `<span style="color:#FF5252;font-weight:700;">🚫 Expired QR Code! Scan updated printed QR.</span>`;
+                      showToast(`🚫 Expired QR Code scanned for Table ${scannedTableId}! Please scan updated printed QR code.`, 'error');
+                      setTimeout(() => {
+                        isScanningActive = true;
+                        requestAnimationFrame(scanQrFrame);
+                      }, 2200);
+                      return;
+                    }
 
-        setTimeout(() => {
-          closeQrScannerModal();
-          hideInappRequiredOverlay();
-          TABLE_ID = scannedTableUpper;
-          const existingOrd = getTableOrder(TABLE_ID);
-          if (!existingOrd || !['placed', 'preparing', 'ready', 'served'].includes(existingOrd.status)) {
-            setTableOrder(TABLE_ID, { tableId: TABLE_ID, items: [], status: 'empty', customerName: '' });
-          }
-          updateTableDisplay();
-          renderItems();
-          renderCart();
-        }, 500);
-        return;
-      }
-    }
-  }
+                    isScanningActive = false;
+                    sessionStorage.setItem('patelhotel_inapp_scan_verified', 'true');
+                    sessionStorage.setItem('patelhotel_bound_scanned_table', scannedTableUpper);
+                    playBeepSound();
+                    const statusEl = document.getElementById('qrScannerStatus');
+                    if (statusEl) statusEl.innerHTML = `<span style="color:#4CAF50;font-weight:800;font-size:1.05rem;">✅ Physical Table ${scannedTableUpper} Verified Successfully!</span>`;
+                    showToast(`🎉 Physical Table ${scannedTableUpper} Verified Successfully!`, 'success');
 
-  if (isScanningActive) {
-    qrScanAnimFrame = requestAnimationFrame(scanQrFrame);
-  }
-}
-const urlParams = new URLSearchParams(window.location.search);
-let rawTableParam = (urlParams.get('table') || '').trim();
+                    setTimeout(() => {
+                      closeQrScannerModal();
+                      hideInappRequiredOverlay();
+                      TABLE_ID = scannedTableUpper;
+                      const existingOrd = getTableOrder(TABLE_ID);
+                      if (!existingOrd || !['placed', 'preparing', 'ready', 'served'].includes(existingOrd.status)) {
+                        setTableOrder(TABLE_ID, { tableId: TABLE_ID, items: [], status: 'empty', customerName: '' });
+                      }
+                      updateTableDisplay();
+                      renderItems();
+                      renderCart();
+                    }, 500);
+                    return;
+                  }
+                }
+              }
 
-// Hard block old admin token / route F9A82E4B6C1D0F82E4B6C1D07F8A2E
-if (rawTableParam.toUpperCase() === 'F9A82E4B6C1D0F82E4B6C1D07F8A2E' || window.location.href.toUpperCase().includes('F9A82E4B6C1D0F82E4B6C1D07F8A2E')) {
-  document.write(`
+              if (isScanningActive) {
+                qrScanAnimFrame = requestAnimationFrame(scanQrFrame);
+              }
+            }
+            const urlParams = new URLSearchParams(window.location.search);
+            let rawTableParam = (urlParams.get('table') || '').trim();
+
+            // Hard block old admin token / route F9A82E4B6C1D0F82E4B6C1D07F8A2E
+            if (rawTableParam.toUpperCase() === 'F9A82E4B6C1D0F82E4B6C1D07F8A2E' || window.location.href.toUpperCase().includes('F9A82E4B6C1D0F82E4B6C1D07F8A2E')) {
+              document.write(`
     <!DOCTYPE html>
     <html>
     <head>
@@ -1314,198 +1614,198 @@ if (rawTableParam.toUpperCase() === 'F9A82E4B6C1D0F82E4B6C1D07F8A2E' || window.l
     </body>
     </html>
   `);
-  document.close();
-  throw new Error('Blocked old admin route F9A82E4B6C1D0F82E4B6C1D07F8A2E');
-}
+              document.close();
+              throw new Error('Blocked old admin route F9A82E4B6C1D0F82E4B6C1D07F8A2E');
+            }
 
-function resolveTableIdFromCode(param) {
-  if (!param) return null;
-  const input = param.trim();
-  if (input.toUpperCase() === 'F9A82E4B6C1D0F82E4B6C1D07F8A2E') return null;
+            function resolveTableIdFromCode(param) {
+              if (!param) return null;
+              const input = param.trim();
+              if (input.toUpperCase() === 'F9A82E4B6C1D0F82E4B6C1D07F8A2E') return null;
 
-  // 1. Check if token is explicitly EXPIRED in local memory
-  try {
-    const expiredMap = JSON.parse(localStorage.getItem('patelhotel_expired_qr_tokens')) || {};
-    if (expiredMap[input] || expiredMap[input.toUpperCase()]) {
-      return null; // Expired token!
-    }
-  } catch(e) {}
+              // 1. Check if token is explicitly EXPIRED in local memory
+              try {
+                const expiredMap = JSON.parse(localStorage.getItem('patelhotel_expired_qr_tokens')) || {};
+                if (expiredMap[input] || expiredMap[input.toUpperCase()]) {
+                  return null; // Expired token!
+                }
+              } catch (e) { }
 
-  // 2. Check stored active dynamic tokens map
-  try {
-    const tokens = JSON.parse(localStorage.getItem('patelhotel_table_qr_tokens')) || {};
-    for (const [tid, tok] of Object.entries(tokens)) {
-      if (tok.toLowerCase() === input.toLowerCase()) {
-        return tid;
-      }
-    }
-  } catch(e) {}
+              // 2. Check stored active dynamic tokens map
+              try {
+                const tokens = JSON.parse(localStorage.getItem('patelhotel_table_qr_tokens')) || {};
+                for (const [tid, tok] of Object.entries(tokens)) {
+                  if (tok.toLowerCase() === input.toLowerCase()) {
+                    return tid;
+                  }
+                }
+              } catch (e) { }
 
-  // 3. Predefined Tables Seed Map Reverse Match
-  if (typeof TABLE_TOKEN_SEED_MAP !== 'undefined') {
-    for (const [tid, code] of Object.entries(TABLE_TOKEN_SEED_MAP)) {
-      if (code.toLowerCase() === input.toLowerCase()) {
-        return tid;
-      }
-    }
-  }
+              // 3. Predefined Tables Seed Map Reverse Match
+              if (typeof TABLE_TOKEN_SEED_MAP !== 'undefined') {
+                for (const [tid, code] of Object.entries(TABLE_TOKEN_SEED_MAP)) {
+                  if (code.toLowerCase() === input.toLowerCase()) {
+                    return tid;
+                  }
+                }
+              }
 
-  // 4. Dynamic Custom Section Tables Reverse Hash Match
-  try {
-    const customSecs = JSON.parse(localStorage.getItem('patelhotel_custom_dining_sections')) || [];
-    for (const sec of customSecs) {
-      const prefix = sec.prefix || 'T';
-      for (let i = 1; i <= sec.tableCount; i++) {
-        const tId = `${prefix}${i < 10 ? '0' + i : i}`;
-        if (getTableUniqueCode(tId).toLowerCase() === input.toLowerCase()) {
-          return tId;
-        }
-      }
-    }
-  } catch(e) {}
+              // 4. Dynamic Custom Section Tables Reverse Hash Match
+              try {
+                const customSecs = JSON.parse(localStorage.getItem('patelhotel_custom_dining_sections')) || [];
+                for (const sec of customSecs) {
+                  const prefix = sec.prefix || 'T';
+                  for (let i = 1; i <= sec.tableCount; i++) {
+                    const tId = `${prefix}${i < 10 ? '0' + i : i}`;
+                    if (getTableUniqueCode(tId).toLowerCase() === input.toLowerCase()) {
+                      return tId;
+                    }
+                  }
+                }
+              } catch (e) { }
 
-  // 5. Clean human-readable IDs pass through directly (AC1, T-01, RT-01, etc.)
-  const upperInput = input.toUpperCase().replace(/^T(\d{2})$/i, 'T-$1');
-  if (/^[A-Z0-9_-]{2,12}$/.test(upperInput)) {
-    return upperInput;
-  }
+              // 5. Clean human-readable IDs pass through directly (AC1, T-01, RT-01, etc.)
+              const upperInput = input.toUpperCase().replace(/^T(\d{2})$/i, 'T-$1');
+              if (/^[A-Z0-9_-]{2,12}$/.test(upperInput)) {
+                return upperInput;
+              }
 
-  return null;
-}
+              return null;
+            }
 
-let TABLE_ID = resolveTableIdFromCode(rawTableParam) || cleanTableId(rawTableParam) || 'AC1';
-const isParamProvided = !!rawTableParam;
+            let TABLE_ID = resolveTableIdFromCode(rawTableParam) || cleanTableId(rawTableParam) || 'AC1';
+            const isParamProvided = !!rawTableParam;
 
-if (TABLE_ID) {
-  sessionStorage.setItem('patelhotel_bound_scanned_table', TABLE_ID.toUpperCase());
-}
+            if (TABLE_ID) {
+              sessionStorage.setItem('patelhotel_bound_scanned_table', TABLE_ID.toUpperCase());
+            }
 
-// ─── Automatic Address Bar URL Rewrite ───
-try {
-  if (typeof getTableUniqueCode === 'function' && TABLE_ID) {
-    const unreadableCode = getTableUniqueCode(TABLE_ID);
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState(null, '', 'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=' + unreadableCode);
-    }
-  }
-} catch(e) {}
+            // ─── Automatic Address Bar URL Rewrite ───
+            try {
+              if (typeof getTableUniqueCode === 'function' && TABLE_ID) {
+                const unreadableCode = getTableUniqueCode(TABLE_ID);
+                if (window.history && window.history.replaceState) {
+                  window.history.replaceState(null, '', 'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=' + unreadableCode);
+                }
+              }
+            } catch (e) { }
 
-if (TABLE_ID) {
-  sessionStorage.setItem('patelhotel_bound_scanned_table', TABLE_ID.toUpperCase());
-} else {
-  TABLE_ID = 'AC1';
-}
+            if (TABLE_ID) {
+              sessionStorage.setItem('patelhotel_bound_scanned_table', TABLE_ID.toUpperCase());
+            } else {
+              TABLE_ID = 'AC1';
+            }
 
-function updateTableDisplay() {
-  try {
-    let tid = TABLE_ID;
-    if (tid && typeof resolveTableIdFromCode === 'function') {
-      const res = resolveTableIdFromCode(tid);
-      if (res) tid = res;
-    }
-    if (!tid || tid.length > 12) {
-      tid = cleanTableId(rawTableParam) || 'AC1';
-    }
-    TABLE_ID = tid.toUpperCase().replace(/^T(\d{2})$/i, 'T-$1');
+            function updateTableDisplay() {
+              try {
+                let tid = TABLE_ID;
+                if (tid && typeof resolveTableIdFromCode === 'function') {
+                  const res = resolveTableIdFromCode(tid);
+                  if (res) tid = res;
+                }
+                if (!tid || tid.length > 12) {
+                  tid = cleanTableId(rawTableParam) || 'AC1';
+                }
+                TABLE_ID = tid.toUpperCase().replace(/^T(\d{2})$/i, 'T-$1');
 
-    const isAC = TABLE_ID.startsWith('AC');
-    const sectionLabel = isAC ? '❄️ AC Section' : '🌿 Non-AC Section';
-    const tb = document.getElementById('tableBadge');
-    if (tb) tb.innerHTML = `📍 Table ${TABLE_ID} · ${sectionLabel} <span style="font-size:0.7rem;opacity:0.7;margin-left:4px;">✏️</span>`;
-    const ctl = document.getElementById('cartTableLabel');
-    if (ctl) ctl.textContent = `Table ${TABLE_ID}`;
-  } catch(e) {}
-}
-updateTableDisplay();
+                const isAC = TABLE_ID.startsWith('AC');
+                const sectionLabel = isAC ? '❄️ AC Section' : '🌿 Non-AC Section';
+                const tb = document.getElementById('tableBadge');
+                if (tb) tb.innerHTML = `📍 Table ${TABLE_ID} · ${sectionLabel} <span style="font-size:0.7rem;opacity:0.7;margin-left:4px;">✏️</span>`;
+                const ctl = document.getElementById('cartTableLabel');
+                if (ctl) ctl.textContent = `Table ${TABLE_ID}`;
+              } catch (e) { }
+            }
+            updateTableDisplay();
 
-// If QR param provided, show welcoming toast and reset old unplaced draft selections
-if (isParamProvided) {
-  const existingOrd = getTableOrder(TABLE_ID);
-  if (existingOrd && !['placed', 'preparing', 'ready', 'served'].includes(existingOrd.status)) {
-    existingOrd.items = [];
-    existingOrd.status = 'empty';
-    setTableOrder(TABLE_ID, existingOrd);
-  }
-  setTimeout(() => {
-    showToast(`✅ Table ${TABLE_ID} detected via QR scan!`, 'success');
-  }, 400);
-}
+            // If QR param provided, show welcoming toast and reset old unplaced draft selections
+            if (isParamProvided) {
+              const existingOrd = getTableOrder(TABLE_ID);
+              if (existingOrd && !['placed', 'preparing', 'ready', 'served'].includes(existingOrd.status)) {
+                existingOrd.items = [];
+                existingOrd.status = 'empty';
+                setTableOrder(TABLE_ID, existingOrd);
+              }
+              setTimeout(() => {
+                showToast(`✅ Table ${TABLE_ID} detected via QR scan!`, 'success');
+              }, 400);
+            }
 
-// ─── Real-Time Table Session Expiration & Auto-Redirect Monitor Engine ───
-(function startRealtimeTableSessionMonitor() {
-  if (!TABLE_ID) return;
-  const currentTableUpper = TABLE_ID.toUpperCase();
-  const sessionStartTime = Date.now();
-  const initialToken = (typeof rawTableParam !== 'undefined' ? rawTableParam : '').trim();
-  const firebaseBase = 'https://patel-hotel-2026-default-rtdb.firebaseio.com';
-  let isSessionExpiredTriggered = false;
+            // ─── Real-Time Table Session Expiration & Auto-Redirect Monitor Engine ───
+            (function startRealtimeTableSessionMonitor() {
+              if (!TABLE_ID) return;
+              const currentTableUpper = TABLE_ID.toUpperCase();
+              const sessionStartTime = Date.now();
+              const initialToken = (typeof rawTableParam !== 'undefined' ? rawTableParam : '').trim();
+              const firebaseBase = 'https://patel-hotel-2026-default-rtdb.firebaseio.com';
+              let isSessionExpiredTriggered = false;
 
-  async function checkSessionStatusInCloud() {
-    if (isSessionExpiredTriggered) return;
-    try {
-      // 1. Check cleared_sessions in Firebase RTDB (must be cleared AFTER sessionStartTime)
-      const clearedRes = await fetch(`${firebaseBase}/cleared_sessions/${currentTableUpper}.json?_t=${Date.now()}`, { cache: 'no-store' });
-      if (clearedRes.ok) {
-        const clearedData = await clearedRes.json();
-        if (clearedData && clearedData.clearedAt && clearedData.clearedAt > sessionStartTime) {
-          triggerSessionExpirationAndExit('Admin cleared table / completed billing');
-          return;
-        }
-      }
+              async function checkSessionStatusInCloud() {
+                if (isSessionExpiredTriggered) return;
+                try {
+                  // 1. Check cleared_sessions in Firebase RTDB (must be cleared AFTER sessionStartTime)
+                  const clearedRes = await fetch(`${firebaseBase}/cleared_sessions/${currentTableUpper}.json?_t=${Date.now()}`, { cache: 'no-store' });
+                  if (clearedRes.ok) {
+                    const clearedData = await clearedRes.json();
+                    if (clearedData && clearedData.clearedAt && clearedData.clearedAt > sessionStartTime) {
+                      triggerSessionExpirationAndExit('Admin cleared table / completed billing');
+                      return;
+                    }
+                  }
 
-      // 2. Check if the initial token has been marked EXPIRED AFTER sessionStartTime
-      if (initialToken) {
-        const expTokenRes = await fetch(`${firebaseBase}/expired_tokens/${initialToken}.json?_t=${Date.now()}`, { cache: 'no-store' });
-        if (expTokenRes.ok) {
-          const expData = await expTokenRes.json();
-          if (expData && expData.expiredAt && expData.expiredAt > sessionStartTime) {
-            triggerSessionExpirationAndExit('Table security QR token expired');
-            return;
-          }
-        }
-      }
+                  // 2. Check if the initial token has been marked EXPIRED AFTER sessionStartTime
+                  if (initialToken) {
+                    const expTokenRes = await fetch(`${firebaseBase}/expired_tokens/${initialToken}.json?_t=${Date.now()}`, { cache: 'no-store' });
+                    if (expTokenRes.ok) {
+                      const expData = await expTokenRes.json();
+                      if (expData && expData.expiredAt && expData.expiredAt > sessionStartTime) {
+                        triggerSessionExpirationAndExit('Table security QR token expired');
+                        return;
+                      }
+                    }
+                  }
 
-      // 3. Check if cloud order status changed to billed/completed AFTER sessionStartTime
-      const orderRes = await fetch(`${firebaseBase}/orders/${currentTableUpper}.json?_t=${Date.now()}`, { cache: 'no-store' });
-      if (orderRes.ok) {
-        const cloudOrder = await orderRes.json();
-        if (cloudOrder && (cloudOrder.status === 'billed' || cloudOrder.status === 'completed')) {
-          const updateTime = cloudOrder.billedAtTimestamp || cloudOrder.clearedAt || 0;
-          if (updateTime > sessionStartTime) {
-            triggerSessionExpirationAndExit('Order billing completed');
-            return;
-          }
-        }
-      }
-    } catch(e) {}
-  }
+                  // 3. Check if cloud order status changed to billed/completed AFTER sessionStartTime
+                  const orderRes = await fetch(`${firebaseBase}/orders/${currentTableUpper}.json?_t=${Date.now()}`, { cache: 'no-store' });
+                  if (orderRes.ok) {
+                    const cloudOrder = await orderRes.json();
+                    if (cloudOrder && (cloudOrder.status === 'billed' || cloudOrder.status === 'completed')) {
+                      const updateTime = cloudOrder.billedAtTimestamp || cloudOrder.clearedAt || 0;
+                      if (updateTime > sessionStartTime) {
+                        triggerSessionExpirationAndExit('Order billing completed');
+                        return;
+                      }
+                    }
+                  }
+                } catch (e) { }
+              }
 
-  function triggerSessionExpirationAndExit(reason) {
-    if (isSessionExpiredTriggered) return;
-    isSessionExpiredTriggered = true;
+              function triggerSessionExpirationAndExit(reason) {
+                if (isSessionExpiredTriggered) return;
+                isSessionExpiredTriggered = true;
 
-    // Purge local storage & session storage for this table session
-    try {
-      const allOrders = JSON.parse(localStorage.getItem('patelhotel_orders')) || {};
-      delete allOrders[currentTableUpper];
-      delete allOrders[currentTableUpper.toLowerCase()];
-      localStorage.setItem('patelhotel_orders', JSON.stringify(allOrders));
+                // Purge local storage & session storage for this table session
+                try {
+                  const allOrders = JSON.parse(localStorage.getItem('patelhotel_orders')) || {};
+                  delete allOrders[currentTableUpper];
+                  delete allOrders[currentTableUpper.toLowerCase()];
+                  localStorage.setItem('patelhotel_orders', JSON.stringify(allOrders));
 
-      sessionStorage.removeItem('patelhotel_history_verified_' + currentTableUpper);
-      sessionStorage.removeItem('patelhotel_bound_scanned_table');
-      sessionStorage.removeItem('patelhotel_inapp_scan_verified');
-    } catch(e) {}
+                  sessionStorage.removeItem('patelhotel_history_verified_' + currentTableUpper);
+                  sessionStorage.removeItem('patelhotel_bound_scanned_table');
+                  sessionStorage.removeItem('patelhotel_inapp_scan_verified');
+                } catch (e) { }
 
-    // Inject instant notification overlay
-    const overlay = document.createElement('div');
-    overlay.id = 'sessionExpiredRealtimeOverlay';
-    overlay.style.cssText = `
+                // Inject instant notification overlay
+                const overlay = document.createElement('div');
+                overlay.id = 'sessionExpiredRealtimeOverlay';
+                overlay.style.cssText = `
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
       background: rgba(12, 4, 4, 0.97); backdrop-filter: blur(12px);
       z-index: 9999999; display: flex; align-items: center; justify-content: center;
       padding: 24px; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     `;
-    overlay.innerHTML = `
+                overlay.innerHTML = `
       <div style="max-width:440px;width:100%;background:linear-gradient(145deg, #2D0B0B, #1A0505);padding:36px 24px;border-radius:24px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.9);border:2px solid #D32F2F;">
         <div style="font-size:3.8rem;margin-bottom:10px;">⚡</div>
         <div style="display:inline-block;padding:4px 16px;background:rgba(211,47,47,0.3);border:1px solid #D32F2F;border-radius:50px;font-size:0.75rem;font-weight:800;color:#FF8A80;letter-spacing:1px;margin-bottom:14px;text-transform:uppercase;">
@@ -1520,469 +1820,481 @@ if (isParamProvided) {
         </div>
       </div>
     `;
-    if (document.body) {
-      document.body.appendChild(overlay);
-    } else {
-      document.addEventListener('DOMContentLoaded', () => document.body.appendChild(overlay));
-    }
+                if (document.body) {
+                  document.body.appendChild(overlay);
+                } else {
+                  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(overlay));
+                }
 
-    // Instantly redirect customer BACK to index.html (Home Page)
-    setTimeout(() => {
-      window.location.href = 'index.html?session_cleared=1&table=' + encodeURIComponent(currentTableUpper);
-    }, 600);
-  }
+                // Instantly redirect customer BACK to index.html (Home Page)
+                setTimeout(() => {
+                  window.location.href = 'index.html?session_cleared=1&table=' + encodeURIComponent(currentTableUpper);
+                }, 600);
+              }
 
-  // 1. Instant 0ms same-device Storage & Event Listeners
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'patelhotel_orders' || e.key === 'patelhotel_expired_qr_tokens') {
-      checkSessionStatusInCloud();
-    }
-  });
+              // 1. Instant 0ms same-device Storage & Event Listeners
+              window.addEventListener('storage', (e) => {
+                if (e.key === 'patelhotel_orders' || e.key === 'patelhotel_expired_qr_tokens') {
+                  checkSessionStatusInCloud();
+                }
+              });
 
-  // 2. Fast TURANT 800ms Cloud Polling
-  setInterval(checkSessionStatusInCloud, 800);
-})();
+              // 2. Fast TURANT 800ms Cloud Polling
+              setInterval(checkSessionStatusInCloud, 800);
+            })();
 
-// ─── Saved Browser History & Direct Link Security Check ────────
-function checkSavedTabHistorySecurity() {
-  const isQrScan = urlParams.get('inapp') === '1' || urlParams.get('v') || urlParams.get('scan') === '1';
+            // ─── Saved Browser History & Direct Link Security Check ────────
+            function checkSavedTabHistorySecurity() {
+              const isQrScan = urlParams.get('inapp') === '1' || urlParams.get('v') || urlParams.get('scan') === '1';
 
-  // 1. Official QR Scan -> Auto Bypass & Verify Session Immediately
-  if (isQrScan) {
-    sessionStorage.setItem('patelhotel_history_verified_' + TABLE_ID, 'true');
-    sessionStorage.setItem('patelhotel_inapp_scan_verified', 'true');
-    sessionStorage.setItem('patelhotel_bound_scanned_table', TABLE_ID.toUpperCase());
-    const modal = document.getElementById('savedHistorySecurityModal');
-    if (modal) modal.style.display = 'none';
-    return true;
-  }
+              // 1. Official QR Scan -> Auto Bypass & Verify Session Immediately
+              if (isQrScan) {
+                sessionStorage.setItem('patelhotel_history_verified_' + TABLE_ID, 'true');
+                sessionStorage.setItem('patelhotel_inapp_scan_verified', 'true');
+                sessionStorage.setItem('patelhotel_bound_scanned_table', TABLE_ID.toUpperCase());
+                const modal = document.getElementById('savedHistorySecurityModal');
+                if (modal) modal.style.display = 'none';
+                return true;
+              }
 
-  const isPlainShortId = /^(AC\d{1,2}|T-?\d{1,2})$/i.test(rawTableParam);
-  const isHistoryNav = (window.performance && window.performance.navigation && window.performance.navigation.type === 2);
-  const isVerifiedInSession = sessionStorage.getItem('patelhotel_history_verified_' + TABLE_ID) === 'true';
-  const modal = document.getElementById('savedHistorySecurityModal');
-  const nameEl = document.getElementById('savedTabTableName');
-  if (nameEl) nameEl.textContent = TABLE_ID || 'AC1';
+              const isPlainShortId = /^(AC\d{1,2}|T-?\d{1,2})$/i.test(rawTableParam);
+              const isHistoryNav = (window.performance && window.performance.navigation && window.performance.navigation.type === 2);
+              const isVerifiedInSession = sessionStorage.getItem('patelhotel_history_verified_' + TABLE_ID) === 'true';
+              const modal = document.getElementById('savedHistorySecurityModal');
+              const nameEl = document.getElementById('savedTabTableName');
+              if (nameEl) nameEl.textContent = TABLE_ID || 'AC1';
 
-  // 2. Plain Short Table URL (e.g. ?table=AC7) or Reopened History Tab -> Show Lockout Modal
-  if ((isPlainShortId || isHistoryNav || !isVerifiedInSession) && modal) {
-    modal.style.display = 'flex';
-    return false;
-  }
-  return true;
-}
+              // 2. Plain Short Table URL (e.g. ?table=AC7) or Reopened History Tab -> Show Lockout Modal
+              if ((isPlainShortId || isHistoryNav || !isVerifiedInSession) && modal) {
+                modal.style.display = 'flex';
+                return false;
+              }
+              return true;
+            }
 
-function continueSavedTabHistory() {
-  sessionStorage.setItem('patelhotel_history_verified_' + TABLE_ID, 'true');
-  const modal = document.getElementById('savedHistorySecurityModal');
-  if (modal) modal.style.display = 'none';
-  showToast(`✅ Table ${TABLE_ID} session confirmed!`, 'success');
-}
+            function continueSavedTabHistory() {
+              sessionStorage.setItem('patelhotel_history_verified_' + TABLE_ID, 'true');
+              const modal = document.getElementById('savedHistorySecurityModal');
+              if (modal) modal.style.display = 'none';
+              showToast(`✅ Table ${TABLE_ID} session confirmed!`, 'success');
+            }
 
-function cancelSavedTabHistory() {
-  window.location.href = 'index.html';
-}
+            function cancelSavedTabHistory() {
+              window.location.href = 'index.html';
+            }
 
-setTimeout(checkSavedTabHistorySecurity, 200);
+            setTimeout(checkSavedTabHistorySecurity, 200);
 
-// ─── Real-Time Table Clearing / Billing Expiry Engine ──────────
-if (!sessionStorage.getItem('patelhotel_session_start_time_' + TABLE_ID)) {
-  sessionStorage.setItem('patelhotel_session_start_time_' + TABLE_ID, String(Date.now()));
-}
+            // ─── Real-Time Table Clearing / Billing Expiry Engine ──────────
+            if (!sessionStorage.getItem('patelhotel_session_start_time_' + TABLE_ID)) {
+              sessionStorage.setItem('patelhotel_session_start_time_' + TABLE_ID, String(Date.now()));
+            }
 
-function listenForSessionExpiry() {
-  // Session expiry handled event-driven via syncOrdersFromServer when table is cleared
-  return;
-}
+            function listenForSessionExpiry() {
+              // Session expiry handled event-driven via syncOrdersFromServer when table is cleared
+              return;
+            }
 
-function triggerCustomerSessionExpiry() {
-  sessionStorage.removeItem('patelhotel_history_verified_' + TABLE_ID);
-  sessionStorage.removeItem('patelhotel_inapp_scan_verified');
-  sessionStorage.removeItem('patelhotel_bound_scanned_table');
-  if (typeof unbindDeviceFromTable === 'function') {
-    unbindDeviceFromTable(TABLE_ID);
-  }
-  
-  try {
-    const all = getAllOrders();
-    delete all[TABLE_ID];
-    delete all[TABLE_ID.toLowerCase()];
-    delete all[TABLE_ID.toUpperCase()];
-    saveAllOrders(all);
-  } catch(e) {}
+            function triggerCustomerSessionExpiry() {
+              sessionStorage.removeItem('patelhotel_history_verified_' + TABLE_ID);
+              sessionStorage.removeItem('patelhotel_inapp_scan_verified');
+              sessionStorage.removeItem('patelhotel_bound_scanned_table');
+              if (typeof unbindDeviceFromTable === 'function') {
+                unbindDeviceFromTable(TABLE_ID);
+              }
 
-  const placeBtn = document.getElementById('placeOrderBtn');
-  if (placeBtn) {
-    placeBtn.disabled = false;
-    placeBtn.style.opacity = '1';
-    placeBtn.innerHTML = '✅ Place Order';
-  }
+              try {
+                const all = getAllOrders();
+                delete all[TABLE_ID];
+                delete all[TABLE_ID.toLowerCase()];
+                delete all[TABLE_ID.toUpperCase()];
+                saveAllOrders(all);
+              } catch (e) { }
 
-  const modal = document.getElementById('tableSessionExpiredModal');
-  if (modal) {
-    const tableSpan = document.getElementById('expModalTableId');
-    if (tableSpan) tableSpan.textContent = TABLE_ID || 'AC1';
-    modal.style.display = 'flex';
-  }
+              const placeBtn = document.getElementById('placeOrderBtn');
+              if (placeBtn) {
+                placeBtn.disabled = false;
+                placeBtn.style.opacity = '1';
+                placeBtn.innerHTML = '✅ Place Order';
+              }
 
-  renderCart();
-  renderItems();
-  updateOrderStatusBanner();
-}
+              const modal = document.getElementById('tableSessionExpiredModal');
+              if (modal) {
+                const tableSpan = document.getElementById('expModalTableId');
+                if (tableSpan) tableSpan.textContent = TABLE_ID || 'AC1';
+                modal.style.display = 'flex';
+              }
 
-setTimeout(listenForSessionExpiry, 1000);
+              renderCart();
+              renderItems();
+              updateOrderStatusBanner();
+            }
 
-// ─── Security Verification: Require Website Camera Scanner ────────
-if (urlParams.get('inapp') === '1') {
-  sessionStorage.setItem('patelhotel_inapp_scan_verified', 'true');
-}
+            setTimeout(listenForSessionExpiry, 1000);
 
-function checkInappScanSecurity() {
-  const verified = sessionStorage.getItem('patelhotel_inapp_scan_verified') === 'true';
-  const overlay = document.getElementById('inappRequiredOverlay');
-  if (!verified && overlay) {
-    overlay.style.display = 'flex';
-  } else if (overlay) {
-    overlay.style.display = 'none';
-  }
-}
+            // ─── Security Verification: Require Website Camera Scanner ────────
+            if (urlParams.get('inapp') === '1') {
+              sessionStorage.setItem('patelhotel_inapp_scan_verified', 'true');
+            }
 
-function openWebsiteScanner() {
-  const overlay = document.getElementById('inappRequiredOverlay');
-  if (overlay) overlay.style.display = 'none';
-  openQrScannerModal();
-}
+            function checkInappScanSecurity() {
+              const verified = sessionStorage.getItem('patelhotel_inapp_scan_verified') === 'true';
+              const overlay = document.getElementById('inappRequiredOverlay');
+              if (!verified && overlay) {
+                overlay.style.display = 'flex';
+              } else if (overlay) {
+                overlay.style.display = 'none';
+              }
+            }
 
-function hideInappRequiredOverlay() {
-  const overlay = document.getElementById('inappRequiredOverlay');
-  if (overlay) overlay.style.display = 'none';
-}
+            function openWebsiteScanner() {
+              const overlay = document.getElementById('inappRequiredOverlay');
+              if (overlay) overlay.style.display = 'none';
+              openQrScannerModal();
+            }
 
-window.addEventListener('DOMContentLoaded', checkInappScanSecurity);
-setTimeout(checkInappScanSecurity, 100);
+            function hideInappRequiredOverlay() {
+              const overlay = document.getElementById('inappRequiredOverlay');
+              if (overlay) overlay.style.display = 'none';
+            }
 
-// Auto-check if table is currently reserved / occupied by active order
-setTimeout(() => {
-  if (typeof isTableOccupied === 'function' && isTableOccupied(TABLE_ID)) {
-    const existingOrder = getTableOrder(TABLE_ID);
-    if (existingOrder && ['placed','preparing','ready','served'].includes(existingOrder.status)) {
-      if (typeof canDeviceAccessTable === 'function' && canDeviceAccessTable(TABLE_ID)) {
-        showToast('👋 Welcome back! You can add extra items to your active order for Table ' + TABLE_ID, 'info');
-      } else {
-        checkAndShowTableOccupied(TABLE_ID);
-      }
-    }
-  }
-}, 450);
+            window.addEventListener('DOMContentLoaded', checkInappScanSecurity);
+            setTimeout(checkInappScanSecurity, 100);
 
-// ─── Order Table Picker Modal ─────────────────────────────────
-function openOrderTableModal() {
-  renderOrderPickerTables();
-  document.getElementById('orderTableModal').style.display = 'flex';
-}
-function closeOrderTableModal() {
-  document.getElementById('orderTableModal').style.display = 'none';
-}
-function closeOrderTableModalOutside(e) {
-  if (e.target.id === 'orderTableModal') closeOrderTableModal();
-}
+            // Auto-check if table is currently reserved / occupied by active order
+            setTimeout(() => {
+              if (typeof isTableOccupied === 'function' && isTableOccupied(TABLE_ID)) {
+                const existingOrder = getTableOrder(TABLE_ID);
+                if (existingOrder && ['placed', 'preparing', 'ready', 'served'].includes(existingOrder.status)) {
+                  if (typeof canDeviceAccessTable === 'function' && canDeviceAccessTable(TABLE_ID)) {
+                    showToast('👋 Welcome back! You can add extra items to your active order for Table ' + TABLE_ID, 'info');
+                  } else {
+                    checkAndShowTableOccupied(TABLE_ID);
+                  }
+                }
+              }
+            }, 450);
 
-function isTableOccupied(tableId) {
-  if (typeof getTableOrder === 'function') {
-    const order = getTableOrder(tableId);
-    if (order && order.placedItems && order.placedItems.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(order.status)) {
-      return true;
-    }
-  }
-  return false;
-}
+            // ─── Order Table Picker Modal ─────────────────────────────────
+            function openOrderTableModal() {
+              renderOrderPickerTables();
+              document.getElementById('orderTableModal').style.display = 'flex';
+            }
+            function closeOrderTableModal() {
+              document.getElementById('orderTableModal').style.display = 'none';
+            }
+            function closeOrderTableModalOutside(e) {
+              if (e.target.id === 'orderTableModal') closeOrderTableModal();
+            }
 
-function checkAndShowTableOccupied(tableId) {
-  if (isTableOccupied(tableId)) {
-    if (typeof canDeviceAccessTable === 'function' && canDeviceAccessTable(tableId)) {
-      return false;
-    }
-    document.getElementById('occTableNum').textContent = tableId;
-    document.getElementById('tableOccupiedModal').style.display = 'flex';
-    return true;
-  }
-  return false;
-}
+            function isTableOccupied(tableId) {
+              if (typeof isTableTombstoned === 'function' && isTableTombstoned(tableId)) {
+                return false;
+              }
+              if (typeof getTableOrder === 'function') {
+                const order = getTableOrder(tableId);
+                if (order && order.placedItems && order.placedItems.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(order.status)) {
+                  return true;
+                }
+              }
+              return false;
+            }
 
-function closeTableOccupiedModal() {
-  document.getElementById('tableOccupiedModal').style.display = 'none';
-}
+            function checkAndShowTableOccupied(tableId) {
+              if (isTableOccupied(tableId)) {
+                if (typeof canDeviceAccessTable === 'function' && canDeviceAccessTable(tableId)) {
+                  return false;
+                }
+                document.getElementById('occTableNum').textContent = tableId;
+                document.getElementById('tableOccupiedModal').style.display = 'flex';
+                return true;
+              }
+              return false;
+            }
 
-function renderOrderPickerTables() {
-  const ac = document.getElementById('orderPickerAcGrid');
-  const nonac = document.getElementById('orderPickerNonAcGrid');
-  if (!ac || !nonac) return;
-  ac.innerHTML = '';
-  nonac.innerHTML = '';
+            function closeTableOccupiedModal() {
+              document.getElementById('tableOccupiedModal').style.display = 'none';
+            }
 
-  TABLE_CONFIG.ac.forEach(t => {
-    const occupied = isTableOccupied(t.id);
-    const b = document.createElement('button');
-    b.className = 'btn btn-outline' + (t.id === TABLE_ID ? ' btn-primary' : '');
-    b.style.padding = '10px 4px';
-    b.style.fontSize = '0.85rem';
-    b.style.fontWeight = '700';
-    if (occupied) {
-      b.style.background = '#FFEBEE';
-      b.style.borderColor = '#EF5350';
-      b.style.color = '#C62828';
-      b.innerHTML = `${t.id} <br/><span style="font-size:0.7rem;">🔴 Occupied</span>`;
-    } else {
-      b.style.color = t.id === TABLE_ID ? '#fff' : '#1565C0';
-      b.style.borderColor = '#1976D2';
-      b.innerHTML = `${t.id} <br/><span style="font-size:0.7rem;color:#2E7D32;">🟢 Free</span>`;
-    }
+            function renderOrderPickerTables() {
+              const ac = document.getElementById('orderPickerAcGrid');
+              const nonac = document.getElementById('orderPickerNonAcGrid');
+              if (!ac || !nonac) return;
+              ac.innerHTML = '';
+              nonac.innerHTML = '';
 
-    b.onclick = () => {
-      if (occupied && t.id !== TABLE_ID) {
-        closeOrderTableModal();
-        checkAndShowTableOccupied(t.id);
-        return;
-      }
-      closeOrderTableModal();
-      const token = typeof getTableUniqueCode === 'function' ? getTableUniqueCode(t.id) : t.id;
-      const vParam = (token && token !== t.id) ? '&v=' + encodeURIComponent(token) : '';
-      window.location.href = 'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=' + encodeURIComponent(t.id) + vParam;
-    };
-    ac.appendChild(b);
-  });
+              TABLE_CONFIG.ac.forEach(t => {
+                const occupied = isTableOccupied(t.id);
+                const b = document.createElement('button');
+                b.className = 'btn btn-outline' + (t.id === TABLE_ID ? ' btn-primary' : '');
+                b.style.padding = '10px 4px';
+                b.style.fontSize = '0.85rem';
+                b.style.fontWeight = '700';
+                if (occupied) {
+                  b.style.background = '#FFEBEE';
+                  b.style.borderColor = '#EF5350';
+                  b.style.color = '#C62828';
+                  b.innerHTML = `${t.id} <br/><span style="font-size:0.7rem;">🔴 Occupied</span>`;
+                } else {
+                  b.style.color = t.id === TABLE_ID ? '#fff' : '#1565C0';
+                  b.style.borderColor = '#1976D2';
+                  b.innerHTML = `${t.id} <br/><span style="font-size:0.7rem;color:#2E7D32;">🟢 Free</span>`;
+                }
 
-  TABLE_CONFIG.nonac.forEach(t => {
-    const occupied = isTableOccupied(t.id);
-    const b = document.createElement('button');
-    b.className = 'btn btn-outline' + (t.id === TABLE_ID ? ' btn-primary' : '');
-    b.style.padding = '10px 4px';
-    b.style.fontSize = '0.85rem';
-    b.style.fontWeight = '700';
-    if (occupied) {
-      b.style.background = '#FFEBEE';
-      b.style.borderColor = '#EF5350';
-      b.style.color = '#C62828';
-      b.innerHTML = `${t.id} <br/><span style="font-size:0.7rem;">🔴 Occupied</span>`;
-    } else {
-      b.style.color = t.id === TABLE_ID ? '#fff' : 'var(--maroon)';
-      b.style.borderColor = 'var(--saffron)';
-      b.innerHTML = `${t.id} <br/><span style="font-size:0.7rem;color:#2E7D32;">🟢 Free</span>`;
-    }
+                b.onclick = () => {
+                  if (occupied && t.id !== TABLE_ID) {
+                    closeOrderTableModal();
+                    checkAndShowTableOccupied(t.id);
+                    return;
+                  }
+                  closeOrderTableModal();
+                  const token = typeof getTableUniqueCode === 'function' ? getTableUniqueCode(t.id) : t.id;
+                  const vParam = (token && token !== t.id) ? '&v=' + encodeURIComponent(token) : '';
+                  window.location.href = 'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=' + encodeURIComponent(t.id) + vParam;
+                };
+                ac.appendChild(b);
+              });
 
-    b.onclick = () => {
-      if (occupied && t.id !== TABLE_ID) {
-        closeOrderTableModal();
-        checkAndShowTableOccupied(t.id);
-        return;
-      }
-      closeOrderTableModal();
-      const token = typeof getTableUniqueCode === 'function' ? getTableUniqueCode(t.id) : t.id;
-      const vParam = (token && token !== t.id) ? '&v=' + encodeURIComponent(token) : '';
-      window.location.href = 'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=' + encodeURIComponent(t.id) + vParam;
-    };
-    nonac.appendChild(b);
-  });
-}
+              TABLE_CONFIG.nonac.forEach(t => {
+                const occupied = isTableOccupied(t.id);
+                const b = document.createElement('button');
+                b.className = 'btn btn-outline' + (t.id === TABLE_ID ? ' btn-primary' : '');
+                b.style.padding = '10px 4px';
+                b.style.fontSize = '0.85rem';
+                b.style.fontWeight = '700';
+                if (occupied) {
+                  b.style.background = '#FFEBEE';
+                  b.style.borderColor = '#EF5350';
+                  b.style.color = '#C62828';
+                  b.innerHTML = `${t.id} <br/><span style="font-size:0.7rem;">🔴 Occupied</span>`;
+                } else {
+                  b.style.color = t.id === TABLE_ID ? '#fff' : 'var(--maroon)';
+                  b.style.borderColor = 'var(--saffron)';
+                  b.innerHTML = `${t.id} <br/><span style="font-size:0.7rem;color:#2E7D32;">🟢 Free</span>`;
+                }
 
-function getMenuData() {
-  if (typeof getActiveMenuData === 'function') {
-    return getActiveMenuData();
-  }
-  if (typeof window !== 'undefined' && window.MENU_DATA && Array.isArray(window.MENU_DATA.categories) && window.MENU_DATA.categories.length > 0) {
-    return window.MENU_DATA;
-  }
-  if (typeof _PATEL_HOTEL_MENU !== 'undefined') {
-    return _PATEL_HOTEL_MENU;
-  }
-  return { categories: [], items: [] };
-}
+                b.onclick = () => {
+                  if (occupied && t.id !== TABLE_ID) {
+                    closeOrderTableModal();
+                    checkAndShowTableOccupied(t.id);
+                    return;
+                  }
+                  closeOrderTableModal();
+                  const token = typeof getTableUniqueCode === 'function' ? getTableUniqueCode(t.id) : t.id;
+                  const vParam = (token && token !== t.id) ? '&v=' + encodeURIComponent(token) : '';
+                  window.location.href = 'A2E9B4C1D6E3F8A2E9B4C1D6E3F71D?table=' + encodeURIComponent(t.id) + vParam;
+                };
+                nonac.appendChild(b);
+              });
+            }
 
-let currentCategory = (getMenuData().categories[0] || {}).id || 'starters';
-let orderFilter = 'all';
+            function getMenuData() {
+              if (typeof getActiveMenuData === 'function') {
+                return getActiveMenuData();
+              }
+              if (typeof window !== 'undefined' && window.MENU_DATA && Array.isArray(window.MENU_DATA.categories) && window.MENU_DATA.categories.length > 0) {
+                return window.MENU_DATA;
+              }
+              if (typeof _PATEL_HOTEL_MENU !== 'undefined') {
+                return _PATEL_HOTEL_MENU;
+              }
+              return { categories: [], items: [] };
+            }
 
-// ─── Build Category Pills & Dropdown ───────────────────────────
-function buildPills() {
-  const container = document.getElementById('catPills');
-  const dropdownGrid = document.getElementById('catDropdownGrid');
-  if (!container || !dropdownGrid) return;
-  container.innerHTML = '';
-  dropdownGrid.innerHTML = '';
+            let currentCategory = (getMenuData().categories[0] || {}).id || 'starters';
+            let orderFilter = 'all';
 
-  const mData = getMenuData();
-  const categories = mData.categories || [];
+            // ─── Build Category Pills & Dropdown ───────────────────────────
+            function buildPills() {
+              const container = document.getElementById('catPills');
+              const dropdownGrid = document.getElementById('catDropdownGrid');
+              if (!container || !dropdownGrid) return;
+              container.innerHTML = '';
+              dropdownGrid.innerHTML = '';
 
-  const catMoreBadge = document.getElementById('catMoreBadge');
-  if (catMoreBadge) {
-    const remaining = Math.max(0, categories.length - 1);
-    catMoreBadge.textContent = '+' + remaining;
-  }
+              const mData = getMenuData();
+              const categories = mData.categories || [];
 
-  categories.forEach((cat, i) => {
-    const itemCount = getItemsByCategory(cat.id).length;
+              const catMoreBadge = document.getElementById('catMoreBadge');
+              if (catMoreBadge) {
+                const remaining = Math.max(0, categories.length - 1);
+                catMoreBadge.textContent = '+' + remaining;
+              }
 
-    // Horizontal Pill
-    const pill = document.createElement('button');
-    pill.className = 'cat-pill' + (cat.id === currentCategory ? ' active' : '');
-    pill.id = 'pill-' + cat.id;
-    pill.innerHTML = `${cat.icon} <span>${cat.name}</span>`;
-    pill.onclick = () => selectCategory(cat.id);
-    container.appendChild(pill);
+              categories.forEach((cat, i) => {
+                const itemCount = getItemsByCategory(cat.id).length;
 
-    // Dropdown Grid Item
-    const item = document.createElement('div');
-    item.className = 'cat-dropdown-item' + (cat.id === currentCategory ? ' active' : '');
-    item.id = 'dd-item-' + cat.id;
-    item.innerHTML = `
+                // Horizontal Pill
+                const pill = document.createElement('button');
+                pill.className = 'cat-pill' + (cat.id === currentCategory ? ' active' : '');
+                pill.id = 'pill-' + cat.id;
+                pill.innerHTML = `${cat.icon} <span>${cat.name}</span>`;
+                pill.onclick = () => selectCategory(cat.id);
+                container.appendChild(pill);
+
+                // Dropdown Grid Item
+                const item = document.createElement('div');
+                item.className = 'cat-dropdown-item' + (cat.id === currentCategory ? ' active' : '');
+                item.id = 'dd-item-' + cat.id;
+                item.innerHTML = `
       <span>${cat.icon} ${cat.name}</span>
       <span class="count">${itemCount}</span>
     `;
-    item.onclick = (e) => {
-      selectCategory(cat.id);
-      toggleCatDropdown(e);
-    };
-    dropdownGrid.appendChild(item);
-  });
+                item.onclick = (e) => {
+                  selectCategory(cat.id);
+                  toggleCatDropdown(e);
+                };
+                dropdownGrid.appendChild(item);
+              });
 
-  updateCatBanner();
-}
+              updateCatBanner();
+            }
 
-function selectCategory(catId) {
-  currentCategory = catId;
-  document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.cat-dropdown-item').forEach(d => d.classList.remove('active'));
+            function selectCategory(catId) {
+              currentCategory = catId;
+              document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+              document.querySelectorAll('.cat-dropdown-item').forEach(d => d.classList.remove('active'));
 
-  const activePill = document.getElementById('pill-' + catId);
-  const activeDD = document.getElementById('dd-item-' + catId);
-  if (activePill) {
-    activePill.classList.add('active');
-    activePill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-  }
-  if (activeDD) activeDD.classList.add('active');
+              const activePill = document.getElementById('pill-' + catId);
+              const activeDD = document.getElementById('dd-item-' + catId);
+              if (activePill) {
+                activePill.classList.add('active');
+                activePill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+              }
+              if (activeDD) activeDD.classList.add('active');
 
-  const sInput = document.getElementById('searchInput');
-  if (sInput) sInput.value = '';
-  updateCatBanner();
-  renderItems();
-}
+              const sInput = document.getElementById('searchInput');
+              if (sInput) sInput.value = '';
+              updateCatBanner();
+              renderItems();
+            }
 
-function updateCatBanner() {
-  const mData = getMenuData();
-  const searchInput = document.getElementById('searchInput');
-  const search = searchInput ? searchInput.value.trim() : '';
-  const titleEl = document.getElementById('catBannerTitle');
-  const countEl = document.getElementById('catBannerCount');
+            function updateCatBanner() {
+              const mData = getMenuData();
+              const searchInput = document.getElementById('searchInput');
+              const search = searchInput ? searchInput.value.trim() : '';
+              const titleEl = document.getElementById('catBannerTitle');
+              const countEl = document.getElementById('catBannerCount');
 
-  if (search) {
-    if (titleEl) titleEl.innerHTML = `🔍 Search Results for "${search}"`;
-    const matching = (mData.items || []).filter(i => i.name.toLowerCase().includes(search.toLowerCase()) || i.desc.toLowerCase().includes(search.toLowerCase()));
-    if (countEl) countEl.textContent = `${matching.length} Items`;
-  } else {
-    const cats = mData.categories || [];
-    const cat = cats.find(c => c.id === currentCategory) || cats[0] || { icon: '🥗', name: 'Starters' };
-    const items = getItemsByCategory(cat.id || 'starters');
-    if (titleEl) titleEl.innerHTML = `${cat.icon || ''} ${cat.name || ''}`;
-    if (countEl) countEl.textContent = `${items.length} Items`;
-  }
-}
+              if (search) {
+                if (titleEl) titleEl.innerHTML = `🔍 Search Results for "${search}"`;
+                const matching = (mData.items || []).filter(i => i.name.toLowerCase().includes(search.toLowerCase()) || i.desc.toLowerCase().includes(search.toLowerCase()));
+                if (countEl) countEl.textContent = `${matching.length} Items`;
+              } else {
+                const cats = mData.categories || [];
+                const cat = cats.find(c => c.id === currentCategory) || cats[0] || { icon: '🥗', name: 'Starters' };
+                const items = getItemsByCategory(cat.id || 'starters');
+                if (titleEl) titleEl.innerHTML = `${cat.icon || ''} ${cat.name || ''}`;
+                if (countEl) countEl.textContent = `${items.length} Items`;
+              }
+            }
 
-function scrollCatPills(amount) {
-  const p = document.getElementById('catPills');
-  if (p) p.scrollBy({ left: amount, behavior: 'smooth' });
-}
+            function scrollCatPills(amount) {
+              const p = document.getElementById('catPills');
+              if (p) p.scrollBy({ left: amount, behavior: 'smooth' });
+            }
 
-function toggleCatDropdown(e) {
-  if (e) e.stopPropagation();
-  const menu = document.getElementById('catDropdownMenu');
-  if (menu) menu.classList.toggle('open');
-}
+            function toggleCatDropdown(e) {
+              if (e) e.stopPropagation();
+              const menu = document.getElementById('catDropdownMenu');
+              if (menu) menu.classList.toggle('open');
+            }
 
-// Close dropdown on outside click
-document.addEventListener('click', (e) => {
-  const menu = document.getElementById('catDropdownMenu');
-  const btn = document.getElementById('catMoreBtn');
-  if (menu && menu.classList.contains('open') && !menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
-    menu.classList.remove('open');
-  }
-});
+            // Close dropdown on outside click
+            document.addEventListener('click', (e) => {
+              const menu = document.getElementById('catDropdownMenu');
+              const btn = document.getElementById('catMoreBtn');
+              if (menu && menu.classList.contains('open') && !menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+                menu.classList.remove('open');
+              }
+            });
 
-function setOrderFilter(f, btn) {
-  orderFilter = f;
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  renderItems();
-}
+            function setOrderFilter(f, btn) {
+              orderFilter = f;
+              document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+              if (btn) btn.classList.add('active');
+              renderItems();
+            }
 
-function filterSearch() {
-  updateCatBanner();
-  renderItems();
-}
+            function filterSearch() {
+              updateCatBanner();
+              renderItems();
+            }
 
-// ─── Render Items ─────────────────────────────────────────────
-function renderItems() {
-  const grid = document.getElementById('orderMenuGrid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  const mData = getMenuData();
-  const searchInput = document.getElementById('searchInput');
-  const search = searchInput ? searchInput.value.toLowerCase().trim() : '';
-  const order = getTableOrder(TABLE_ID) || {};
-  const draftItemsList = (order && Array.isArray(order.draftItems)) ? order.draftItems : [];
-  const allMenuItems = mData.items || [];
+            // ─── Render Items ─────────────────────────────────────────────
+            function renderItems() {
+              const grid = document.getElementById('orderMenuGrid');
+              if (!grid) return;
+              grid.innerHTML = '';
+              const mData = getMenuData();
+              const searchInput = document.getElementById('searchInput');
+              const search = searchInput ? searchInput.value.toLowerCase().trim() : '';
+              const order = getTableOrder(TABLE_ID) || {};
+              const draftItemsList = (order && Array.isArray(order.draftItems)) ? order.draftItems : [];
+              const allMenuItems = mData.items || [];
 
-  let items = search
-    ? allMenuItems.filter(i => i.name.toLowerCase().includes(search) || i.desc.toLowerCase().includes(search))
-    : getItemsByCategory(currentCategory);
+              let items = search
+                ? allMenuItems.filter(i => i.name.toLowerCase().includes(search) || i.desc.toLowerCase().includes(search))
+                : getItemsByCategory(currentCategory);
 
-  if (!items || items.length === 0) {
-    items = getItemsByCategory('starters');
-  }
+              if (!items || items.length === 0) {
+                items = getItemsByCategory('starters');
+              }
 
-  if (!items || items.length === 0) {
-    grid.innerHTML = '<div style="text-align:center;color:var(--text-light);padding:40px;grid-column:1/-1;">No items found</div>';
-    return;
-  }
+              if (!items || items.length === 0) {
+                grid.innerHTML = '<div style="text-align:center;color:var(--text-light);padding:40px;grid-column:1/-1;">No items found</div>';
+                return;
+              }
 
-  items.forEach(item => {
-    const draftItem = draftItemsList.find(i => i && String(i.id) === String(item.id));
-    const placedItemsMatching = (order.placedItems || []).filter(i => i && String(i.id) === String(item.id));
-    const placedQty = placedItemsMatching.reduce((s, i) => s + (parseInt(i.qty) || 1), 0);
-    const inDraft = !!draftItem;
-    const isPlaced = placedQty > 0;
-    const qty = draftItem ? draftItem.qty : 0;
-    const displayPrice = getItemPrice(item, TABLE_ID);
+              items.forEach(item => {
+                const draftItem = draftItemsList.find(i => i && i.id === item.id);
+                const placedItem = (order.placedItems || []).find(i => i && i.id === item.id);
+                const draftItem = draftItemsList.find(i => i && String(i.id) === String(item.id));
+                const placedItemsMatching = (order.placedItems || []).filter(i => i && String(i.id) === String(item.id));
+                const placedQty = placedItemsMatching.reduce((s, i) => s + (parseInt(i.qty) || 1), 0);
+                const inDraft = !!draftItem;
+                const isPlaced = !!placedItem;
+                const isPlaced = placedQty > 0;
+                const qty = draftItem ? draftItem.qty : 0;
+                const displayPrice = getItemPrice(item, TABLE_ID);
 
-    const card = document.createElement('div');
-    card.className = 'order-item-card' + (inDraft ? ' in-cart' : '') + (isPlaced ? ' placed-locked' : '');
-    card.id = 'item-card-' + item.id;
+                const card = document.createElement('div');
+                card.className = 'order-item-card' + (inDraft ? ' in-cart' : '') + (isPlaced ? ' placed-locked' : '');
+                card.id = 'item-card-' + item.id;
 
-    let actionHtml;
-    if (inDraft) {
-      // Draft items: editable +/- buttons (with badge if already ordered)
-      let placedBadge = '';
-      if (isPlaced) {
-        placedBadge = `<div style="background:#E8F5E9;color:#2E7D32;padding:2px 8px;border-radius:10px;font-size:0.62rem;font-weight:800;margin-bottom:4px;white-space:nowrap;text-align:center;">Ordered ×${placedQty}</div>`;
-      }
-      actionHtml = `<div style="display:flex;flex-direction:column;align-items:center;">
+                let actionHtml;
+                if (inDraft) {
+                  // Draft items: editable +/- buttons (with badge if already ordered)
+                  let placedBadge = '';
+                  if (isPlaced) {
+                    placedBadge = `<div style="background:#E8F5E9;color:#2E7D32;padding:2px 8px;border-radius:10px;font-size:0.62rem;font-weight:800;margin-bottom:4px;white-space:nowrap;text-align:center;">Ordered ×${placedItem.qty}</div>`;
+                    placedBadge = `<div style="background:#E8F5E9;color:#2E7D32;padding:2px 8px;border-radius:10px;font-size:0.62rem;font-weight:800;margin-bottom:4px;white-space:nowrap;text-align:center;">Ordered ×${placedQty}</div>`;
+                  }
+                  actionHtml = `<div style="display:flex;flex-direction:column;align-items:center;">
             ${placedBadge}
             <div class="item-qty-ctrl">
+              <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
               <button class="qty-btn" onclick="changeQty('${item.id}',-1)">−</button>
               <span class="qty-val">${qty}</span>
+              <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
               <button class="qty-btn" onclick="changeQty('${item.id}',1)">+</button>
             </div>
           </div>`;
-    } else if (isPlaced) {
-      // Placed items: Show ordered badge AND a smaller + Add Extra button
-      actionHtml = `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+                } else if (isPlaced) {
+                  // Placed items: Show ordered badge AND a smaller + Add Extra button
+                  actionHtml = `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <div style="background:#E8F5E9;color:#2E7D32;padding:3px 8px;border-radius:10px;font-size:0.65rem;font-weight:800;white-space:nowrap;text-align:center;">✓ Ordered ×${placedItem.qty}</div>
+            <button class="add-btn" onclick="addItem(${item.id})" style="padding:4px 10px;font-size:0.7rem;border-radius:10px;font-weight:800;width:auto;height:auto;background:linear-gradient(135deg,#FF9800,#E65100);color:#fff;border:none;cursor:pointer;box-shadow:0 3px 8px rgba(255,152,0,0.2);">+ Add Extra</button>
             <div style="background:#E8F5E9;color:#2E7D32;padding:3px 8px;border-radius:10px;font-size:0.65rem;font-weight:800;white-space:nowrap;text-align:center;">✓ Ordered ×${placedQty}</div>
             <button class="add-btn" onclick="addItem('${item.id}')" style="padding:4px 10px;font-size:0.7rem;border-radius:10px;font-weight:800;width:auto;height:auto;background:linear-gradient(135deg,#FF9800,#E65100);color:#fff;border:none;cursor:pointer;box-shadow:0 3px 8px rgba(255,152,0,0.2);">+ Add Extra</button>
           </div>`;
-    } else {
-      // Not in cart: add button
-      actionHtml = `<button class="add-btn" onclick="addItem('${item.id}')">+</button>`;
-    }
+                } else {
+                  // Not in cart: add button
+                  actionHtml = `<button class="add-btn" onclick="addItem(${item.id})">+</button>`;
+                  actionHtml = `<button class="add-btn" onclick="addItem('${item.id}')">+</button>`;
+                }
 
-    card.innerHTML = `
+                card.innerHTML = `
       <div class="badge-veg" style="margin-top:2px;flex-shrink:0;" title="100% Pure Veg"></div>
       <div class="order-item-info">
         <div class="order-item-name">${item.name}</div>
@@ -1993,183 +2305,186 @@ function renderItems() {
       </div>
       ${actionHtml}
     `;
-    grid.appendChild(card);
-  });
-}
+                grid.appendChild(card);
+              });
+            }
 
-// ─── Add Item ─────────────────────────────────────────────────
-function addItem(itemId) {
-  const item = getItemById(itemId);
-  if (!item) {
-    showToast('⚠️ Item not found', 'error');
-    return;
-  }
-  if (addItemToOrder(TABLE_ID, item)) {
-    renderItems();
-    renderCart();
-    showToast(`✅ ${item.name} added!`, 'success');
-  }
-}
+            // ─── Add Item ─────────────────────────────────────────────────
+            function addItem(itemId) {
+              const item = getItemById(itemId);
+              if (!item) {
+                showToast('⚠️ Item not found', 'error');
+                return;
+              }
+              if (addItemToOrder(TABLE_ID, item)) {
+                renderItems();
+                renderCart();
+                showToast(`✅ ${item.name} added!`, 'success');
+              }
+            }
 
-function changeQty(itemId, delta) {
-  const order = getTableOrder(TABLE_ID);
-  const draftItem = (order.draftItems || []).find(i => String(i.id) === String(itemId));
-  if (draftItem) {
-    updateItemQty(TABLE_ID, itemId, draftItem.qty + delta);
-    renderItems();
-    renderCart();
-  }
-}
+            function changeQty(itemId, delta) {
+              const order = getTableOrder(TABLE_ID);
+              const draftItem = (order.draftItems || []).find(i => i.id === itemId);
+              const draftItem = (order.draftItems || []).find(i => String(i.id) === String(itemId));
+              if (draftItem) {
+                updateItemQty(TABLE_ID, itemId, draftItem.qty + delta);
+                renderItems();
+                renderCart();
+              }
+            }
 
-function clearCartAction() {
-  const order = getTableOrder(TABLE_ID);
-  if (order.placedItems && order.placedItems.length > 0) {
-    order.draftItems = [];
-    order.items = [...order.placedItems];
-    setTableOrder(TABLE_ID, order);
-    renderItems();
-    renderCart();
-    showToast('🗑️ Unplaced extra items cleared.', 'info');
-    return;
-  }
-  order.draftItems = [];
-  order.items = [];
-  order.status = 'empty';
-  setTableOrder(TABLE_ID, order);
-  renderItems();
-  renderCart();
-  showToast('🗑️ Cart cleared! Select fresh items.', 'info');
-}
+            function clearCartAction() {
+              const order = getTableOrder(TABLE_ID);
+              if (order.placedItems && order.placedItems.length > 0) {
+                order.draftItems = [];
+                order.items = [...order.placedItems];
+                setTableOrder(TABLE_ID, order);
+                renderItems();
+                renderCart();
+                showToast('🗑️ Unplaced extra items cleared.', 'info');
+                return;
+              }
+              order.draftItems = [];
+              order.items = [];
+              order.status = 'empty';
+              setTableOrder(TABLE_ID, order);
+              renderItems();
+              renderCart();
+              showToast('🗑️ Cart cleared! Select fresh items.', 'info');
+            }
 
-// ─── Render Cart ──────────────────────────────────────────────
-function renderCart() {
-  const order = getTableOrder(TABLE_ID);
-  const cartEl = document.getElementById('cartItems');
-  const footerEl = document.getElementById('cartFooter');
-  if (!cartEl) return;
+            // ─── Render Cart ──────────────────────────────────────────────
+            function renderCart() {
+              const order = getTableOrder(TABLE_ID);
+              const cartEl = document.getElementById('cartItems');
+              const footerEl = document.getElementById('cartFooter');
+              if (!cartEl) return;
 
-  const placed = order.placedItems || [];
-  const draft = order.draftItems || [];
+              const placed = order.placedItems || [];
+              const draft = order.draftItems || [];
 
-  // Update clear button and barcode header elements dynamically
-  const clearBtn = document.getElementById('clearCartBtn');
-  if (clearBtn) {
-    clearBtn.style.display = draft.length > 0 ? 'block' : 'none';
-  }
+              // Update clear button and barcode header elements dynamically
+              const clearBtn = document.getElementById('clearCartBtn');
+              if (clearBtn) {
+                clearBtn.style.display = draft.length > 0 ? 'block' : 'none';
+              }
 
-  const hBc = document.getElementById('headerBarcodeContainer');
-  const tableLabel = document.getElementById('cartTableLabel');
+              const hBc = document.getElementById('headerBarcodeContainer');
+              const tableLabel = document.getElementById('cartTableLabel');
 
-  if (placed.length > 0) {
-    if (tableLabel) {
-      tableLabel.innerHTML = `Table: ${TABLE_ID}`;
-    }
-    if (hBc) {
-      hBc.style.display = 'none';
-    }
-  } else {
-    if (tableLabel) tableLabel.textContent = `Table: ${TABLE_ID}`;
-    if (hBc) hBc.style.display = 'none';
-  }
-
-
-
-  if (placed.length === 0 && draft.length === 0) {
-    cartEl.innerHTML = `<div class="cart-empty"><div class="icon">🍽️</div><p>Your cart is empty<br/><small>Add items from the menu</small></p></div>`;
-    if (footerEl) footerEl.style.display = 'none';
-    return;
-  }
+              if (placed.length > 0) {
+                if (tableLabel) {
+                  tableLabel.innerHTML = `Table: ${TABLE_ID}`;
+                }
+                if (hBc) {
+                  hBc.style.display = 'none';
+                }
+              } else {
+                if (tableLabel) tableLabel.textContent = `Table: ${TABLE_ID}`;
+                if (hBc) hBc.style.display = 'none';
+              }
 
 
-  cartEl.innerHTML = '';
 
-  // 1. Render Draft Items Box (Newly selected items) at the TOP
-  if (draft.length > 0) {
-    const draftHeader = document.createElement('div');
-    draftHeader.style.cssText = 'font-weight:800;font-size:0.95rem;color:#E65100;margin:4px 0 10px;display:flex;align-items:center;gap:6px;border-bottom:2px solid #FFE0B2;padding-bottom:6px;';
-    draftHeader.innerHTML = `<span>🛒</span> ${placed.length > 0 ? 'New Extra Items (Draft):' : 'Selected Items (Draft):'}`;
-    cartEl.appendChild(draftHeader);
+              if (placed.length === 0 && draft.length === 0) {
+                cartEl.innerHTML = `<div class="cart-empty"><div class="icon">🍽️</div><p>Your cart is empty<br/><small>Add items from the menu</small></p></div>`;
+                if (footerEl) footerEl.style.display = 'none';
+                return;
+              }
 
-    let draftSubtotal = 0;
-    draft.forEach(item => {
-      const effectivePrice = getItemPrice(item, TABLE_ID);
-      const lineTotal = effectivePrice * item.qty;
-      draftSubtotal += lineTotal;
-      const row = document.createElement('div');
-      row.className = 'cart-item';
-      row.innerHTML = `
+
+              cartEl.innerHTML = '';
+
+              // 1. Render Draft Items Box (Newly selected items) at the TOP
+              if (draft.length > 0) {
+                const draftHeader = document.createElement('div');
+                draftHeader.style.cssText = 'font-weight:800;font-size:0.95rem;color:#E65100;margin:4px 0 10px;display:flex;align-items:center;gap:6px;border-bottom:2px solid #FFE0B2;padding-bottom:6px;';
+                draftHeader.innerHTML = `<span>🛒</span> ${placed.length > 0 ? 'New Extra Items (Draft):' : 'Selected Items (Draft):'}`;
+                cartEl.appendChild(draftHeader);
+
+                let draftSubtotal = 0;
+                draft.forEach(item => {
+                  const effectivePrice = getItemPrice(item, TABLE_ID);
+                  const lineTotal = effectivePrice * item.qty;
+                  draftSubtotal += lineTotal;
+                  const row = document.createElement('div');
+                  row.className = 'cart-item';
+                  row.innerHTML = `
         <div class="cart-item-name">${item.name}</div>
         <div class="cart-item-ctrl">
+          <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
           <button class="qty-btn" onclick="changeQty('${item.id}',-1)">−</button>
           <span class="qty-val">${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
           <button class="qty-btn" onclick="changeQty('${item.id}',1)">+</button>
         </div>
         <div class="cart-item-price">₹${lineTotal}</div>
       `;
-      cartEl.appendChild(row);
-    });
+                  cartEl.appendChild(row);
+                });
 
-    const grandTotal = (placed.reduce((s, i) => s + (i.price * i.qty), 0)) + draftSubtotal;
-    document.getElementById('cartSubtotal').textContent = '₹' + draftSubtotal.toFixed(2);
-    document.getElementById('cartTotal').textContent = '₹' + grandTotal.toFixed(2);
-    if (footerEl) footerEl.style.display = 'block';
+                const grandTotal = (placed.reduce((s, i) => s + (i.price * i.qty), 0)) + draftSubtotal;
+                document.getElementById('cartSubtotal').textContent = '₹' + draftSubtotal.toFixed(2);
+                document.getElementById('cartTotal').textContent = '₹' + grandTotal.toFixed(2);
+                if (footerEl) footerEl.style.display = 'block';
 
-    const placeBtn = document.getElementById('placeOrderBtn');
-    if (placeBtn) {
-      placeBtn.textContent = placed.length > 0 ? '➕ Place Additional Order' : '✅ Place Order';
-    }
-  } else {
-    if (footerEl) footerEl.style.display = 'none';
-  }
+                const placeBtn = document.getElementById('placeOrderBtn');
+                if (placeBtn) {
+                  placeBtn.textContent = placed.length > 0 ? '➕ Place Additional Order' : '✅ Place Order';
+                }
+              } else {
+                if (footerEl) footerEl.style.display = 'none';
+              }
 
-  // Add spacing if we have both sections
-  if (draft.length > 0 && placed.length > 0) {
-    const spacer = document.createElement('div');
-    spacer.style.cssText = 'height:20px; border-bottom:2px dashed #ccc; margin-bottom:15px;';
-    cartEl.appendChild(spacer);
-  }
+              // Add spacing if we have both sections
+              if (draft.length > 0 && placed.length > 0) {
+                const spacer = document.createElement('div');
+                spacer.style.cssText = 'height:20px; border-bottom:2px dashed #ccc; margin-bottom:15px;';
+                cartEl.appendChild(spacer);
+              }
 
-  // 2. Render Placed Order Card (LOCKED PLACED ITEMS & TRACKING) at the BOTTOM
-  if (placed.length > 0) {
-    // If order.batches doesn't exist or is empty, fall back to a single virtual batch
-    const batchesToRender = (order.batches && order.batches.length > 0) 
-      ? order.batches 
-      : [{ 
-          batchId: 1, 
-          orderCode: order.orderCode || `PATEL_ORD_${TABLE_ID}_${Date.now().toString().slice(-5)}`, 
-          placedAt: order.placedAt || new Date().toISOString(), 
-          items: placed,
-          waiterVerified: order.waiterVerified || false,
-          waiterName: order.waiterName || 'Waiter'
-        }];
+              // 2. Render Placed Order Card (LOCKED PLACED ITEMS & TRACKING) at the BOTTOM
+              if (placed.length > 0) {
+                // If order.batches doesn't exist or is empty, fall back to a single virtual batch
+                const batchesToRender = (order.batches && order.batches.length > 0)
+                  ? order.batches
+                  : [{
+                    batchId: 1,
+                    orderCode: order.orderCode || `PATEL_ORD_${TABLE_ID}_${Date.now().toString().slice(-5)}`,
+                    placedAt: order.placedAt || new Date().toISOString(),
+                    items: placed,
+                    waiterVerified: order.waiterVerified || false,
+                    waiterName: order.waiterName || 'Waiter'
+                  }];
 
-    // Render each batch in its own separate box
-    batchesToRender.forEach(batch => {
-      const batchTotal = batch.items.reduce((s, i) => s + (i.price * i.qty), 0);
-      const batchCode = batch.orderCode || `PATEL_ORD_${TABLE_ID}_${Date.now().toString().slice(-5)}`;
-      const batchNumDisplay = batchCode.startsWith('ORD-') ? batchCode : `ORD-${batchCode.split('_').pop()}`;
-      const bStatus = batch.status || order.status || 'placed';
-      const bWaiterName = batch.waiterName || order.waiterName || 'Waiter';
+                // Render each batch in its own separate box
+                batchesToRender.forEach(batch => {
+                  const batchTotal = batch.items.reduce((s, i) => s + (i.price * i.qty), 0);
+                  const batchCode = batch.orderCode || `PATEL_ORD_${TABLE_ID}_${Date.now().toString().slice(-5)}`;
+                  const batchNumDisplay = batchCode.startsWith('ORD-') ? batchCode : `ORD-${batchCode.split('_').pop()}`;
+                  const bStatus = batch.status || order.status || 'placed';
+                  const bWaiterName = batch.waiterName || order.waiterName || 'Waiter';
 
-      let statusText = '🟡 Step 1: Placed — Waiter will verify scan';
-      let statusBg = '#FFF3E0';
-      let statusColor = '#E65100';
+                  let statusText = '🟡 Step 1: Placed — Waiter will verify scan';
+                  let statusBg = '#FFF3E0';
+                  let statusColor = '#E65100';
 
-      if (bStatus === 'preparing') {
-        statusText = `🍳 Step 2: Accepted by ${bWaiterName}! Kitchen is Preparing.`;
-        statusBg = '#E3F2FD';
-        statusColor = '#1565C0';
-      } else if (bStatus === 'ready') {
-        statusText = '🔔 Step 3: Food is Ready to Serve!';
-        statusBg = '#F3E5F5';
-        statusColor = '#7B1FA2';
-      } else if (bStatus === 'served') {
-        statusText = '🍽️ Step 4: Served on Table! Enjoy your meal.';
-        statusBg = '#E8F5E9';
-        statusColor = '#2E7D32';
-      }
+                  if (bStatus === 'preparing') {
+                    statusText = `🍳 Step 2: Accepted by ${bWaiterName}! Kitchen is Preparing.`;
+                    statusBg = '#E3F2FD';
+                    statusColor = '#1565C0';
+                  } else if (bStatus === 'ready') {
+                    statusText = '🔔 Step 3: Food is Ready to Serve!';
+                    statusBg = '#F3E5F5';
+                    statusColor = '#7B1FA2';
+                  } else if (bStatus === 'served') {
+                    statusText = '🍽️ Step 4: Served on Table! Enjoy your meal.';
+                    statusBg = '#E8F5E9';
+                    statusColor = '#2E7D32';
+                  }
 
-      const itemsHtml = batch.items.map(item => `
+                  const itemsHtml = batch.items.map(item => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #EEEEEE;font-size:0.9rem;">
           <div style="font-weight:700;color:#2C1400;display:flex;align-items:center;gap:6px;">
             <span>${item.name}</span>
@@ -2179,9 +2494,9 @@ function renderCart() {
         </div>
       `).join('');
 
-      let qrCodeHtml = '';
-      if (bStatus === 'placed') {
-        qrCodeHtml = `
+                  let qrCodeHtml = '';
+                  if (bStatus === 'placed') {
+                    qrCodeHtml = `
           <div style="margin-top:12px;text-align:center;border-top:2px dashed #E0E0E0;padding-top:14px;">
             <div style="font-size:0.8rem;font-weight:900;color:#E65100;margin-bottom:8px;letter-spacing:0.8px;text-transform:uppercase;">
               📲 SHOW BARCODE TO WAITER FOR KITCHEN KOT
@@ -2192,11 +2507,11 @@ function renderCart() {
             <div style="font-family:monospace;font-size:0.82rem;color:#E65100;font-weight:900;margin-top:8px;letter-spacing:1px;">${batchNumDisplay}</div>
           </div>
         `;
-      }
+                  }
 
-      const placedBox = document.createElement('div');
-      placedBox.style.cssText = 'background:#ffffff;border:2px dashed #C9A84C;border-radius:18px;padding:18px 16px;margin-bottom:16px;box-shadow:0 8px 30px rgba(74,8,8,0.12);position:relative;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;';
-      placedBox.innerHTML = `
+                  const placedBox = document.createElement('div');
+                  placedBox.style.cssText = 'background:#ffffff;border:2px dashed #C9A84C;border-radius:18px;padding:18px 16px;margin-bottom:16px;box-shadow:0 8px 30px rgba(74,8,8,0.12);position:relative;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;';
+                  placedBox.innerHTML = `
         <!-- Receipt Header -->
         <div style="text-align:center;border-bottom:2px dashed #E0E0E0;padding-bottom:12px;margin-bottom:12px;">
           <div style="font-size:0.72rem;font-weight:900;letter-spacing:1.5px;color:#C9A84C;text-transform:uppercase;margin-bottom:2px;">
@@ -2245,76 +2560,76 @@ function renderCart() {
         <!-- Waiter Verification Barcode Box -->
         ${qrCodeHtml}
       `;
-      cartEl.appendChild(placedBox);
-    });
-  }
-}
+                  cartEl.appendChild(placedBox);
+                });
+              }
+            }
 
-// ─── Place Order ──────────────────────────────────────────────
-async function placeOrderAction() {
-  const order = getTableOrder(TABLE_ID);
-  const draft = order.draftItems || [];
+            // ─── Place Order ──────────────────────────────────────────────
+            async function placeOrderAction() {
+              const order = getTableOrder(TABLE_ID);
+              const draft = order.draftItems || [];
 
-  if (draft.length === 0) {
-    if (order.placedItems && order.placedItems.length > 0) {
-      showToast('⚠️ Your order is already placed! Select new items from menu to add extra.', 'info');
-    } else {
-      showToast('Your cart is empty! Add items from menu first.', 'error');
-    }
-    return;
-  }
+              if (draft.length === 0) {
+                if (order.placedItems && order.placedItems.length > 0) {
+                  showToast('⚠️ Your order is already placed! Select new items from menu to add extra.', 'info');
+                } else {
+                  showToast('Your cart is empty! Add items from menu first.', 'error');
+                }
+                return;
+              }
 
-  const btn = document.getElementById('placeOrderBtn');
-  let origText = '✅ Place Order';
-  if (btn) {
-    origText = btn.innerHTML;
-    btn.disabled = true;
-    btn.style.opacity = '0.85';
-    btn.innerHTML = `<span style="display:inline-block;animation:spinFast 1s infinite linear;">⏳</span> Sending Order to Kitchen...`;
-  }
+              const btn = document.getElementById('placeOrderBtn');
+              let origText = '✅ Place Order';
+              if (btn) {
+                origText = btn.innerHTML;
+                btn.disabled = true;
+                btn.style.opacity = '0.85';
+                btn.innerHTML = `<span style="display:inline-block;animation:spinFast 1s infinite linear;">⏳</span> Sending Order to Kitchen...`;
+              }
 
-  const nameInput = document.getElementById('custName');
-  const name = nameInput ? nameInput.value.trim() : '';
+              const nameInput = document.getElementById('custName');
+              const name = nameInput ? nameInput.value.trim() : '';
 
-  const result = await placeOrder(TABLE_ID, name);
-  
-  if (btn) {
-    btn.disabled = false;
-    btn.style.opacity = '1';
-    btn.innerHTML = origText;
-  }
+              const result = await placeOrder(TABLE_ID, name);
 
-  if (result === false) return; // Stop if order placement failed
+              if (btn) {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.innerHTML = origText;
+              }
 
-  renderItems(); // Un-highlights menu selection so customer has clean menu for extra ordering
-  renderCart();  // Shows locked placed order box & tracking details
-  updateOrderStatusBanner();
+              if (result === false) return; // Stop if order placement failed
 
-  const cartHeader = document.getElementById('cartHeader');
-  if (cartHeader) {
-    cartHeader.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+              renderItems(); // Un-highlights menu selection so customer has clean menu for extra ordering
+              renderCart();  // Shows locked placed order box & tracking details
+              updateOrderStatusBanner();
 
-  showSuccess();
-}
+              const cartHeader = document.getElementById('cartHeader');
+              if (cartHeader) {
+                cartHeader.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
 
-function placeOrderNow() {
-  placeOrderAction();
-}
+              showSuccess();
+            }
 
-function showSuccess(customCode = '') {
-  const existing = document.getElementById('dataSaveSuccessModal');
-  if (existing) existing.remove();
+            function placeOrderNow() {
+              placeOrderAction();
+            }
 
-  const order = getTableOrder(TABLE_ID);
-  const code = customCode || order.orderCode || `PATEL_ORD_${TABLE_ID}_${Date.now().toString().slice(-5)}`;
-  const numOnly = code.split('_').pop();
+            function showSuccess(customCode = '') {
+              const existing = document.getElementById('dataSaveSuccessModal');
+              if (existing) existing.remove();
 
-  const overlay = document.createElement('div');
-  overlay.id = 'dataSaveSuccessModal';
-  overlay.className = 'modal-overlay';
-  overlay.style.cssText = 'display:flex;z-index:99999;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);align-items:center;justify-content:center;position:fixed;top:0;left:0;right:0;bottom:0;padding:20px;';
-  overlay.innerHTML = `
+              const order = getTableOrder(TABLE_ID);
+              const code = customCode || order.orderCode || `PATEL_ORD_${TABLE_ID}_${Date.now().toString().slice(-5)}`;
+              const numOnly = code.split('_').pop();
+
+              const overlay = document.createElement('div');
+              overlay.id = 'dataSaveSuccessModal';
+              overlay.className = 'modal-overlay';
+              overlay.style.cssText = 'display:flex;z-index:99999;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);align-items:center;justify-content:center;position:fixed;top:0;left:0;right:0;bottom:0;padding:20px;';
+              overlay.innerHTML = `
     <div class="modal" style="max-width:460px;width:100%;text-align:center;padding:28px 22px;border-top:6px solid #2E7D32;background:#fff;border-radius:24px;box-shadow:0 25px 70px rgba(0,0,0,0.4);max-height:90vh;overflow-y:auto;">
       <div style="font-size:3.2rem;margin-bottom:4px;">🎉</div>
       <h2 style="color:#2E7D32;font-family:var(--font-title);font-size:1.5rem;margin-bottom:4px;">Order Placed Successfully!</h2>
@@ -2343,160 +2658,161 @@ function showSuccess(customCode = '') {
       </div>
     </div>
   `;
-  document.body.appendChild(overlay);
-  showToast('🎉 Order placed! Show barcode to Waiter.', 'success');
-}
+              document.body.appendChild(overlay);
+              showToast('🎉 Order placed! Show barcode to Waiter.', 'success');
+            }
 
-// ─── Toast ────────────────────────────────────────────────────
-function showToast(msg, type='success') {
-  let tc = document.getElementById('toastContainer');
-  if (!tc) {
-    tc = document.createElement('div');
-    tc.id = 'toastContainer';
-    tc.className = 'toast-container';
-    document.body.appendChild(tc);
-  }
-  const t = document.createElement('div');
-  t.className = `toast ${type}`;
-  t.textContent = msg;
-  tc.appendChild(t);
-  setTimeout(() => t.remove(), 3100);
-}
+            // ─── Toast ────────────────────────────────────────────────────
+            function showToast(msg, type = 'success') {
+              let tc = document.getElementById('toastContainer');
+              if (!tc) {
+                tc = document.createElement('div');
+                tc.id = 'toastContainer';
+                tc.className = 'toast-container';
+                document.body.appendChild(tc);
+              }
+              const t = document.createElement('div');
+              t.className = `toast ${type}`;
+              t.textContent = msg;
+              tc.appendChild(t);
+              setTimeout(() => t.remove(), 3100);
+            }
 
-// ─── Order Status Banner & Live Process Tracker ────────────────
-function updateOrderStatusBanner() {
-  const order = getTableOrder(TABLE_ID);
-  let banner = document.getElementById('orderStatusBanner');
-  
-  if (order && order.items && order.items.length > 0 && ['placed', 'preparing', 'ready', 'served'].includes(order.status)) {
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'orderStatusBanner';
-      banner.style.cssText = 'background:#E8F5E9;border-left:4px solid #4CAF50;padding:16px 24px;margin-bottom:20px;border-radius:var(--radius);font-weight:600;color:#2E7D32;';
-      const container = document.querySelector('.container');
-      if (container) container.insertBefore(banner, document.getElementById('orderLayout'));
-    }
-    banner.innerHTML = `✅ Your order is placed! Status: <strong>${getStatusLabel(order.status)}</strong>`;
-  } else {
-    if (banner) banner.remove();
-  }
-}
+            // ─── Order Status Banner & Live Process Tracker ────────────────
+            function updateOrderStatusBanner() {
+              const order = getTableOrder(TABLE_ID);
+              let banner = document.getElementById('orderStatusBanner');
 
-// ─── Init ─────────────────────────────────────────────────────
-function initOrderPage() {
-  try {
-    if (!TABLE_ID) TABLE_ID = 'AC1';
-    updateTableDisplay();
-    buildPills();
-    renderItems();
-    renderCart();
-    updateOrderStatusBanner();
-  } catch(e) {
-    console.error("Initialization error:", e);
-  }
-}
+              if (order && order.items && order.items.length > 0 && ['placed', 'preparing', 'ready', 'served'].includes(order.status)) {
+                if (!banner) {
+                  banner = document.createElement('div');
+                  banner.id = 'orderStatusBanner';
+                  banner.style.cssText = 'background:#E8F5E9;border-left:4px solid #4CAF50;padding:16px 24px;margin-bottom:20px;border-radius:var(--radius);font-weight:600;color:#2E7D32;';
+                  const container = document.querySelector('.container');
+                  if (container) container.insertBefore(banner, document.getElementById('orderLayout'));
+                }
+                banner.innerHTML = `✅ Your order is placed! Status: <strong>${getStatusLabel(order.status)}</strong>`;
+              } else {
+                if (banner) banner.remove();
+              }
+            }
 
-initOrderPage();
+            // ─── Init ─────────────────────────────────────────────────────
+            function initOrderPage() {
+              try {
+                if (!TABLE_ID) TABLE_ID = 'AC1';
+                updateTableDisplay();
+                buildPills();
+                renderItems();
+                renderCart();
+                updateOrderStatusBanner();
+              } catch (e) {
+                console.error("Initialization error:", e);
+              }
+            }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initOrderPage);
-}
-window.addEventListener('load', initOrderPage);
+            initOrderPage();
 
-(async () => {
-  try {
-    await syncOrdersFromServer(true);
-  } catch(e) {}
-  renderCart();
-  renderItems();
-  updateOrderStatusBanner();
-})();
+            if (document.readyState === 'loading') {
+              document.addEventListener('DOMContentLoaded', initOrderPage);
+            }
+            window.addEventListener('load', initOrderPage);
 
-function checkAndWipeClearedTableCart() {
-  const currOrd = getTableOrder(TABLE_ID);
-  // If order was billed or table was cleared (order deleted from server), redirect old user
-  if (currOrd && currOrd.status === 'billed') {
-    if (typeof unbindDeviceFromTable === 'function') unbindDeviceFromTable(TABLE_ID);
-    try {
-      const allOrders = getAllOrders();
-      delete allOrders[TABLE_ID];
-      delete allOrders[TABLE_ID.toLowerCase()];
-      delete allOrders[TABLE_ID.toUpperCase()];
-      saveAllOrders(allOrders);
-    } catch(e) {}
-    // Force redirect old customer to home page
-    window.location.href = 'index.html';
-    return;
-  }
-}
+            (async () => {
+              try {
+                await syncOrdersFromServer(true);
+              } catch (e) { }
+              renderCart();
+              renderItems();
+              updateOrderStatusBanner();
+            })();
 
-// Track if this device had an active placed order (to detect server-side clearing)
-let _hadActivePlacedOrder = false;
-(function() {
-  try {
-    const initOrd = getTableOrder(TABLE_ID);
-    if (initOrd && initOrd.placedItems && initOrd.placedItems.length > 0 && ['placed','preparing','ready','served'].includes(initOrd.status)) {
-      _hadActivePlacedOrder = true;
-    }
-  } catch(e) {}
-})();
+            function checkAndWipeClearedTableCart() {
+              const currOrd = getTableOrder(TABLE_ID);
+              // If order was billed or table was cleared (order deleted from server), redirect old user
+              if (currOrd && currOrd.status === 'billed') {
+                if (typeof unbindDeviceFromTable === 'function') unbindDeviceFromTable(TABLE_ID);
+                try {
+                  const allOrders = getAllOrders();
+                  delete allOrders[TABLE_ID];
+                  delete allOrders[TABLE_ID.toLowerCase()];
+                  delete allOrders[TABLE_ID.toUpperCase()];
+                  saveAllOrders(allOrders);
+                } catch (e) { }
+                // Force redirect old customer to home page
+                window.location.href = 'index.html';
+                return;
+              }
+            }
 
-window.addEventListener('ordersUpdated', () => {
-  if (typeof getActiveMenuData === 'function') {
-    window.MENU_DATA = getActiveMenuData();
-  }
-  checkAndWipeClearedTableCart();
-  renderItems();
-  renderCart();
-  updateOrderStatusBanner();
-  if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
-});
+            // Track if this device had an active placed order (to detect server-side clearing)
+            let _hadActivePlacedOrder = false;
+            (function () {
+              try {
+                const initOrd = getTableOrder(TABLE_ID);
+                if (initOrd && initOrd.placedItems && initOrd.placedItems.length > 0 && ['placed', 'preparing', 'ready', 'served'].includes(initOrd.status)) {
+                  _hadActivePlacedOrder = true;
+                }
+              } catch (e) { }
+            })();
 
-window.addEventListener('storage', () => {
-  if (typeof getActiveMenuData === 'function') {
-    window.MENU_DATA = getActiveMenuData();
-  }
-  checkAndWipeClearedTableCart();
-  renderItems();
-  renderCart();
-  updateOrderStatusBanner();
-  if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
-});
+            window.addEventListener('ordersUpdated', () => {
+              if (typeof getActiveMenuData === 'function') {
+                window.MENU_DATA = getActiveMenuData();
+              }
+              checkAndWipeClearedTableCart();
+              renderItems();
+              renderCart();
+              updateOrderStatusBanner();
+              if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
+            });
 
-// Real-Time Sync Loop — detects server-side table clearing and redirects old customer
-setInterval(async () => {
-  try {
-    const updated = await syncOrdersFromServer(true);
-    if (updated) {
-      checkAndWipeClearedTableCart();
-      renderItems();
-      renderCart();
-      updateOrderStatusBanner();
-      if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
-    }
+            window.addEventListener('storage', () => {
+              if (typeof getActiveMenuData === 'function') {
+                window.MENU_DATA = getActiveMenuData();
+              }
+              checkAndWipeClearedTableCart();
+              renderItems();
+              renderCart();
+              updateOrderStatusBanner();
+              if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
+            });
 
-    // Detect if table was cleared on server (had active order before, now gone)
-    const currOrd = getTableOrder(TABLE_ID);
-    const hasActiveNow = currOrd && currOrd.placedItems && currOrd.placedItems.length > 0 && ['placed','preparing','ready','served'].includes(currOrd.status);
-    const isTomb = (typeof isTableTombstoned === 'function') && isTableTombstoned(TABLE_ID);
+            // Real-Time Sync Loop — detects server-side table clearing and redirects old customer
+            setInterval(async () => {
+              try {
+                const updated = await syncOrdersFromServer(true);
+                if (updated) {
+                  checkAndWipeClearedTableCart();
+                  renderItems();
+                  renderCart();
+                  updateOrderStatusBanner();
+                  if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
+                }
 
-    if (_hadActivePlacedOrder && !hasActiveNow && (isTomb || (currOrd && currOrd.status === 'billed'))) {
-      // Table was cleared/billed by Admin — force redirect old customer's browser
-      if (typeof unbindDeviceFromTable === 'function') unbindDeviceFromTable(TABLE_ID);
-      try {
-        const allOrders = getAllOrders();
-        delete allOrders[TABLE_ID];
-        saveAllOrders(allOrders);
-      } catch(e) {}
-      window.location.href = 'index.html';
-      return;
-    }
+                // Detect if table was cleared on server (had active order before, now gone)
+                const currOrd = getTableOrder(TABLE_ID);
+                const hasActiveNow = currOrd && currOrd.placedItems && currOrd.placedItems.length > 0 && ['placed', 'preparing', 'ready', 'served'].includes(currOrd.status);
+                const isTomb = (typeof isTableTombstoned === 'function') && isTableTombstoned(TABLE_ID);
 
-    // Update tracking flag
-    if (hasActiveNow) _hadActivePlacedOrder = true;
-  } catch(e) {}
-}, 3000);
-</script>
+                if (_hadActivePlacedOrder && !hasActiveNow) {
+                  if (_hadActivePlacedOrder && !hasActiveNow && (isTomb || (currOrd && currOrd.status === 'billed'))) {
+                    // Table was cleared/billed by Admin — force redirect old customer's browser
+                    if (typeof unbindDeviceFromTable === 'function') unbindDeviceFromTable(TABLE_ID);
+                    try {
+                      const allOrders = getAllOrders();
+                      delete allOrders[TABLE_ID];
+                      saveAllOrders(allOrders);
+                    } catch (e) { }
+                    window.location.href = 'index.html';
+                    return;
+                  }
+
+                  // Update tracking flag
+                  if (hasActiveNow) _hadActivePlacedOrder = true;
+                } catch (e) { }
+              }, 3000);
+          </script>
 </body>
-</html>
 
+</html>

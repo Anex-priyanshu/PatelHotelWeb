@@ -4938,6 +4938,18 @@
           } catch (_) {}
         }
 
+        // 0. Process tombstones FIRST so ghost orders are never revived regardless of sync sequence
+        if (orders && typeof orders === 'object' && !orders.error) {
+          const preCleared = orders._clearedTables || orders.clearedTables;
+          if (preCleared && typeof preCleared === 'object') {
+            Object.keys(preCleared).forEach(cId => {
+              if (typeof recordTableClearTombstone === 'function') {
+                recordTableClearTombstone(cId, preCleared[cId]);
+              }
+            });
+          }
+        }
+
         let current = (typeof getAllOrders === 'function') ? getAllOrders() : {};
         let changed = false;
 
@@ -4945,6 +4957,7 @@
         const cloudFamilies = new Set();
         if (orders && typeof orders === 'object' && !orders.error) {
           Object.keys(orders).forEach(k => {
+            if (k === '_clearedTables' || k === 'clearedTables') return;
             const sOrd = orders[k];
             const placed = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
             if (placed.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status)) {
@@ -4956,8 +4969,7 @@
           });
         }
 
-        // 2. Local active orders are PROTECTED! Never delete active orders just because cloud snapshot is empty or lagged.
-        // Only delete if explicitly TOMBSTONED (user/waiter cleared table or completed bill checkout).
+        // 2. Local active orders: purge tombstoned/cleared orders; never resurrect stale orders missing from cloud!
         Object.keys(current).forEach(k => {
           const ord = current[k];
           if (ord && ['placed', 'preparing', 'ready', 'served', 'active'].includes(ord.status)) {
@@ -4974,29 +4986,19 @@
               fam.forEach(f => delete current[f]);
               changed = true;
             } else {
-              // Active table is alive and valid. Check if cloud is missing it: if so, self-heal by pushing to cloud!
               const normKey = String(k).replace(/^T(\d{2})$/i, 'T-$1').toUpperCase();
               const fam = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(k) : [k];
               const inCloud = fam.some(f => cloudFamilies.has(String(f).toUpperCase())) || cloudFamilies.has(String(k).toUpperCase()) || cloudFamilies.has(normKey);
               if (!inCloud) {
-                try {
-                  if (typeof syncOrderToCloud === 'function') {
-                    syncOrderToCloud(k, ord);
-                  } else {
-                    fetch('/api/orders', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ tableId: k, order: ord })
-                    }).catch(() => {});
-                    if (typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
-                      fetch('https://frontend-six-kohl-44.vercel.app/api/orders', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ tableId: k, order: ord })
-                      }).catch(() => {});
-                    }
-                  }
-                } catch (_) {}
+                // Stale order missing from cloud snapshot: table was cleared or billed by admin on another terminal!
+                // Purge locally to match authoritative cloud state.
+                const ordTime = ord.placedAt || ord.lastPlacedAt || ord.createdAt || 0;
+                const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
+                if (!ordTimeMs || (Date.now() - ordTimeMs > 20000)) {
+                  delete current[k];
+                  fam.forEach(f => delete current[f]);
+                  changed = true;
+                }
               }
             }
           }
@@ -5004,16 +5006,6 @@
 
         // 3. Add or update active orders from cloud
         if (orders && typeof orders === 'object' && !orders.error) {
-          // Process tombstones FIRST so ghost orders are never revived regardless of object key order
-          const preCleared = orders._clearedTables || orders.clearedTables;
-          if (preCleared && typeof preCleared === 'object') {
-            Object.keys(preCleared).forEach(cId => {
-              if (typeof recordTableClearTombstone === 'function') {
-                recordTableClearTombstone(cId, preCleared[cId]);
-              }
-            });
-          }
-
           for (const key of Object.keys(orders)) {
             if (key === '_clearedTables' || key === 'clearedTables') {
               continue;
@@ -5212,7 +5204,7 @@
     window.getTableKeyFamily = getTableKeyFamily;
 
     // ─── Table Clear Tombstone Engine (Anti-Ghost Protection) ────────
-    var TOMBSTONE_EXPIRY_MS = window.TOMBSTONE_EXPIRY_MS || (15 * 1000); // 15 seconds transit protection window
+    var TOMBSTONE_EXPIRY_MS = window.TOMBSTONE_EXPIRY_MS || (24 * 60 * 60 * 1000); // 24 hours business day protection window
 
     function cleanupStaleTombstones() {
       try {
