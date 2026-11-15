@@ -1544,18 +1544,83 @@
       }
     }
 
+    let _detectedClientIp = '127.0.0.1';
+    let _detectedClientDevice = 'Web Terminal';
+
+    function getOrCreateDeviceFingerprint() {
+      try {
+        let devId = localStorage.getItem('patelhotel_device_fingerprint');
+        if (!devId) {
+          devId = 'DEV_' + Math.random().toString(36).substring(2, 9).toUpperCase() + '_' + Date.now().toString(36);
+          localStorage.setItem('patelhotel_device_fingerprint', devId);
+        }
+        return devId;
+      } catch (_) {
+        return 'DEV_LOCAL';
+      }
+    }
+
+    function getDeviceTypeLabel() {
+      const ua = navigator.userAgent || '';
+      if (/android/i.test(ua)) return '📱 Android Mobile';
+      if (/iphone|ipad|ipod/i.test(ua)) return '📱 Apple iOS';
+      if (/windows nt/i.test(ua)) return '💻 Windows PC';
+      if (/macintosh|mac os x/i.test(ua)) return '💻 macOS PC';
+      if (/linux/i.test(ua)) return '🖥️ Linux Device';
+      return '💻 Desktop Terminal';
+    }
+
+    async function detectClientIpAndDevice() {
+      const ipBadge = document.getElementById('detectedClientIpBadge');
+      const devBadge = document.getElementById('detectedClientDeviceBadge');
+      const headerIpText = document.getElementById('headerClientIpText');
+      const devType = getDeviceTypeLabel();
+      _detectedClientDevice = devType;
+      if (devBadge) devBadge.textContent = devType;
+
+      let detectedIp = '127.0.0.1';
+      try {
+        const res = await fetch('/api/client-info?_t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ip) detectedIp = data.ip;
+        }
+      } catch (_) {
+        try {
+          const ipRes = await fetch('https://api.ipify.org?format=json', { cache: 'no-store' });
+          if (ipRes.ok) {
+            const ipData = await ipRes.json();
+            if (ipData && ipData.ip) detectedIp = ipData.ip;
+          }
+        } catch (_) {}
+      }
+
+      _detectedClientIp = detectedIp;
+      window._detectedClientIp = detectedIp;
+      if (ipBadge) ipBadge.textContent = detectedIp;
+      if (headerIpText) headerIpText.textContent = 'IP: ' + detectedIp;
+    }
+    window.detectClientIpAndDevice = detectClientIpAndDevice;
+
+    function showClientIpDetailsToast() {
+      const ip = window._detectedClientIp || '127.0.0.1';
+      const dev = _detectedClientDevice || getDeviceTypeLabel();
+      const devId = getOrCreateDeviceFingerprint();
+      if (typeof showToast === 'function') {
+        showToast(`🛡️ IP: ${ip} | ${dev} | Protected Admin Session`, 'info');
+      }
+    }
+    window.showClientIpDetailsToast = showClientIpDetailsToast;
+
     function _completeAdminLogin() {
+      const currentIp = window._detectedClientIp || '127.0.0.1';
+      const devId = getOrCreateDeviceFingerprint();
+      const devLabel = _detectedClientDevice || getDeviceTypeLabel();
+
       sessionStorage.setItem('patelhotel_admin_authenticated', 'true');
       sessionStorage.setItem('patelhotel_qr_authenticated', 'true');
-
-      const rememberCheck = document.getElementById('adminRememberDeviceCheck');
-      if (rememberCheck && rememberCheck.checked) {
-        localStorage.setItem('patelhotel_admin_remember', 'true');
-        localStorage.setItem('patelhotel_admin_persistent_auth', 'true');
-      } else {
-        localStorage.removeItem('patelhotel_admin_remember');
-        localStorage.removeItem('patelhotel_admin_persistent_auth');
-      }
+      sessionStorage.setItem('patelhotel_auth_ip', currentIp);
+      sessionStorage.setItem('patelhotel_auth_device', devId);
 
       const modal = document.getElementById('adminPanelAuthModal');
       const qrModal = document.getElementById('qrAdminLoginModal');
@@ -1572,7 +1637,14 @@
 
       if (typeof recordSecurityAuditLog === 'function') {
         const creds = getAdminCredentials();
-        recordSecurityAuditLog('SUCCESS', '✅ Successful Admin Portal Login (User: ' + (creds.user || 'admin') + ')', 'Admin Login');
+        recordSecurityAuditLog(
+          'SUCCESS',
+          `✅ Admin Login Verified (User: ${creds.user || 'admin'}, Device: ${devLabel})`,
+          'Admin Login',
+          currentIp,
+          'admin',
+          '👑 Admin (Owner)'
+        );
       }
 
       if (typeof showTab === 'function') showTab('tables');
@@ -1583,35 +1655,43 @@
       if (typeof startClock === 'function') startClock();
       if (typeof updateHeaderPrinterStatus === 'function') updateHeaderPrinterStatus();
       if (typeof initNetworkStatusEngine === 'function') initNetworkStatusEngine();
-      if (typeof showToast === 'function') showToast('🔓 Admin Login Successful!', 'success');
+      if (typeof showToast === 'function') showToast(`🔓 Admin Login Successful! (IP: ${currentIp})`, 'success');
     }
 
     function checkAdminTabAuth() {
-      const isSessionAuth = sessionStorage.getItem('patelhotel_admin_authenticated') === 'true';
-      const isPersistentAuth = localStorage.getItem('patelhotel_admin_persistent_auth') === 'true' &&
-                               localStorage.getItem('patelhotel_admin_remember') === 'true';
-      const isAuth = isSessionAuth || isPersistentAuth;
       const modal = document.getElementById('adminPanelAuthModal');
       if (!modal) return;
+
+      const isSessionAuth = sessionStorage.getItem('patelhotel_admin_authenticated') === 'true';
+      const authIp = sessionStorage.getItem('patelhotel_auth_ip') || '';
+      const authDevice = sessionStorage.getItem('patelhotel_auth_device') || '';
+      const currentDeviceId = getOrCreateDeviceFingerprint();
+      const currentIp = window._detectedClientIp || '';
+
+      // Strict Per-Device & IP Protection:
+      // Any new/different device or changed IP strictly requires the password every time!
+      let ipOrDeviceMismatch = false;
+      if (authDevice && authDevice !== currentDeviceId) {
+        ipOrDeviceMismatch = true;
+      }
+      if (currentIp && authIp && currentIp !== '127.0.0.1' && authIp !== '127.0.0.1' && currentIp !== authIp) {
+        ipOrDeviceMismatch = true;
+      }
+
+      const isAuth = isSessionAuth && !ipOrDeviceMismatch;
+
       if (isAuth) {
-        if (isPersistentAuth && !isSessionAuth) {
-          sessionStorage.setItem('patelhotel_admin_authenticated', 'true');
-          sessionStorage.setItem('patelhotel_qr_authenticated', 'true');
-        }
         modal.style.display = 'none';
         document.body.style.overflow = '';
         if (typeof showTab === 'function') showTab('tables');
         if (typeof renderAll === 'function') renderAll();
         if (typeof startClock === 'function') startClock();
       } else {
+        sessionStorage.removeItem('patelhotel_admin_authenticated');
         modal.style.display = 'flex';
         document.body.style.overflow = 'hidden';
         switchToNormalLoginView();
-        const rememberCheck = document.getElementById('adminRememberDeviceCheck');
-        if (rememberCheck) {
-          rememberCheck.checked = (localStorage.getItem('patelhotel_admin_remember') === 'true');
-          if (typeof updateRememberDeviceUi === 'function') updateRememberDeviceUi(rememberCheck);
-        }
+        detectClientIpAndDevice();
       }
     }
 
@@ -1853,6 +1933,23 @@
 
       <!-- Form Body (Normal Login View) -->
       <div id="adminNormalLoginView" style="padding:22px 24px 26px;text-align:left;">
+        <!-- Live Client IP & Device Detection Badge -->
+        <div id="adminIpStatusBanner" style="background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.3);border-radius:12px;padding:10px 14px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:32px;height:32px;border-radius:50%;background:rgba(76,175,80,0.18);border:1px solid #4CAF50;display:flex;align-items:center;justify-content:center;font-size:1rem;">
+              🌐
+            </div>
+            <div>
+              <div style="font-size:0.68rem;color:#C9A84C;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;">CLIENT IP DETECTED</div>
+              <div id="detectedClientIpBadge" style="font-size:0.88rem;color:#FFF8EA;font-family:monospace;font-weight:600;">Detecting IP...</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:0.68rem;color:rgba(255,248,234,0.6);font-weight:500;text-transform:uppercase;">TERMINAL DEVICE</div>
+            <div id="detectedClientDeviceBadge" style="font-size:0.82rem;color:#FFE082;font-weight:600;">Detecting...</div>
+          </div>
+        </div>
+
         <!-- Username Input -->
         <div class="pos-field-group">
           <label class="pos-field-label">Username</label>
@@ -2169,6 +2266,14 @@
           <div class="live-dot"></div>LIVE
         </div>
         <div class="time-clock" id="timeClock" style="flex-shrink:0;"></div>
+
+        <!-- Live Client IP Pill Button -->
+        <button id="headerClientIpBtn" onclick="showClientIpDetailsToast()" class="table-action-btn"
+          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
+          title="Terminal Client IP &amp; Device Identity">
+          <span style="font-size:0.85rem;">🌐</span>
+          <span id="headerClientIpText" style="color:#FFF8E7;font-weight:600;font-family:monospace;font-size:0.75rem;">IP: ...</span>
+        </button>
 
         <!-- Live Sync Now Pill Button -->
         <button id="headerSyncNowBtn" onclick="forceSyncCloudToFloor(true); syncAndRenderAll(true); if(typeof showToast==='function') showToast('🔄 Tables &amp; Cloud synced live!', 'success')" class="table-action-btn"
@@ -5088,26 +5193,8 @@
     }
 
     function checkAdminAuth() {
-      const isSessionAuth = sessionStorage.getItem('patelhotel_admin_authenticated') === 'true';
-      const isPersistentAuth = localStorage.getItem('patelhotel_admin_persistent_auth') === 'true' &&
-                               localStorage.getItem('patelhotel_admin_remember') === 'true';
-      const isAuthed = isSessionAuth || isPersistentAuth;
-      if (isPersistentAuth && !isSessionAuth) {
-        sessionStorage.setItem('patelhotel_admin_authenticated', 'true');
-        sessionStorage.setItem('patelhotel_qr_authenticated', 'true');
-      }
-      const modal = document.getElementById('adminPanelAuthModal');
-      const oldModal = document.getElementById('adminLoginModal');
-      if (oldModal) oldModal.style.display = 'none';
-
-      if (!modal) return;
-
-      if (isAuthed) {
-        modal.style.display = 'none';
-        document.body.style.overflow = '';
-      } else {
-        modal.style.display = 'flex';
-        document.body.style.overflow = 'hidden';
+      if (typeof checkAdminTabAuth === 'function') {
+        return checkAdminTabAuth();
       }
     }
     checkAdminAuth();
@@ -13542,32 +13629,40 @@ function hideSaveSuccessPopup() {
     }
 
     function checkAdminTabAuth() {
-      const isSessionAuth = sessionStorage.getItem('patelhotel_admin_authenticated') === 'true';
-      const isPersistentAuth = localStorage.getItem('patelhotel_admin_persistent_auth') === 'true' &&
-                               localStorage.getItem('patelhotel_admin_remember') === 'true';
-      const isAuth = isSessionAuth || isPersistentAuth;
       const modal = document.getElementById('adminPanelAuthModal');
       if (!modal) return;
 
+      const isSessionAuth = sessionStorage.getItem('patelhotel_admin_authenticated') === 'true';
+      const authIp = sessionStorage.getItem('patelhotel_auth_ip') || '';
+      const authDevice = sessionStorage.getItem('patelhotel_auth_device') || '';
+      const currentDeviceId = typeof getOrCreateDeviceFingerprint === 'function' ? getOrCreateDeviceFingerprint() : 'DEV_LOCAL';
+      const currentIp = window._detectedClientIp || '';
+
+      // Strict Per-Device & IP Protection:
+      // Any new/different device or changed IP strictly requires the password every time!
+      let ipOrDeviceMismatch = false;
+      if (authDevice && authDevice !== currentDeviceId) {
+        ipOrDeviceMismatch = true;
+      }
+      if (currentIp && authIp && currentIp !== '127.0.0.1' && authIp !== '127.0.0.1' && currentIp !== authIp) {
+        ipOrDeviceMismatch = true;
+      }
+
+      const isAuth = isSessionAuth && !ipOrDeviceMismatch;
+
       if (isAuth) {
-        if (isPersistentAuth && !isSessionAuth) {
-          sessionStorage.setItem('patelhotel_admin_authenticated', 'true');
-          sessionStorage.setItem('patelhotel_qr_authenticated', 'true');
-        }
         modal.style.display = 'none';
         document.body.style.overflow = '';
         if (typeof showTab === 'function') showTab('tables');
         if (typeof renderAll === 'function') renderAll();
         if (typeof startClock === 'function') startClock();
       } else {
+        sessionStorage.removeItem('patelhotel_admin_authenticated');
         modal.style.display = 'flex';
         document.body.style.overflow = 'hidden';
         switchToNormalLoginView();
         if (typeof checkAdminPortalLockoutState === 'function') checkAdminPortalLockoutState();
-        const rememberCheck = document.getElementById('adminRememberDeviceCheck');
-        if (rememberCheck) {
-          rememberCheck.checked = (localStorage.getItem('patelhotel_admin_remember') === 'true');
-        }
+        if (typeof detectClientIpAndDevice === 'function') detectClientIpAndDevice();
       }
     }
 

@@ -106,6 +106,20 @@ app.all('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', online: true, timestamp: Date.now() });
 });
 
+// ─── API: Client IP & Device Detection Endpoint ────────────────────
+app.get('/api/client-info', (req, res) => {
+  const rawIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || req.ip || '127.0.0.1';
+  const cleanIp = String(rawIp).split(',')[0].trim().replace('::ffff:', '');
+  const userAgent = req.headers['user-agent'] || 'Unknown Device';
+  
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.json({
+    ip: cleanIp,
+    userAgent: userAgent,
+    timestamp: Date.now()
+  });
+});
+
 const REALTIME_SYNC_TOPIC = 'patel_hotel_realtime_orders_v3_secure';
 const REALTIME_SYNC_URL = 'https://ntfy.sh/' + REALTIME_SYNC_TOPIC;
 const CLOUD_SYNC_PRIMARY = 'https://api.restful-api.dev/objects/ff808181a058d43f01a061343bf41ae4';
