@@ -2869,17 +2869,17 @@
                   </div>
 
                   <div style="background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:16px 18px;">
-                    <div style="font-weight:600;color:var(--maroon);font-size:0.92rem;margin-bottom:8px;">Live Announcement Phrase Format:</div>
-                    <div style="font-size:0.86rem;color:#333;margin-bottom:14px;line-height:1.6;">
-                      • <strong>AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"AC Table 4 se order aaya hai"</code><br/>
-                      • <strong>Non-AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"Non AC Table 2 se order aaya hai"</code>
+                    <div style="font-weight:600;color:var(--maroon);font-size:0.92rem;margin-bottom:8px;">Live Hindi Voice Announcement Format:</div>
+                    <div style="font-size:0.86rem;color:#333;margin-bottom:14px;line-height:1.7;">
+                      • <strong>AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"एसी टेबल 4 से आर्डर आया है"</code> (AC Table 4 se order aaya hai)<br/>
+                      • <strong>Non-AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"नॉन एसी टेबल 2 से आर्डर आया है"</code> (Non AC Table 2 se order aaya hai)
                     </div>
                     <div style="display:flex;gap:12px;flex-wrap:wrap;">
                       <button type="button" class="btn btn-gold" onclick="testOrderVoiceAnnouncement('ac')" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;">
-                        🔊 Test AC Voice ("AC Table 4")
+                        🔊 Test AC Hindi Voice ("एसी टेबल 4")
                       </button>
                       <button type="button" class="btn btn-outline" onclick="testOrderVoiceAnnouncement('nonac')" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;border:1.5px solid #A67C1E;color:var(--maroon);background:#fff;">
-                        🔊 Test Non-AC Voice ("Non AC Table 2")
+                        🔊 Test Non-AC Hindi Voice ("नॉन एसी टेबल 2")
                       </button>
                     </div>
                   </div>
@@ -8323,24 +8323,30 @@
       }
 
       let secLabel = 'Non AC';
-      if (isAc) secLabel = 'AC';
-      else if (customSection) secLabel = customSection;
+      let secHindi = 'नॉन एसी';
+      if (isAc) {
+        secLabel = 'AC';
+        secHindi = 'एसी';
+      } else if (customSection) {
+        secLabel = customSection;
+        secHindi = customSection;
+      }
 
       const displayNum = num !== '' ? num : raw;
       const speechText = secLabel + ' Table ' + displayNum + ' se order aaya hai';
-      return { section: secLabel, number: displayNum, speechText };
+      const hindiText = secHindi + ' टेबल ' + displayNum + ' से आर्डर आया है';
+      return { section: secLabel, number: displayNum, speechText, hindiText };
     }
     window.resolveTableSectionAndNumber = resolveTableSectionAndNumber;
 
+    let currentHindiAudio = null;
+
     function speakOrderAnnouncement(tableId, order = null, force = false) {
-      if (!('speechSynthesis' in window)) return;
       if (!force && !isVoiceAnnouncementEnabled()) return;
 
       try {
         const info = resolveTableSectionAndNumber(tableId, order);
-        const text = info.speechText;
-
-        speechAnnouncementQueue.push(text);
+        speechAnnouncementQueue.push(info);
         processNextSpeechAnnouncement();
       } catch (e) {
         console.warn('speakOrderAnnouncement error:', e);
@@ -8350,50 +8356,110 @@
 
     function processNextSpeechAnnouncement() {
       if (isSpeakingAnnouncement || speechAnnouncementQueue.length === 0) return;
-      if (!('speechSynthesis' in window)) return;
 
-      const text = speechAnnouncementQueue.shift();
+      const item = speechAnnouncementQueue.shift();
+      if (!item) return;
       isSpeakingAnnouncement = true;
 
-      try {
-        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      const hindiText = item.hindiText;
+      const speechText = item.speechText;
 
-        const utterance = new SpeechSynthesisUtterance(text);
-        const bestVoice = getBestIndianVoice();
-        if (bestVoice) {
-          utterance.voice = bestVoice;
-          if (bestVoice.lang) utterance.lang = bestVoice.lang;
-        } else {
-          utterance.lang = 'hi-IN';
+      let fallbackTriggered = false;
+      const triggerSpeechSynthesisFallback = () => {
+        if (fallbackTriggered) return;
+        fallbackTriggered = true;
+        if (!('speechSynthesis' in window)) {
+          isSpeakingAnnouncement = false;
+          setTimeout(processNextSpeechAnnouncement, 200);
+          return;
         }
 
-        utterance.rate = 0.92;
-        utterance.pitch = 1.0;
-        utterance.volume = 1.0;
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          const bestVoice = getBestIndianVoice();
+          const isHindiVoice = bestVoice && (
+            (bestVoice.lang && bestVoice.lang.toLowerCase().startsWith('hi')) ||
+            (bestVoice.name && bestVoice.name.toLowerCase().includes('hindi'))
+          );
 
-        utterance.onend = () => {
+          // If native Hindi voice is present, speak Hindi text, else Hinglish
+          const textToSpeak = isHindiVoice ? hindiText : speechText;
+          const utterance = new SpeechSynthesisUtterance(textToSpeak);
+          if (bestVoice) {
+            utterance.voice = bestVoice;
+            if (bestVoice.lang) utterance.lang = bestVoice.lang;
+          } else {
+            utterance.lang = 'hi-IN';
+          }
+
+          utterance.rate = 0.90;
+          utterance.pitch = 1.0;
+          utterance.volume = 1.0;
+
+          utterance.onend = () => {
+            isSpeakingAnnouncement = false;
+            setTimeout(processNextSpeechAnnouncement, 300);
+          };
+          utterance.onerror = (e) => {
+            console.warn('Utterance error:', e);
+            isSpeakingAnnouncement = false;
+            setTimeout(processNextSpeechAnnouncement, 200);
+          };
+
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          console.warn('SpeechSynthesis fallback error:', err);
+          isSpeakingAnnouncement = false;
+          setTimeout(processNextSpeechAnnouncement, 200);
+        }
+      };
+
+      // 1. Primary: Studio-Quality Native Hindi Voice Audio (Crystal-clear Indian Hindi)
+      try {
+        const audioUrl = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=hi&client=tw-ob&q=' + encodeURIComponent(hindiText);
+        if (currentHindiAudio) {
+          try { currentHindiAudio.pause(); } catch (_) {}
+          currentHindiAudio = null;
+        }
+
+        const ttsAudio = new Audio(audioUrl);
+        ttsAudio.preload = 'auto';
+        currentHindiAudio = ttsAudio;
+
+        let audioStarted = false;
+        const safetyTimer = setTimeout(() => {
+          if (!audioStarted) {
+            audioStarted = true;
+            try { ttsAudio.pause(); } catch (_) {}
+            triggerSpeechSynthesisFallback();
+          }
+        }, 1600);
+
+        ttsAudio.oncanplaythrough = () => {
+          // Delay 650ms after chime bell completes so bell and voice do not overlap
+          setTimeout(() => {
+            if (!fallbackTriggered && !audioStarted) {
+              clearTimeout(safetyTimer);
+              audioStarted = true;
+              ttsAudio.play().catch(() => {
+                triggerSpeechSynthesisFallback();
+              });
+            }
+          }, 650);
+        };
+
+        ttsAudio.onended = () => {
           isSpeakingAnnouncement = false;
           setTimeout(processNextSpeechAnnouncement, 300);
         };
-        utterance.onerror = (e) => {
-          console.warn('Utterance error:', e);
-          isSpeakingAnnouncement = false;
-          setTimeout(processNextSpeechAnnouncement, 200);
+
+        ttsAudio.onerror = () => {
+          clearTimeout(safetyTimer);
+          triggerSpeechSynthesisFallback();
         };
 
-        // Delay 650ms after chime bell completes so bell and voice do not overlap
-        setTimeout(() => {
-          try {
-            window.speechSynthesis.speak(utterance);
-          } catch (err) {
-            isSpeakingAnnouncement = false;
-            setTimeout(processNextSpeechAnnouncement, 200);
-          }
-        }, 650);
-
-      } catch (err) {
-        console.warn('SpeechSynthesis speak failed:', err);
-        isSpeakingAnnouncement = false;
+      } catch (e) {
+        triggerSpeechSynthesisFallback();
       }
     }
 
@@ -8404,7 +8470,7 @@
       const testOrder = { tableId: testTid, isAc: sectionType === 'ac' };
       const info = resolveTableSectionAndNumber(testTid, testOrder);
       if (typeof showToast === 'function') {
-        showToast('🔊 Speaking: "' + info.speechText + '"', 'info');
+        showToast('🔊 Speaking: "' + info.hindiText + '"', 'info');
       }
       speakOrderAnnouncement(testTid, testOrder, true);
     }
