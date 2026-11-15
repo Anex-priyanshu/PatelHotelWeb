@@ -2207,12 +2207,20 @@
           </span>
         </button>
 
-        <!-- Live Voice Order Speaker Status & Test Pill Button -->
-        <button id="headerVoiceAlertBtn" onclick="toggleVoiceAnnouncementOrTest()" class="table-action-btn"
-          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #4CAF50;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
-          title="Click to Test Table Voice Announcement (AC / Non-AC)">
-          <span id="headerVoiceStatusIcon" style="font-size:0.9rem;">🔊</span>
+        <!-- Live Voice Order Speaker Status & Toggle Pill Button -->
+        <button id="headerVoiceAlertBtn" onclick="toggleVoiceAnnouncementSetting()" class="table-action-btn"
+          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #4CAF50;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
+          title="Click to Turn Voice Speaker ON/OFF (Hindi Table Announcement)">
+          <span id="headerVoiceStatusIcon" style="font-size:0.9rem;">🗣️</span>
           <span id="headerVoiceStatusText" style="color:#A5D6A7;font-weight:600;white-space:nowrap;">Voice: ON</span>
+        </button>
+
+        <!-- Live Background Bell Chime (Tu-Tu-Tu) Status & Toggle Pill Button -->
+        <button id="headerChimeAlertBtn" onclick="toggleChimeSoundSetting()" class="table-action-btn"
+          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #888;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
+          title="Click to Turn Background Bell Chime (Tu-Tu-Tu) ON/OFF">
+          <span id="headerChimeStatusIcon" style="font-size:0.9rem;">🔕</span>
+          <span id="headerChimeStatusText" style="color:#CCC;font-weight:600;white-space:nowrap;">Chime: OFF</span>
         </button>
       </div>
     </div>
@@ -2835,7 +2843,7 @@
                 </div>
               </div>
 
-              <!-- ─── CARD 4: 🔊 LIVE VOICE ORDER ANNOUNCEMENT SETTINGS ─── -->
+              <!-- ─── CARD 4: 🔊 LIVE VOICE & BELL CHIME (TU-TU-TU) SETTINGS ─── -->
               <div
                 style="background:#FFF9F2;border:1.5px solid #A67C1E;padding:24px;border-radius:16px;box-shadow:0 4px 16px rgba(166,124,30,0.06);margin-bottom:28px;">
                 <div
@@ -2843,43 +2851,61 @@
                   <div>
                     <h3
                       style="font-family:var(--font-display);color:var(--maroon);margin:0;font-size:1.3rem;font-weight:600;display:flex;align-items:center;gap:10px;">
-                      🔊 Live Table Voice Order Announcements (Voice Speaker)
+                      🔊 Live Order Voice &amp; Sound Settings
                     </h3>
                     <p style="font-size:0.83rem;color:var(--text-light);margin:4px 0 0;font-weight:500;">
-                      When a new order is received, the system automatically speaks out the table number and section (AC or Non-AC) through your PC speakers.
+                      Configure live Hindi voice announcements and background bell chime alerts when customers place orders.
                     </p>
                   </div>
                   <span
                     style="font-size:0.75rem;font-weight:600;background:rgba(76,175,80,0.18);color:#2E7D32;border: 1.5px solid #4CAF50;padding:4px 12px;border-radius:20px;">
-                    🎙️ SMART VOICE TTS
+                    🎙️ AUDIO CONTROLS
                   </span>
                 </div>
 
                 <div style="display:flex;flex-direction:column;gap:16px;">
+                  <!-- 1. Voice Speaker Toggle (Speak Vala Button) -->
                   <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:14px 18px;flex-wrap:wrap;gap:12px;">
                     <div>
-                      <div style="font-weight:600;color:var(--maroon);font-size:0.95rem;">Enable Automatic Voice Announcements</div>
-                      <div style="font-size:0.8rem;color:var(--text-light);">Speaks table section &amp; number on every incoming order</div>
+                      <div style="font-weight:600;color:var(--maroon);font-size:0.95rem;">🗣️ Hindi Voice Speaker (Speak Announcement)</div>
+                      <div style="font-size:0.8rem;color:var(--text-light);">Speaks table section &amp; number (e.g. "एसी टेबल 4 से आर्डर आया है")</div>
                     </div>
                     <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--maroon);">
                       <input type="checkbox" id="voiceAnnounceToggle" onchange="setVoiceAnnouncementEnabled(this.checked)" checked
                         style="width:20px;height:20px;accent-color:#2E7D32;cursor:pointer;" />
-                      <span>Voice Speaker ON</span>
+                      <span id="voiceToggleLabelText" style="color:#2E7D32;">Voice: ON</span>
                     </label>
                   </div>
 
+                  <!-- 2. Background Bell Chime Toggle (Tu-Tu-Tu Vala Button) -->
+                  <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:14px 18px;flex-wrap:wrap;gap:12px;">
+                    <div>
+                      <div style="font-weight:600;color:var(--maroon);font-size:0.95rem;">🔔 Background Bell Chime (Tu-Tu-Tu Sound)</div>
+                      <div style="font-size:0.8rem;color:var(--text-light);">Plays 6-beep background chime bell alert when order arrives</div>
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--maroon);">
+                      <input type="checkbox" id="chimeSoundToggle" onchange="setChimeSoundEnabled(this.checked)"
+                        style="width:20px;height:20px;accent-color:#2E7D32;cursor:pointer;" />
+                      <span id="chimeToggleLabelText" style="color:#888;">Chime: OFF</span>
+                    </label>
+                  </div>
+
+                  <!-- 3. Announcement Format & Quick Tests -->
                   <div style="background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:16px 18px;">
                     <div style="font-weight:600;color:var(--maroon);font-size:0.92rem;margin-bottom:8px;">Live Hindi Voice Announcement Format:</div>
                     <div style="font-size:0.86rem;color:#333;margin-bottom:14px;line-height:1.7;">
-                      • <strong>AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"एसी टेबल 4 से आर्डर आया है"</code> (AC Table 4 se order aaya hai)<br/>
-                      • <strong>Non-AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"नॉन एसी टेबल 2 से आर्डर आया है"</code> (Non AC Table 2 se order aaya hai)
+                      • <strong>AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"एसी टेबल 4 से आर्डर आया है"</code><br/>
+                      • <strong>Non-AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"नॉन एसी टेबल 2 से आर्डर आया है"</code>
                     </div>
                     <div style="display:flex;gap:12px;flex-wrap:wrap;">
                       <button type="button" class="btn btn-gold" onclick="testOrderVoiceAnnouncement('ac')" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;">
-                        🔊 Test AC Hindi Voice ("एसी टेबल 4")
+                        🗣️ Test AC Voice ("एसी टेबल 4")
                       </button>
                       <button type="button" class="btn btn-outline" onclick="testOrderVoiceAnnouncement('nonac')" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;border:1.5px solid #A67C1E;color:var(--maroon);background:#fff;">
-                        🔊 Test Non-AC Hindi Voice ("नॉन एसी टेबल 2")
+                        🗣️ Test Non-AC Voice ("नॉन एसी टेबल 2")
+                      </button>
+                      <button type="button" class="btn btn-outline" onclick="testChimeSoundOnly()" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;border:1.5px solid #A67C1E;color:var(--maroon);background:#fff;">
+                        🔔 Test Bell Chime (Tu-Tu-Tu)
                       </button>
                     </div>
                   </div>
@@ -8244,36 +8270,108 @@
       try {
         localStorage.setItem('patelhotel_voice_announce_enabled', enabled ? 'true' : 'false');
       } catch (_) {}
-      updateVoiceHeaderButtonUI();
+      updateAudioSettingsUI();
     }
 
-    function updateVoiceHeaderButtonUI() {
-      const btn = document.getElementById('headerVoiceAlertBtn');
-      const textSpan = document.getElementById('headerVoiceStatusText');
-      const iconSpan = document.getElementById('headerVoiceStatusIcon');
-      const toggleInput = document.getElementById('voiceAnnounceToggle');
-      const enabled = isVoiceAnnouncementEnabled();
-      if (btn) {
-        btn.style.borderColor = enabled ? '#4CAF50' : '#A67C1E';
-      }
-      if (textSpan) {
-        textSpan.textContent = enabled ? 'Voice: ON' : 'Voice: MUTE';
-        textSpan.style.color = enabled ? '#A5D6A7' : '#FFE082';
-      }
-      if (iconSpan) {
-        iconSpan.textContent = enabled ? '🔊' : '🔇';
-      }
-      if (toggleInput) {
-        toggleInput.checked = enabled;
+    function isChimeSoundEnabled() {
+      try {
+        return localStorage.getItem('patelhotel_chime_sound_enabled') === 'true';
+      } catch (_) {
+        return false;
       }
     }
 
-    function toggleVoiceAnnouncementOrTest() {
+    function setChimeSoundEnabled(enabled) {
+      try {
+        localStorage.setItem('patelhotel_chime_sound_enabled', enabled ? 'true' : 'false');
+      } catch (_) {}
+      updateAudioSettingsUI();
+    }
+
+    function updateAudioSettingsUI() {
+      // 1. Voice Speaker UI Updates
+      const isVoiceOn = isVoiceAnnouncementEnabled();
+      const voiceBtn = document.getElementById('headerVoiceAlertBtn');
+      const voiceText = document.getElementById('headerVoiceStatusText');
+      const voiceIcon = document.getElementById('headerVoiceStatusIcon');
+      const voiceToggle = document.getElementById('voiceAnnounceToggle');
+      const voiceLabelText = document.getElementById('voiceToggleLabelText');
+
+      if (voiceBtn) {
+        voiceBtn.style.borderColor = isVoiceOn ? '#4CAF50' : '#888';
+      }
+      if (voiceText) {
+        voiceText.textContent = isVoiceOn ? 'Voice: ON' : 'Voice: OFF';
+        voiceText.style.color = isVoiceOn ? '#A5D6A7' : '#CCC';
+      }
+      if (voiceIcon) {
+        voiceIcon.textContent = isVoiceOn ? '🗣️' : '🔇';
+      }
+      if (voiceToggle) {
+        voiceToggle.checked = isVoiceOn;
+      }
+      if (voiceLabelText) {
+        voiceLabelText.textContent = isVoiceOn ? 'Voice: ON' : 'Voice: OFF';
+        voiceLabelText.style.color = isVoiceOn ? '#2E7D32' : '#888';
+      }
+
+      // 2. Bell Chime (Tu-Tu-Tu) UI Updates
+      const isChimeOn = isChimeSoundEnabled();
+      const chimeBtn = document.getElementById('headerChimeAlertBtn');
+      const chimeText = document.getElementById('headerChimeStatusText');
+      const chimeIcon = document.getElementById('headerChimeStatusIcon');
+      const chimeToggle = document.getElementById('chimeSoundToggle');
+      const chimeLabelText = document.getElementById('chimeToggleLabelText');
+
+      if (chimeBtn) {
+        chimeBtn.style.borderColor = isChimeOn ? '#4CAF50' : '#888';
+      }
+      if (chimeText) {
+        chimeText.textContent = isChimeOn ? 'Chime: ON' : 'Chime: OFF';
+        chimeText.style.color = isChimeOn ? '#A5D6A7' : '#CCC';
+      }
+      if (chimeIcon) {
+        chimeIcon.textContent = isChimeOn ? '🔔' : '🔕';
+      }
+      if (chimeToggle) {
+        chimeToggle.checked = isChimeOn;
+      }
+      if (chimeLabelText) {
+        chimeLabelText.textContent = isChimeOn ? 'Chime: ON' : 'Chime: OFF';
+        chimeLabelText.style.color = isChimeOn ? '#2E7D32' : '#888';
+      }
+    }
+    window.updateAudioSettingsUI = updateAudioSettingsUI;
+    window.updateVoiceHeaderButtonUI = updateAudioSettingsUI;
+    setTimeout(updateAudioSettingsUI, 200);
+
+    function toggleVoiceAnnouncementSetting() {
       unlockAdminAudio();
       initSpeechEngine();
-      testOrderVoiceAnnouncement('ac');
+      const next = !isVoiceAnnouncementEnabled();
+      setVoiceAnnouncementEnabled(next);
+      if (typeof showToast === 'function') {
+        showToast(next ? '🗣️ Hindi Voice Speaker: ENABLED (ON)' : '🔇 Hindi Voice Speaker: MUTED (OFF)', 'info');
+      }
+      if (next) {
+        testOrderVoiceAnnouncement('ac');
+      }
     }
-    window.toggleVoiceAnnouncementOrTest = toggleVoiceAnnouncementOrTest;
+    window.toggleVoiceAnnouncementSetting = toggleVoiceAnnouncementSetting;
+    window.toggleVoiceAnnouncementOrTest = toggleVoiceAnnouncementSetting;
+
+    function toggleChimeSoundSetting() {
+      unlockAdminAudio();
+      const next = !isChimeSoundEnabled();
+      setChimeSoundEnabled(next);
+      if (typeof showToast === 'function') {
+        showToast(next ? '🔔 Bell Chime (Tu-Tu-Tu): ENABLED (ON)' : '🔕 Bell Chime (Tu-Tu-Tu): MUTED (OFF)', 'info');
+      }
+      if (next) {
+        playOrderBellSound(true);
+      }
+    }
+    window.toggleChimeSoundSetting = toggleChimeSoundSetting;
 
     function resolveTableSectionAndNumber(tableId, order = null) {
       const raw = String(tableId || (order && order.tableId) || '').trim();
@@ -8406,7 +8504,15 @@
             setTimeout(processNextSpeechAnnouncement, 200);
           };
 
-          window.speechSynthesis.speak(utterance);
+          const waitTime = isChimeSoundEnabled() ? 650 : 40;
+          setTimeout(() => {
+            try {
+              window.speechSynthesis.speak(utterance);
+            } catch (err) {
+              isSpeakingAnnouncement = false;
+              setTimeout(processNextSpeechAnnouncement, 200);
+            }
+          }, waitTime);
         } catch (err) {
           console.warn('SpeechSynthesis fallback error:', err);
           isSpeakingAnnouncement = false;
@@ -8436,7 +8542,8 @@
         }, 1600);
 
         ttsAudio.oncanplaythrough = () => {
-          // Delay 650ms after chime bell completes so bell and voice do not overlap
+          // If chime is enabled, wait 650ms for chime to complete so bell and voice do not clash; if chime is off, speak immediately (40ms)
+          const waitTime = isChimeSoundEnabled() ? 650 : 40;
           setTimeout(() => {
             if (!fallbackTriggered && !audioStarted) {
               clearTimeout(safetyTimer);
@@ -8445,7 +8552,7 @@
                 triggerSpeechSynthesisFallback();
               });
             }
-          }, 650);
+          }, waitTime);
         };
 
         ttsAudio.onended = () => {
@@ -8465,7 +8572,7 @@
 
     function testOrderVoiceAnnouncement(sectionType = 'ac') {
       unlockAdminAudio();
-      playOrderBellSound();
+      if (isChimeSoundEnabled()) playOrderBellSound();
       const testTid = sectionType === 'ac' ? 'AC4' : 'T-02';
       const testOrder = { tableId: testTid, isAc: sectionType === 'ac' };
       const info = resolveTableSectionAndNumber(testTid, testOrder);
@@ -8475,8 +8582,15 @@
       speakOrderAnnouncement(testTid, testOrder, true);
     }
     window.testOrderVoiceAnnouncement = testOrderVoiceAnnouncement;
-    window.setVoiceAnnouncementEnabled = setVoiceAnnouncementEnabled;
-    window.isVoiceAnnouncementEnabled = isVoiceAnnouncementEnabled;
+
+    function testChimeSoundOnly() {
+      unlockAdminAudio();
+      playOrderBellSound(true);
+      if (typeof showToast === 'function') {
+        showToast('🔔 Testing Bell Chime Alert Sound (Tu-Tu-Tu)...', 'info');
+      }
+    }
+    window.testChimeSoundOnly = testChimeSoundOnly;
 
     // Unlock audio hardware on initial admin interaction
     ['click', 'touchstart', 'keydown', 'pointerdown'].forEach(evt => {
@@ -8492,7 +8606,8 @@
       }
     });
 
-    function playOrderBellSound() {
+    function playOrderBellSound(force = false) {
+      if (!force && !isChimeSoundEnabled()) return;
       unlockAdminAudio();
 
       // 1. Play pre-loaded HTML5 Audio element
@@ -10206,48 +10321,9 @@
       showToast('📋 Sample Excel format downloaded!', 'info');
     }
 
-    function parseCsvToObjects(text) {
-      const lines = text.split(/\r\n|\n/).filter(l => l.trim().length > 0);
-      if (lines.length < 2) return [];
-
-      const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-      const rows = [];
-
-      for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
-        if (cols.length === headers.length) {
-          const obj = {};
-          headers.forEach((h, idx) => { obj[h] = cols[idx]; });
-          rows.push(obj);
-        }
-      }
-
-      return rows;
-    }
-
-    function exportJsonToCsv(rows, filename) {
-      if (!rows || rows.length === 0) return;
-      const headers = Object.keys(rows[0]);
-      let csv = headers.join(',') + '\n';
-      rows.forEach(r => {
-        csv += headers.map(h => `"${String(r[h] || '').replace(/"/g, '""')}"`).join(',') + '\n';
-      });
-
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = filename;
-      link.click();
-    }
-
-
-
-    let _deleteMenuItemId = null;
-
     function deleteMenuItem(itemId) {
-      // Get item name for display
-      const menuData = getActiveMenuData();
-      const item = menuData.items.find(i => Number(i.id) === Number(itemId));
+      const menuData = typeof getActiveMenuData === 'function' ? getActiveMenuData() : { items: [] };
+      const item = (menuData.items || []).find(i => Number(i.id) === Number(itemId));
       const itemName = item ? item.name : 'this item';
       openDeleteMenuItemModal(itemId, itemName);
     }

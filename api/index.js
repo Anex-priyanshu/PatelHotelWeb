@@ -112,6 +112,21 @@ const CLOUD_SYNC_PRIMARY = 'https://api.restful-api.dev/objects/ff808181a058d43f
 const CLOUD_SYNC_BACKUP = 'https://api.restful-api.dev/objects/ff808181a058d43f01a061346b1e1ae5';
 const VERCEL_LIVE_API = 'https://frontend-six-kohl-44.vercel.app/api/orders';
 
+// Bulletproof Fetch with strict Timeout Protection (Prevents serverless hang & 504)
+function fetchWithTimeout(url, options = {}, timeoutMs = 2500) {
+  let timer;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const signal = controller ? controller.signal : undefined;
+  if (controller) {
+    timer = setTimeout(() => {
+      try { controller.abort(); } catch (_) {}
+    }, timeoutMs);
+  }
+  return fetch(url, { ...options, signal }).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
 // Global In-Memory & Realtime Cloud Store Engine
 let memoryOrders = {};
 let memoryStaff = {};
@@ -164,7 +179,7 @@ function getTableKeyFamily(tableId) {
 
 async function broadcastCloudEvent(eventObj) {
   try {
-    await fetch(REALTIME_SYNC_URL, {
+    await fetchWithTimeout(REALTIME_SYNC_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -172,7 +187,7 @@ async function broadcastCloudEvent(eventObj) {
         'Priority': 'urgent'
       },
       body: JSON.stringify(eventObj)
-    });
+    }, 2500);
   } catch (_) {}
 }
 
@@ -197,7 +212,7 @@ async function fetchCloudOrders() {
   // 2. If running locally on PC Desktop software (not inside Vercel serverless), sync from live Vercel Cloud endpoint
   if (!process.env.VERCEL) {
     try {
-      const vRes = await fetch(VERCEL_LIVE_API + '?_t=' + Date.now(), { timeout: 3500 });
+      const vRes = await fetchWithTimeout(VERCEL_LIVE_API + '?_t=' + Date.now(), {}, 2500);
       if (vRes.ok) {
         const vOrders = await vRes.json();
         if (vOrders && typeof vOrders === 'object' && Object.keys(vOrders).length > 0) {
@@ -221,7 +236,7 @@ async function fetchCloudOrders() {
 
   // 3. Query persistent cloud objects on restful-api.dev (Primary & Backup)
   try {
-    const rRes = await fetch(CLOUD_SYNC_PRIMARY, { timeout: 4000 });
+    const rRes = await fetchWithTimeout(CLOUD_SYNC_PRIMARY, {}, 2500);
     if (rRes.ok) {
       const rJson = await rRes.json();
       const cloudMap = (rJson && rJson.data && rJson.data.orders) || (rJson && rJson.orders);
@@ -243,7 +258,7 @@ async function fetchCloudOrders() {
     }
   } catch (_) {
     try {
-      const bRes = await fetch(CLOUD_SYNC_BACKUP, { timeout: 4000 });
+      const bRes = await fetchWithTimeout(CLOUD_SYNC_BACKUP, {}, 2500);
       if (bRes.ok) {
         const bJson = await bRes.json();
         const bMap = (bJson && bJson.data && bJson.data.orders) || (bJson && bJson.orders);
@@ -268,7 +283,7 @@ async function fetchCloudOrders() {
 
   // 4. Poll Realtime Stream for all recent events (last 12h) to hydrate active tables
   try {
-    const res = await fetch(`${REALTIME_SYNC_URL}/json?poll=1`, { timeout: 4000 });
+    const res = await fetchWithTimeout(`${REALTIME_SYNC_URL}/json?poll=1`, {}, 2500);
     if (res.ok) {
       const text = await res.text();
       const lines = text.trim().split('\n');
@@ -356,11 +371,11 @@ async function persistCloudOrders(orders) {
     }
   };
 
-  const putReq = (url) => fetch(url, {
+  const putReq = (url) => fetchWithTimeout(url, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
-  });
+  }, 2500);
 
   try {
     await Promise.all([
@@ -372,11 +387,11 @@ async function persistCloudOrders(orders) {
   // If running on local PC server, also push to live Vercel endpoint
   if (!process.env.VERCEL) {
     try {
-      await fetch(VERCEL_LIVE_API, {
+      await fetchWithTimeout(VERCEL_LIVE_API, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orders: orders })
-      });
+      }, 2500);
     } catch (_) {}
   }
 }
