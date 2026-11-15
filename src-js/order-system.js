@@ -1591,6 +1591,12 @@ if (typeof window !== 'undefined') {
   window.recordTableClearTombstone = recordTableClearTombstone;
   window.removeTableClearTombstone = removeTableClearTombstone;
   window.isTableTombstoned = isTableTombstoned;
+  window.markReady = markReady;
+  window.markServed = markServed;
+  window.verifyOrderByWaiter = verifyOrderByWaiter;
+  window.placeOrder = placeOrder;
+  window.getStatusColor = getStatusColor;
+  window.getStatusLabel = getStatusLabel;
 }
 
 if (typeof window !== 'undefined') {
