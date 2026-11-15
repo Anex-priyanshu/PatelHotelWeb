@@ -340,13 +340,14 @@ async function persistCloudOrders(orders) {
     fs.writeFileSync(path.join(localDir, 'orders_cache.json'), JSON.stringify(orders, null, 2), 'utf8');
   } catch (_) {}
 
-  broadcastCloudEvent({
+  // Broadcast realtime event
+  await broadcastCloudEvent({
     action: 'SNAPSHOT',
     orders: orders,
     updatedAt: Date.now()
   }).catch(() => {});
 
-  // Persist to reliable cloud objects on restful-api.dev
+  // Persist to reliable cloud objects on restful-api.dev (must await for serverless environments)
   const payload = {
     name: 'PatelHotel_Global_Order_Store',
     data: {
@@ -361,18 +362,22 @@ async function persistCloudOrders(orders) {
     body: JSON.stringify(payload)
   });
 
-  Promise.all([
-    putReq(CLOUD_SYNC_PRIMARY).catch(() => {}),
-    putReq(CLOUD_SYNC_BACKUP).catch(() => {})
-  ]).catch(() => {});
+  try {
+    await Promise.all([
+      putReq(CLOUD_SYNC_PRIMARY).catch(() => {}),
+      putReq(CLOUD_SYNC_BACKUP).catch(() => {})
+    ]);
+  } catch (_) {}
 
   // If running on local PC server, also push to live Vercel endpoint
   if (!process.env.VERCEL) {
-    fetch(VERCEL_LIVE_API, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ orders: orders })
-    }).catch(() => {});
+    try {
+      await fetch(VERCEL_LIVE_API, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orders: orders })
+      });
+    } catch (_) {}
   }
 }
 
