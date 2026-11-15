@@ -1078,9 +1078,47 @@
     .btn-pos-secondary:active,
     .btn-pos-danger:active,
     .pos-btn-pressed {
-      transform: scale(0.95) translateY(1.5px) !important;
-      filter: brightness(1.15) !important;
+      transform: scale(0.96) translateY(1px) !important;
       will-change: transform;
+    }
+
+    /* ─── ULTRA-SMOOTH TAB ENTRANCE ANIMATION (60 FPS FLUID) ─── */
+    [id^="tab-"] {
+      animation: tabFadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+      will-change: opacity, transform !important;
+    }
+    @keyframes tabFadeSlideIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ─── SILKY SMOOTH MODAL POP & BACKDROP BLUR ─── */
+    .modal-overlay {
+      backdrop-filter: blur(8px) !important;
+      -webkit-backdrop-filter: blur(8px) !important;
+      background: rgba(46, 5, 5, 0.6) !important;
+      transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .modal {
+      animation: modalSpringPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+      will-change: transform, opacity !important;
+      transform-origin: center center !important;
+    }
+    @keyframes modalSpringPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.94) translateY(12px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
     }
 
     /* Liquid Glass Radiant Golden Click Wave / Ripple */
@@ -1124,12 +1162,17 @@
     }
 
     .mb-food-card {
-      content-visibility: auto !important;
-      contain-intrinsic-size: 165px 145px !important;
-      contain: layout style !important;
-      will-change: auto !important;
+      contain: layout style paint !important;
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease !important;
+    }
+    .mb-food-card:hover {
+      transform: translateY(-2.5px) !important;
+      box-shadow: 0 6px 20px rgba(166, 124, 30, 0.16) !important;
+    }
+    .mb-food-card:active {
+      transform: scale(0.97) !important;
     }
 
     .mb-food-card button {
@@ -1160,9 +1203,17 @@
     }
 
     .admin-table-card {
-      content-visibility: auto !important;
-      contain-intrinsic-size: 190px 140px !important;
-      contain: layout style !important;
+      contain: layout style paint !important;
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease !important;
+    }
+    .admin-table-card:hover {
+      transform: translateY(-4px) scale(1.012) !important;
+      box-shadow: 0 10px 28px rgba(166, 124, 30, 0.2) !important;
+    }
+    .admin-table-card:active {
+      transform: scale(0.97) translateY(0) !important;
     }
 
     #adminMenuGrid {
@@ -1173,9 +1224,14 @@
     }
 
     #adminMenuGrid > div {
-      content-visibility: auto !important;
-      contain-intrinsic-size: 300px 240px !important;
-      contain: layout style !important;
+      contain: layout style paint !important;
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease !important;
+    }
+    #adminMenuGrid > div:hover {
+      transform: translateY(-2.5px) !important;
+      box-shadow: 0 6px 20px rgba(166, 124, 30, 0.16) !important;
     }
 
     #activeOrdersList {
@@ -9363,7 +9419,10 @@
       renderTablesDiningHallsFilterGrid();
       filterTablesByHall(currentTableHallFilter || 'all');
       renderMenuDiningHallsGrid();
-      renderAdminTableLinks();
+      const linksTab = document.getElementById('tab-links');
+      if (linksTab && linksTab.style.display !== 'none') {
+        renderAdminTableLinks();
+      }
     }
 
     function renderAdminTableLinks() {
@@ -10681,12 +10740,12 @@
       }).join('');
     }
 
-    // Live Real-Time Multi-Device Order Syncing (Robust Non-Flickering 1000ms Loop)
+    // Live Real-Time Multi-Device Order Syncing (Robust Non-Flickering 2000ms Loop)
     setInterval(async () => {
       try {
         await syncAndRenderAll();
       } catch (_) {}
-    }, 1000);
+    }, 2000);
 
     // Instant update whenever admin window or tab gains focus
     window.addEventListener('focus', () => {
@@ -12821,10 +12880,13 @@ function hideSaveSuccessPopup() {
     fetchActiveStaff();
     setInterval(() => {
       const active = document.querySelector('.admin-tab.active');
-      if (active && active.textContent.includes('Tables')) renderAll();
-      if (active && active.textContent.includes('Orders')) renderActiveOrders();
-      fetchActiveStaff(); // Always sync staff in real-time
-    }, 2500);
+      if (active && active.textContent.includes('Orders')) {
+        if (typeof renderActiveOrders === 'function') renderActiveOrders();
+      }
+      if (active && active.textContent.includes('Staff')) {
+        if (typeof fetchActiveStaff === 'function') fetchActiveStaff();
+      }
+    }, 3500);
 
     // Listen for localStorage & System DB changes
     window.addEventListener('ordersUpdated', () => { renderAll(); if (typeof renderActiveOrders === 'function') renderActiveOrders(); });
@@ -13908,18 +13970,11 @@ function hideSaveSuccessPopup() {
         const x = (typeof clientX === 'number') ? (clientX - rect.left) : (rect.width / 2);
         const y = (typeof clientY === 'number') ? (clientY - rect.top) : (rect.height / 2);
 
-        // Ensure position context
-        const computedPos = window.getComputedStyle(target).position;
-        if (computedPos === 'static') {
-          target.style.position = 'relative';
-        }
-        target.style.overflow = 'hidden';
-
-        // Add tactile active press class
+        // Lightweight tactile press without forced synchronous reflow
         target.classList.add('pos-btn-pressed');
         setTimeout(() => {
           target.classList.remove('pos-btn-pressed');
-        }, 160);
+        }, 140);
 
         // Create fluid ripple element
         const ripple = document.createElement('span');
