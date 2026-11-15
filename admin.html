@@ -4439,6 +4439,79 @@
     }
     window.saveAllOrders = saveAllOrders;
 
+    async function clearTable(tableId) {
+      if (!tableId) return;
+      const cleanTid = String(tableId || '').trim();
+      const keysToDelete = (typeof getTableKeyFamily === 'function')
+        ? getTableKeyFamily(cleanTid)
+        : [cleanTid, cleanTid.toUpperCase(), cleanTid.toLowerCase()];
+
+      // 1. Record Tombstone immediately
+      if (typeof recordTableClearTombstone === 'function') {
+        recordTableClearTombstone(cleanTid);
+        keysToDelete.forEach(k => recordTableClearTombstone(k));
+      }
+
+      // 2. Clear from local storage orders
+      const all = (typeof getAllOrders === 'function') ? getAllOrders() : {};
+      keysToDelete.forEach(k => { if (k) delete all[k]; });
+      Object.keys(all).forEach(k => {
+        const o = all[k];
+        if (o && keysToDelete.includes(String(o.tableId || '').trim())) delete all[k];
+      });
+      if (typeof saveAllOrders === 'function') saveAllOrders(all);
+
+      // 3. Clear from in-memory cache
+      if (window.__activeOrdersCache) {
+        keysToDelete.forEach(k => { if (k) delete window.__activeOrdersCache[k]; });
+        Object.keys(window.__activeOrdersCache).forEach(k => {
+          const o = window.__activeOrdersCache[k];
+          if (o && keysToDelete.includes(String(o.tableId || '').trim())) delete window.__activeOrdersCache[k];
+        });
+      }
+
+      // 4. Invalidate render hashes
+      lastRenderedOrdersHash = '';
+      lastActiveOrdersHash = '';
+
+      // 5. Multi-target Cloud Purge (Relative + Vercel + All Aliases + Realtime Broadcast)
+      const cloudBase = 'https://frontend-six-kohl-44.vercel.app';
+      const purgeCalls = [];
+      const allTargetKeys = new Set([cleanTid, ...keysToDelete]);
+
+      allTargetKeys.forEach(k => {
+        if (!k) return;
+        purgeCalls.push(fetch(`/api/orders/${encodeURIComponent(k)}`, { method: 'DELETE' }).catch(() => {}));
+        purgeCalls.push(fetch(`/api/orders/clear/${encodeURIComponent(k)}`, { method: 'POST' }).catch(() => {}));
+        if (typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
+          purgeCalls.push(fetch(`${cloudBase}/api/orders/${encodeURIComponent(k)}`, { method: 'DELETE' }).catch(() => {}));
+          purgeCalls.push(fetch(`${cloudBase}/api/orders/clear/${encodeURIComponent(k)}`, { method: 'POST' }).catch(() => {}));
+        }
+      });
+
+      purgeCalls.push(fetch('https://ntfy.sh/patel_hotel_realtime_orders_v3_secure', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Title': 'Patel Hotel Table Clear',
+          'Priority': 'urgent'
+        },
+        body: JSON.stringify({
+          action: 'TABLE_CLEAR',
+          tableId: cleanTid,
+          aliases: Array.from(allTargetKeys),
+          clearedAt: Date.now()
+        })
+      }).catch(() => {}));
+
+      try { await Promise.all(purgeCalls); } catch (_) {}
+
+      // 6. Force immediate UI re-render
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
+    }
+    window.clearTable = clearTable;
+
     async function forceSyncCloudToFloor(showFeedback = false) {
       try {
         let orders = null;
@@ -4446,7 +4519,7 @@
           const res = await fetch('/api/orders?_t=' + Date.now(), { cache: 'no-store' });
           if (res.ok) {
             const data = await res.json();
-            if (data && typeof data === 'object' && !data.error && Object.keys(data).length > 0) {
+            if (data && typeof data === 'object' && !data.error) {
               orders = data;
             }
           }
@@ -4457,7 +4530,7 @@
             const vRes = await fetch('https://frontend-six-kohl-44.vercel.app/api/orders?_t=' + Date.now(), { cache: 'no-store' });
             if (vRes.ok) {
               const vData = await vRes.json();
-              if (vData && typeof vData === 'object' && !vData.error && Object.keys(vData).length > 0) {
+              if (vData && typeof vData === 'object' && !vData.error) {
                 orders = vData;
               }
             }
@@ -4474,6 +4547,35 @@
         let current = getAllOrders();
         let changed = false;
 
+        // 1. Identify all active table families in cloud
+        const cloudFamilies = new Set();
+        Object.keys(orders).forEach(k => {
+          const sOrd = orders[k];
+          const placed = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
+          if (placed.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status)) {
+            const fam = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(k) : [k];
+            fam.forEach(f => cloudFamilies.add(String(f).toUpperCase()));
+            cloudFamilies.add(String(k).toUpperCase());
+            cloudFamilies.add(String(k).replace(/^T(\d{2})$/i, 'T-$1').toUpperCase());
+          }
+        });
+
+        // 2. Remove from local any tables that are no longer active in cloud
+        Object.keys(current).forEach(k => {
+          const ord = current[k];
+          if (ord && ['placed', 'preparing', 'ready', 'served', 'active'].includes(ord.status)) {
+            const normKey = String(k).replace(/^T(\d{2})$/i, 'T-$1').toUpperCase();
+            const fam = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(k) : [k];
+            const inCloud = fam.some(f => cloudFamilies.has(String(f).toUpperCase())) || cloudFamilies.has(String(k).toUpperCase()) || cloudFamilies.has(normKey);
+            if (!inCloud) {
+              delete current[k];
+              fam.forEach(f => delete current[f]);
+              changed = true;
+            }
+          }
+        });
+
+        // 3. Add or update active orders from cloud
         for (const key of Object.keys(orders)) {
           const sOrd = orders[key];
           const placed = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
@@ -4503,9 +4605,11 @@
           }
         }
 
-        saveAllOrders(current);
-        if (typeof renderAll === 'function') renderAll();
-        if (typeof renderActiveOrders === 'function') renderActiveOrders();
+        if (changed || Object.keys(orders).length === 0) {
+          saveAllOrders(current);
+          if (typeof renderAll === 'function') renderAll();
+          if (typeof renderActiveOrders === 'function') renderActiveOrders();
+        }
 
         if (showFeedback && typeof showToast === 'function') {
           const activeCount = Object.values(current).filter(o => o.status && o.status !== 'empty' && o.status !== 'billed').length;
@@ -7347,11 +7451,21 @@
 
       const start = Date.now();
       try {
-        const res = await fetch('/api/orders?_t=' + start, { cache: 'no-store' });
+        let res = null;
+        try {
+          res = await fetch('/api/orders?_t=' + start, { cache: 'no-store' });
+        } catch (_) {}
+
+        if ((!res || !res.ok) && typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
+          try {
+            res = await fetch('https://frontend-six-kohl-44.vercel.app/api/orders?_t=' + start, { cache: 'no-store' });
+          } catch (_) {}
+        }
+
         const elapsed = Date.now() - start;
         lastCloudDbPing = elapsed;
 
-        if (res.ok) {
+        if (res && res.ok) {
           const orders = await res.json();
           const activeKeys = orders && typeof orders === 'object' ? Object.keys(orders) : [];
           cloudDbActiveTables = activeKeys;
@@ -10611,19 +10725,27 @@
           }).catch(() => {});
         }
 
-        // 8. Call clearTable if available
+        // 8. Authoritative Multi-Target Cloud Purge
         if (typeof clearTable === 'function') {
           try {
             await clearTable(cleanTid);
           } catch(e) {}
-        }
+        } else {
+          const cloudBase = 'https://frontend-six-kohl-44.vercel.app';
+          const purgeCalls = [];
+          const allTargetKeys = new Set([cleanTid, ...keysToDelete]);
 
-        // 9. Call backend API DELETE & CLEAR to purge from server memory
-        const apiCalls = [
-          fetch(`/api/orders/${encodeURIComponent(cleanTid)}`, { method: 'DELETE' }),
-          fetch(`/api/orders/clear/${encodeURIComponent(cleanTid)}`, { method: 'POST' })
-        ];
-        Promise.all(apiCalls.map(p => p.catch(() => {}))).catch(() => {});
+          allTargetKeys.forEach(k => {
+            if (!k) return;
+            purgeCalls.push(fetch(`/api/orders/${encodeURIComponent(k)}`, { method: 'DELETE' }).catch(() => {}));
+            purgeCalls.push(fetch(`/api/orders/clear/${encodeURIComponent(k)}`, { method: 'POST' }).catch(() => {}));
+            if (typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
+              purgeCalls.push(fetch(`${cloudBase}/api/orders/${encodeURIComponent(k)}`, { method: 'DELETE' }).catch(() => {}));
+              purgeCalls.push(fetch(`${cloudBase}/api/orders/clear/${encodeURIComponent(k)}`, { method: 'POST' }).catch(() => {}));
+            }
+          });
+          try { await Promise.all(purgeCalls); } catch (_) {}
+        }
 
         // 10. Final UI Sync & Success Toast
         renderAll();

@@ -556,6 +556,24 @@ app.post('/api/orders/sync', async (req, res) => {
   }
 });
 
+// ─── API: Clear All Tables / Reset ────────────────────────────────
+app.delete('/api/orders', async (req, res) => {
+  try {
+    memoryOrders = {};
+    serverClearedTables = {};
+    const now = Date.now();
+    await persistCloudOrders(memoryOrders);
+    broadcastCloudEvent({
+      action: 'SNAPSHOT',
+      orders: {},
+      updatedAt: now
+    }).catch(() => {});
+    res.json({ success: true, message: 'All orders cleared' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to clear all orders' });
+  }
+});
+
 // ─── API: Clear / Bill Table Order ────────────────────────────────
 app.delete('/api/orders/:tableId', async (req, res) => {
   try {

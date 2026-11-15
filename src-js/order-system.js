@@ -1082,24 +1082,12 @@ async function syncOrdersFromServer() {
           }
           return;
         } else {
-          // Cloud has NO active order for this table
-          if (currentLocal && ['placed', 'preparing', 'ready', 'served', 'active', 'billed'].includes(currentLocal.status)) {
-            const ordTime = currentLocal.updatedAt || currentLocal.placedAt || 0;
-            const ordAge = Date.now() - (typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime() || 0);
-            if (isTableTombstoned(tId, currentLocal)) {
-              family.forEach(k => delete local[k]);
-              delete local[tId];
-              if (foundLocalKey) delete local[foundLocalKey];
-              updated = true;
-            } else if (ordAge > 60000 && Object.keys(cloudOrders).length > 0) {
-              family.forEach(k => delete local[k]);
-              delete local[tId];
-              if (foundLocalKey) delete local[foundLocalKey];
-              updated = true;
-            } else if (currentLocal && ['placed', 'preparing', 'ready', 'served'].includes(currentLocal.status)) {
-              // Local order exists but cloud missed it: re-sync local order to cloud!
-              syncOrderToCloud(tId, currentLocal).catch(() => { });
-            }
+          // Cloud has NO active order for this table (table was cleared or billed in cloud)
+          if (currentLocal) {
+            family.forEach(k => delete local[k]);
+            delete local[tId];
+            if (foundLocalKey) delete local[foundLocalKey];
+            updated = true;
           }
         }
       });
@@ -1518,6 +1506,15 @@ async function clearTable(tableId) {
       cloudPromises.push(fetch(`https://frontend-six-kohl-44.vercel.app/api/orders/${encodeURIComponent(tClean)}`, { method: 'DELETE' }).catch(() => { }));
       cloudPromises.push(fetch(`https://frontend-six-kohl-44.vercel.app/api/orders/clear/${encodeURIComponent(tClean)}`, { method: 'POST' }).catch(() => { }));
     }
+
+    keysToDelete.forEach(k => {
+      cloudPromises.push(fetch(`/api/orders/${encodeURIComponent(k)}`, { method: 'DELETE' }).catch(() => { }));
+      cloudPromises.push(fetch(`/api/orders/clear/${encodeURIComponent(k)}`, { method: 'POST' }).catch(() => { }));
+      if (typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
+        cloudPromises.push(fetch(`https://frontend-six-kohl-44.vercel.app/api/orders/${encodeURIComponent(k)}`, { method: 'DELETE' }).catch(() => { }));
+        cloudPromises.push(fetch(`https://frontend-six-kohl-44.vercel.app/api/orders/clear/${encodeURIComponent(k)}`, { method: 'POST' }).catch(() => { }));
+      }
+    });
 
     const fbBase = 'https://patel-hotel-2026-default-rtdb.firebaseio.com';
     keysToDelete.forEach(k => {
