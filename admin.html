@@ -2267,14 +2267,6 @@
         </div>
         <div class="time-clock" id="timeClock" style="flex-shrink:0;"></div>
 
-        <!-- Live Client IP Pill Button -->
-        <button id="headerClientIpBtn" onclick="showClientIpDetailsToast()" class="table-action-btn"
-          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
-          title="Terminal Client IP &amp; Device Identity">
-          <span style="font-size:0.85rem;">🌐</span>
-          <span id="headerClientIpText" style="color:#FFF8E7;font-weight:600;font-family:monospace;font-size:0.75rem;">IP: ...</span>
-        </button>
-
         <!-- Live Sync Now Pill Button -->
         <button id="headerSyncNowBtn" onclick="forceSyncCloudToFloor(true); syncAndRenderAll(true); if(typeof showToast==='function') showToast('🔄 Tables &amp; Cloud synced live!', 'success')" class="table-action-btn"
           style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
@@ -2310,22 +2302,6 @@
             <span id="posPrinterHeaderStatusDot" style="width:6px;height:6px;border-radius:50%;background:#4CAF50;box-shadow:0 0 6px #4CAF50;display:inline-block;"></span>
             <span id="posPrinterHeaderStatusText">Connected</span>
           </span>
-        </button>
-
-        <!-- Live Voice Order Speaker Status & Toggle Pill Button -->
-        <button id="headerVoiceAlertBtn" onclick="toggleVoiceAnnouncementSetting()" class="table-action-btn"
-          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #4CAF50;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
-          title="Click to Turn Voice Speaker ON/OFF (Hindi Table Announcement)">
-          <span id="headerVoiceStatusIcon" style="font-size:0.9rem;">🗣️</span>
-          <span id="headerVoiceStatusText" style="color:#A5D6A7;font-weight:600;white-space:nowrap;">Voice: ON</span>
-        </button>
-
-        <!-- Live Background Bell Chime (Tu-Tu-Tu) Status & Toggle Pill Button -->
-        <button id="headerChimeAlertBtn" onclick="toggleChimeSoundSetting()" class="table-action-btn"
-          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #888;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
-          title="Click to Turn Background Bell Chime (Tu-Tu-Tu) ON/OFF">
-          <span id="headerChimeStatusIcon" style="font-size:0.9rem;">🔕</span>
-          <span id="headerChimeStatusText" style="color:#CCC;font-weight:600;white-space:nowrap;">Chime: OFF</span>
         </button>
       </div>
     </div>
