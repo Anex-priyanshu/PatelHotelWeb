@@ -36,7 +36,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="jszip.min.js"></script>
   <script>
-    const PatelCrypto = (function () {
+    var PatelCrypto = window.PatelCrypto || (function () {
       // Obfuscated 50-Char Passphrases (Base64 Memory Encrypted)
       const OBF_APK_KEY_B64 = "UDR0M0xIMHQzbF9BcGtfRTJFRV81MENoYXJfU3VwZXJTZWN1cmVfS2V5XzIwMjZfUFJP";
       const OBF_ADMIN_KEY_B64 = "UDR0M0xIMHQzbF9BZG0xbF9FMkVFXzUwQ2hhcl9TdXBlclNlY3VyZV9LZXlfMjAyNl9QUg==";
@@ -4944,7 +4944,7 @@
     window.getTableKeyFamily = getTableKeyFamily;
 
     // ─── Table Clear Tombstone Engine (Anti-Ghost Protection) ────────
-    const TOMBSTONE_EXPIRY_MS = 15 * 1000; // 15 seconds transit protection window
+    var TOMBSTONE_EXPIRY_MS = window.TOMBSTONE_EXPIRY_MS || (15 * 1000); // 15 seconds transit protection window
 
     function cleanupStaleTombstones() {
       try {
@@ -5183,12 +5183,17 @@
       return false;
     }
 
+    var adminPortalLockoutInterval = null;
     function checkAdminAuth() {
       if (typeof checkAdminTabAuth === 'function') {
-        return checkAdminTabAuth();
+        try {
+          return checkAdminTabAuth();
+        } catch (e) {
+          console.warn('checkAdminAuth deferred:', e);
+        }
       }
     }
-    checkAdminAuth();
+    // Deferred to DOMContentLoaded to ensure full DOM and script readiness
 
     function logoutAdmin() {
       if (confirm('Logout from Admin Portal?')) {
@@ -13471,7 +13476,7 @@ function hideSaveSuccessPopup() {
     }
 
     // ─── ADMIN PORTAL 1-HOUR SECURITY LOCKOUT ENGINE ─────────────────
-    let adminPortalLockoutInterval = null;
+    var adminPortalLockoutInterval = adminPortalLockoutInterval || null;
 
     function checkAdminPortalLockoutState() {
       const lockoutUntil = parseInt(localStorage.getItem('patelhotel_admin_lockout_until'), 10) || 0;
