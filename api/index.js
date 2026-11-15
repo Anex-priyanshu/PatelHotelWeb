@@ -254,15 +254,21 @@ async function fetchCloudOrders() {
     if (rRes.ok) {
       const rJson = await rRes.json();
       const cloudMap = (rJson && rJson.data && rJson.data.orders) || (rJson && rJson.orders);
+      const cloudCleared = (rJson && rJson.data && rJson.data.clearedTables) || (rJson && rJson.clearedTables) || {};
+      if (cloudCleared && typeof cloudCleared === 'object') {
+        Object.keys(cloudCleared).forEach(cId => {
+          serverClearedTables[cId] = Math.max(serverClearedTables[cId] || 0, cloudCleared[cId] || 0);
+        });
+      }
       if (cloudMap && typeof cloudMap === 'object') {
         Object.keys(cloudMap).forEach(k => {
           const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
           const ord = cloudMap[k];
           if (ord && ['placed', 'preparing', 'ready', 'served', 'active'].includes(ord.status)) {
-            const clearT = serverClearedTables[normKey] || 0;
+            const clearT = Math.max(serverClearedTables[normKey] || 0, serverClearedTables[k] || 0);
             const ordTime = ord.updatedAt || ord.placedAt || 0;
             const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
-            if (ordTimeMs > clearT) {
+            if (!clearT || ordTimeMs > (clearT + 3000)) {
               memoryOrders[normKey] = ord;
             }
           }
@@ -381,6 +387,7 @@ async function persistCloudOrders(orders) {
     name: 'PatelHotel_Global_Order_Store',
     data: {
       orders: orders,
+      clearedTables: serverClearedTables,
       updatedAt: Date.now()
     }
   };
@@ -443,12 +450,25 @@ app.post('/api/orders', async (req, res) => {
     await fetchCloudOrders();
 
     const family = getTableKeyFamily(cleanTableId);
-    family.forEach(k => {
-      delete serverClearedTables[k];
-    });
+    const clearTime = Math.max(serverClearedTables[cleanTableId] || 0, ...family.map(k => serverClearedTables[k] || 0));
 
     if (rawOrder) {
-      // Direct whole-order state sync (e.g. status change / ready / served / clear table / batch updates)
+      const rawOrderTime = rawOrder.placedAt || rawOrder.updatedAt || rawOrder.createdAt || 
+        (rawOrder.batches && rawOrder.batches.length > 0 && rawOrder.batches[rawOrder.batches.length - 1].timestamp) || 0;
+      const rawTimeMs = typeof rawOrderTime === 'number' ? rawOrderTime : new Date(rawOrderTime).getTime();
+
+      // If the table was cleared, and this order is from BEFORE the clear time:
+      // DO NOT RESTORE THE GHOST ORDER!
+      if (clearTime > 0 && (!rawTimeMs || isNaN(rawTimeMs) || rawTimeMs <= (clearTime + 3000))) {
+        return res.status(409).json({ error: 'Table has been cleared by Admin', clearedAt: clearTime });
+      }
+
+      // If genuinely placed AFTER clearTime, retire tombstone
+      family.forEach(k => {
+        delete serverClearedTables[k];
+      });
+
+      // Direct whole-order state sync (e.g. status change / ready / served / batch updates)
       memoryOrders[cleanTableId] = {
         ...rawOrder,
         tableId: cleanTableId,
@@ -463,6 +483,11 @@ app.post('/api/orders', async (req, res) => {
       }).catch(() => {});
       return res.json({ success: true, order: memoryOrders[cleanTableId] });
     }
+
+    // New order placement (fresh items): retire tombstone
+    family.forEach(k => {
+      delete serverClearedTables[k];
+    });
 
     if (!Array.isArray(orderItems) || orderItems.length === 0) {
       return res.status(400).json({ error: 'Order must contain at least one item' });
@@ -629,6 +654,18 @@ app.delete('/api/orders/:tableId', async (req, res) => {
 
     await persistCloudOrders(memoryOrders);
 
+    fetchWithTimeout(`https://patel-hotel-2026-default-rtdb.firebaseio.com/cleared_sessions/${encodeURIComponent(raw.toUpperCase())}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clearedAt: now })
+    }, 2000).catch(() => {});
+
+    keysToDelete.forEach(k => {
+      fetchWithTimeout(`https://patel-hotel-2026-default-rtdb.firebaseio.com/orders/${encodeURIComponent(k)}.json`, {
+        method: 'DELETE'
+      }, 2000).catch(() => {});
+    });
+
     broadcastCloudEvent({
       action: 'TABLE_CLEAR',
       tableId: raw,
@@ -666,6 +703,18 @@ app.post('/api/orders/clear/:tableId', async (req, res) => {
     });
 
     await persistCloudOrders(memoryOrders);
+
+    fetchWithTimeout(`https://patel-hotel-2026-default-rtdb.firebaseio.com/cleared_sessions/${encodeURIComponent(raw.toUpperCase())}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clearedAt: now })
+    }, 2000).catch(() => {});
+
+    keysToDelete.forEach(k => {
+      fetchWithTimeout(`https://patel-hotel-2026-default-rtdb.firebaseio.com/orders/${encodeURIComponent(k)}.json`, {
+        method: 'DELETE'
+      }, 2000).catch(() => {});
+    });
 
     broadcastCloudEvent({
       action: 'TABLE_CLEAR',
@@ -733,8 +782,9 @@ app.get('/api/orders', async (req, res) => {
         const clearTime = Math.max(serverClearedTables[key] || 0, serverClearedTables[normKey] || 0);
         const ordTime = order.updatedAt || order.placedAt || 0;
         const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
-        if (clearTime > 0 && ordTimeMs <= clearTime) {
+        if (clearTime > 0 && (!ordTimeMs || ordTimeMs <= (clearTime + 3000))) {
           delete memoryOrders[key];
+          delete memoryOrders[normKey];
           return;
         }
 
@@ -769,6 +819,7 @@ app.get('/api/orders', async (req, res) => {
       }
     });
 
+    activeOrders._clearedTables = serverClearedTables;
     res.json(activeOrders);
   } catch (error) {
     console.error('Get Active Orders API Error:', error);

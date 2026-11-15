@@ -4882,6 +4882,13 @@
         }
       });
 
+      // Also notify Firebase RTDB to trigger session expiration on any open mobile screens
+      purgeCalls.push(fetch('https://patel-hotel-2026-default-rtdb.firebaseio.com/cleared_sessions/' + encodeURIComponent(cleanTid.toUpperCase()) + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clearedAt: Date.now() })
+      }).catch(() => {}));
+
       purgeCalls.push(fetch('https://ntfy.sh/patel_hotel_realtime_orders_v3_secure', {
         method: 'POST',
         headers: {
@@ -4998,14 +5005,32 @@
         // 3. Add or update active orders from cloud
         if (orders && typeof orders === 'object' && !orders.error) {
           for (const key of Object.keys(orders)) {
+            if (key === '_clearedTables' || key === 'clearedTables') {
+              const ct = orders[key];
+              if (ct && typeof ct === 'object') {
+                Object.keys(ct).forEach(cId => {
+                  if (typeof recordTableClearTombstone === 'function') {
+                    recordTableClearTombstone(cId, ct[cId]);
+                  }
+                });
+              }
+              continue;
+            }
+
             const sOrd = orders[key];
             const placed = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
             if (placed.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status)) {
               const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
-              if (typeof removeTableClearTombstone === 'function') {
-                removeTableClearTombstone(normKey);
-                removeTableClearTombstone(key);
+
+              // CHECK TOMBSTONE FIRST! If table was cleared by Admin, DO NOT REVIVE!
+              const isTomb = (typeof isTableTombstoned === 'function') && (isTableTombstoned(key, sOrd) || isTableTombstoned(normKey, sOrd));
+              if (isTomb) {
+                delete current[normKey];
+                delete current[key];
+                changed = true;
+                continue; // Skip ghost order!
               }
+
               const existing = current[normKey] || current[key];
               const oldPlaced = existing ? (existing.placedItems || existing.items || []) : [];
               const newStatus = sOrd.status === 'active' ? 'placed' : sOrd.status;
@@ -5231,13 +5256,13 @@
     }
     window.getClearedTablesTombstones = getClearedTablesTombstones;
 
-    function recordTableClearTombstone(tableId) {
+    function recordTableClearTombstone(tableId, customTime = null) {
       if (!tableId) return;
       const family = getTableKeyFamily(tableId);
-      const now = Date.now();
+      const now = customTime || Date.now();
       const current = getClearedTablesTombstones();
       family.forEach(k => {
-        current[k] = now;
+        current[k] = Math.max(current[k] || 0, now);
       });
       try {
         localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(current));
@@ -5277,14 +5302,20 @@
 
       if (!incomingOrder) return true;
 
-      const placedList = incomingOrder.placedItems || incomingOrder.items || [];
-      const isActive = ['placed', 'preparing', 'ready', 'served', 'active'].includes(incomingOrder.status) && placedList.length > 0;
-      if (isActive) {
-        removeTableClearTombstone(tableId);
-        family.forEach(k => removeTableClearTombstone(k));
-        return false;
+      // Extract effective timestamp of incoming order
+      const ordTime = incomingOrder.placedAt || incomingOrder.updatedAt || incomingOrder.createdAt || 
+        (incomingOrder.batches && incomingOrder.batches.length > 0 && incomingOrder.batches[incomingOrder.batches.length - 1].timestamp) || 0;
+      const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
+
+      // If order was created/updated BEFORE or AT the clear time (with 3-second buffer for clock skew):
+      // THIS IS AN OLD GHOST ORDER FROM THE CLEARED SESSION! KEEP CLEARED!
+      if (!ordTimeMs || isNaN(ordTimeMs) || ordTimeMs <= (maxClearedTime + 3000)) {
+        return true; // Still tombstoned, DO NOT RESTORE!
       }
 
+      // ONLY IF genuinely placed AFTER maxClearedTime by a new customer:
+      removeTableClearTombstone(tableId);
+      family.forEach(k => removeTableClearTombstone(k));
       return false;
     }
     window.isTableTombstoned = isTableTombstoned;
