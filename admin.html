@@ -436,7 +436,7 @@
       .admin-header-actions {
         gap: 6px !important;
       }
-      #networkHeaderStatusText, #cloudDbHeaderStatusText, #posPrinterHeaderStatusText {
+      #cloudDbHeaderStatusText, #posPrinterHeaderStatusText {
         display: none !important;
       }
       #posPrinterHeaderName {
@@ -452,13 +452,13 @@
         font-size: 0.95rem !important;
         max-width: 220px !important;
       }
-      #networkHeaderName, #cloudDbHeaderName, #posPrinterHeaderName {
+      #cloudDbHeaderName, #posPrinterHeaderName {
         display: none !important;
       }
       .time-clock {
         font-size: 0.95rem !important;
       }
-      #networkStatusHeaderBtn, #cloudDbHeaderBtn, #posPrinterHeaderBtn {
+      #cloudDbHeaderBtn, #posPrinterHeaderBtn {
         padding: 4px 8px !important;
       }
     }
@@ -2178,19 +2178,6 @@
           <span style="color:#FFF8E7;font-weight:600;">Sync</span>
         </button>
 
-        <!-- Live Network Connectivity Status & Diagnostics Pill Button -->
-        <button id="networkStatusHeaderBtn" onclick="openNetworkStatusModal()" class="table-action-btn"
-          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
-          title="Click to view Network & Cloud Connectivity Status">
-          <span style="display:inline-flex;align-items:center;gap:4px;">
-            <span id="networkHeaderIcon" style="font-size:0.9rem;">🌐</span>
-            <span id="networkHeaderName" style="color:#FFF8E7;font-weight:600;white-space:nowrap;">Network</span>
-          </span>
-          <span id="networkHeaderStatusPill" style="display:inline-flex;align-items:center;gap:4px;background:rgba(46,125,50,0.25);border:1px solid #4CAF50;color:#A5D6A7;padding:2px 7px;border-radius:20px;font-size:0.68rem;font-weight:600;letter-spacing:0.3px;">
-            <span id="networkHeaderStatusDot" style="width:6px;height:6px;border-radius:50%;background:#4CAF50;box-shadow:0 0 6px #4CAF50;display:inline-block;"></span>
-            <span id="networkHeaderStatusText">Connected</span>
-          </span>
-        </button>
 
         <!-- Live Cloud Database Connection Status Pill Button -->
         <button id="cloudDbHeaderBtn" onclick="openCloudDbModal()" class="table-action-btn"
