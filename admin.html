@@ -831,7 +831,6 @@
     }
 
     .settings-panel,
-    .no-orders,
     .save-popup-box,
     .admin-card,
     .modal {
@@ -840,6 +839,79 @@
       color: #2C1400 !important;
       box-shadow: 0 16px 50px rgba(120, 40, 0, 0.15) !important;
       border-radius: 20px !important;
+    }
+
+    /* ─── MODAL EMPTY TABLE & EMPTY ORDERS STATE ─── */
+    .no-orders {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      padding: 36px 24px !important;
+      margin: 12px 0 !important;
+      background: linear-gradient(135deg, #FFFDF8, #FFF5E8) !important;
+      border: 1.5px dashed #A67C1E !important;
+      border-radius: 16px !important;
+      box-shadow: 0 4px 16px rgba(166, 124, 30, 0.08) !important;
+      color: #2C1400 !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+    }
+
+    .no-orders .icon {
+      width: 70px !important;
+      height: 70px !important;
+      border-radius: 50% !important;
+      background: #FFF0D6 !important;
+      border: 1.5px solid #A67C1E !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      margin: 0 auto 16px !important;
+      font-size: 2.2rem !important;
+      box-shadow: 0 4px 12px rgba(166, 124, 30, 0.15) !important;
+      line-height: 1 !important;
+    }
+
+    .no-orders p {
+      font-size: 1.15rem !important;
+      font-weight: 700 !important;
+      color: #7A1414 !important;
+      margin: 0 0 6px !important;
+      line-height: 1.4 !important;
+      letter-spacing: 0.2px !important;
+    }
+
+    .no-orders .no-orders-sub {
+      font-size: 0.88rem !important;
+      color: #7A5C3C !important;
+      font-weight: 500 !important;
+      max-width: 340px !important;
+      margin: 0 auto 18px !important;
+      line-height: 1.4 !important;
+    }
+
+    .no-orders .btn-empty-order {
+      padding: 9px 20px !important;
+      font-size: 0.88rem !important;
+      font-weight: 600 !important;
+      border-radius: 10px !important;
+      background: linear-gradient(135deg, #7A1414, #4A0808) !important;
+      color: #FFFFFF !important;
+      border: 1.5px solid #A67C1E !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      box-shadow: 0 4px 12px rgba(122, 20, 20, 0.25) !important;
+      transition: all 0.2s ease !important;
+    }
+
+    .no-orders .btn-empty-order:hover {
+      background: linear-gradient(135deg, #961818, #5C0B0B) !important;
+      transform: translateY(-1px) !important;
+      box-shadow: 0 6px 16px rgba(122, 20, 20, 0.35) !important;
     }
 
     .modal-header {
@@ -11061,9 +11133,22 @@
         const body = document.getElementById('modalBody');
         const hasOrderContent = (placedItems && placedItems.length > 0) || (Array.isArray(order.batches) && order.batches.length > 0);
         if (effectiveStatus === 'ordering') {
-          if (body) body.innerHTML = '<div class="no-orders"><div class="icon">🛒</div><p style="font-weight: 500;color:#0288D1;">Customer is currently selecting items in their cart...</p></div>';
+          if (body) body.innerHTML = `
+            <div class="no-orders">
+              <div class="icon">🛒</div>
+              <p style="color:#0288D1;">Customer is Selecting Items</p>
+              <div class="no-orders-sub">Customer is currently adding dishes to their cart on their phone.</div>
+            </div>`;
         } else if (!hasOrderContent) {
-          if (body) body.innerHTML = '<div class="no-orders"><div class="icon">🍽️</div><p>No items ordered yet</p></div>';
+          if (body) body.innerHTML = `
+            <div class="no-orders">
+              <div class="icon">🍽️</div>
+              <p>No Items Ordered Yet</p>
+              <div class="no-orders-sub">This table is currently available. You can take a manual order or wait for customer to scan QR code.</div>
+              <button type="button" class="btn-empty-order" onclick="closeModal(); if (typeof showTab === 'function') { showTab('manual-billing'); setTimeout(() => { const sel = document.getElementById('mb-table-select'); if (sel) { sel.value = '${cleanTid}'; if (typeof onMbTableChange === 'function') onMbTableChange(); } }, 150); }">
+                📝 Take Manual Order
+              </button>
+            </div>`;
         } else {
           const subtotal = placedItems.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
           const total = (typeof order.totalAmount === 'number' && order.totalAmount > 0) ? order.totalAmount : subtotal;
