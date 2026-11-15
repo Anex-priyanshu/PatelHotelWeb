@@ -322,29 +322,29 @@ async function fetchCloudOrders() {
               const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
               const clearT = clearedTimes[normKey] || serverClearedTables[normKey] || 0;
               const ordTime = parsed.order.updatedAt || parsed.updatedAt || msgTime || 0;
+              const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
 
-              if (ordTime > clearT && ['placed', 'preparing', 'ready', 'served', 'active'].includes(parsed.order.status)) {
-                memoryOrders[normKey] = parsed.order;
-              } else {
+              if (['placed', 'preparing', 'ready', 'served', 'active'].includes(parsed.order.status)) {
+                if (clearT === 0 || ordTimeMs > clearT) {
+                  memoryOrders[normKey] = parsed.order;
+                }
+              } else if (parsed.order.status === 'billed' || parsed.order.status === 'empty') {
                 delete memoryOrders[normKey];
               }
             } else if (parsed.action === 'SNAPSHOT' && parsed.orders && typeof parsed.orders === 'object') {
-              const snapKeys = new Set(Object.keys(parsed.orders).map(k => k.replace(/^T(\d{2})$/i, 'T-$1')));
-              if (parsed.updatedAt && parsed.updatedAt >= memoryLastSync) {
-                Object.keys(memoryOrders).forEach(mk => {
-                  if (!snapKeys.has(mk)) {
-                    delete memoryOrders[mk];
-                  }
-                });
-              }
               for (const k of Object.keys(parsed.orders)) {
                 const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
                 const clearT = clearedTimes[normKey] || serverClearedTables[normKey] || 0;
                 const o = parsed.orders[k];
                 const ordTime = (o && (o.updatedAt || o.placedAt)) || parsed.updatedAt || 0;
+                const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
 
-                if (ordTime > clearT && o && ['placed', 'preparing', 'ready', 'served', 'active'].includes(o.status)) {
-                  memoryOrders[normKey] = o;
+                if (o && ['placed', 'preparing', 'ready', 'served', 'active'].includes(o.status)) {
+                  if (clearT === 0 || ordTimeMs > clearT) {
+                    memoryOrders[normKey] = o;
+                  }
+                } else if (o && (o.status === 'billed' || o.status === 'empty')) {
+                  delete memoryOrders[normKey];
                 }
               }
             }
