@@ -1,0 +1,49 @@
+{
+  "AC4": {
+    "tableId": "AC4",
+    "customerName": "Test Guest",
+    "placedAt": 1794721960813,
+    "status": "ready",
+    "assignedWaiter": "All Staff",
+    "assignedDeviceId": "",
+    "placedItems": [
+      {
+        "id": "1",
+        "name": "Tomato Salad",
+        "price": 60,
+        "qty": 1,
+        "quantity": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "1",
+        "name": "Tomato Salad",
+        "price": 60,
+        "qty": 1,
+        "quantity": 1
+      }
+    ],
+    "totalAmount": 60,
+    "batches": [
+      {
+        "batchId": 1,
+        "orderCode": "PATEL_ORD_AC4_514777",
+        "items": [
+          {
+            "id": "1",
+            "name": "Tomato Salad",
+            "price": 60,
+            "qty": 1
+          }
+        ],
+        "status": "placed",
+        "timestamp": 1794721960813,
+        "waiterVerified": false
+      }
+    ],
+    "updatedAt": 1794721960855,
+    "tableNo": "AC4",
+    "table_no": "AC4"
+  }
+}

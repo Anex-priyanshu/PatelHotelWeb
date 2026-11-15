@@ -9664,9 +9664,9 @@
 
             let batchActionHtml = '';
             if (bStatus === 'placed' || bStatus === 'preparing') {
-              batchActionHtml = `<button onclick="doMarkReady('${table.id}', '${b.orderCode}')" style="background:#FFA000;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:0.75rem;font-weight: 500;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.15);">🍳 Make Ready</button>`;
+              batchActionHtml = `<button onclick="event.stopPropagation(); doMarkReady('${table.id}', '${b.orderCode}')" style="background:#FFA000;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:0.75rem;font-weight: 500;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.15);">🍳 Make Ready</button>`;
             } else if (bStatus === 'ready') {
-              batchActionHtml = `<button onclick="doMarkServed('${table.id}', '${b.orderCode}')" style="background:#4CAF50;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:0.75rem;font-weight: 500;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.15);">🍽️ Mark Served</button>`;
+              batchActionHtml = `<button onclick="event.stopPropagation(); doMarkServed('${table.id}', '${b.orderCode}')" style="background:#4CAF50;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:0.75rem;font-weight: 500;cursor:pointer;margin-left:8px;box-shadow:0 2px 5px rgba(0,0,0,0.15);">🍽️ Mark Served</button>`;
             }
 
             return `
@@ -9707,10 +9707,10 @@
           <div class="status-badge" style="background:${getStatusColor(order.status)};display:inline-block;padding:4px 12px;border-radius:50px;font-size:0.75rem;font-weight: 500;color:#fff;">${getStatusLabel(order.status)}</div>
           <div style="font-family:var(--font-display);font-size:1.5rem;font-weight: 500;color:var(--saffron);margin-top:4px;">₹${total.toFixed(2)}</div>
           <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;flex-wrap:wrap;">
-            ${['placed', 'preparing'].includes(order.status) ? `<button class="btn btn-gold" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#9C27B0,#7B1FA2);color:#fff;border:none;cursor:pointer;font-weight: 500;" onclick="doMarkReady('${table.id}')">🍳 All Make Ready</button>` : ''}
-            ${order.status === 'ready' ? `<button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#4CAF50,#2E7D32);color:#fff;border:none;cursor:pointer;font-weight: 500;" onclick="doMarkServed('${table.id}')">🍽️ All Mark Served</button>` : ''}
-            ${['placed', 'preparing', 'ready', 'served'].includes(order.status) ? `<button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#E65100,#EF6C00);color:#fff;border:none;cursor:pointer;font-weight: 500;" onclick="doBill('${table.id}')">🧾 Generate Bill & Revenue</button>` : ''}
-            <button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;cursor:pointer;font-weight: 500;" onclick="openTableModal('${table.id}')">👁 View</button>
+            ${['placed', 'preparing'].includes(order.status) ? `<button class="btn btn-gold" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#9C27B0,#7B1FA2);color:#fff;border:none;cursor:pointer;font-weight: 500;" onclick="event.stopPropagation(); doMarkReady('${table.id}')">🍳 All Make Ready</button>` : ''}
+            ${order.status === 'ready' ? `<button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#4CAF50,#2E7D32);color:#fff;border:none;cursor:pointer;font-weight: 500;" onclick="event.stopPropagation(); doMarkServed('${table.id}')">🍽️ All Mark Served</button>` : ''}
+            ${['placed', 'preparing', 'ready', 'served'].includes(order.status) ? `<button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;background:linear-gradient(135deg,#E65100,#EF6C00);color:#fff;border:none;cursor:pointer;font-weight: 500;" onclick="event.stopPropagation(); doBill('${table.id}')">🧾 Generate Bill & Revenue</button>` : ''}
+            <button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;cursor:pointer;font-weight: 500;" onclick="event.stopPropagation(); openTableModal('${table.id}')">👁 View</button>
           </div>
         </div>
       </div>
@@ -9908,24 +9908,24 @@
         const orders = typeof getAllOrders === 'function' ? getAllOrders() : {};
         const cleanTid = String(tableId || '').trim();
         const family = (typeof getTableKeyFamily === 'function') ? getTableKeyFamily(cleanTid) : [cleanTid];
-        const tombstoned = (typeof isTableTombstoned === 'function') ? isTableTombstoned(cleanTid) : false;
 
         let order = passedOrder || (window.__activeOrdersCache && (window.__activeOrdersCache[cleanTid] || window.__activeOrdersCache[String(cleanTid).replace('-', '')]));
 
-        if (tombstoned) {
-          order = { status: 'empty', items: [], placedItems: [], batches: [] };
-        } else {
-          if (!order || (order.status === 'empty' && (!order.placedItems || order.placedItems.length === 0) && (!order.batches || order.batches.length === 0))) {
-            if (typeof getTableOrder === 'function') {
-              order = getTableOrder(cleanTid);
-            }
+        if (!order || (order.status === 'empty' && (!order.placedItems || order.placedItems.length === 0) && (!order.batches || order.batches.length === 0))) {
+          if (typeof getTableOrder === 'function') {
+            order = getTableOrder(cleanTid);
           }
+        }
 
-          if (!order || order.status === 'empty' || ((!order.placedItems || order.placedItems.length === 0) && (!order.items || order.items.length === 0) && (!order.batches || order.batches.length === 0))) {
-            for (const k of family) {
-              if (orders[k]) { order = orders[k]; break; }
-            }
+        if (!order || order.status === 'empty' || ((!order.placedItems || order.placedItems.length === 0) && (!order.items || order.items.length === 0) && (!order.batches || order.batches.length === 0))) {
+          for (const k of family) {
+            if (orders[k]) { order = orders[k]; break; }
           }
+        }
+
+        const tombstoned = (typeof isTableTombstoned === 'function') ? isTableTombstoned(cleanTid, order) : false;
+        if (tombstoned && (!order || (!order.placedItems || order.placedItems.length === 0))) {
+          order = { status: 'empty', items: [], placedItems: [], batches: [] };
         }
 
         if (!order) {
@@ -10929,11 +10929,10 @@
         }
         
         closeModal();
+        lastActiveOrdersHash = '';
+        lastRenderedOrdersHash = '';
         if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
         if (typeof renderAll === 'function') renderAll();
-        if (typeof syncAndRenderAll === 'function') {
-          await syncAndRenderAll(true);
-        }
         showToast(batchCode ? `🍳 Batch marked ready!` : `🍳 Order marked ready for ${id}!`, 'success');
       } catch (e) {
         console.error('doMarkReady error:', e);
@@ -10983,11 +10982,10 @@
         }
         
         closeModal();
+        lastActiveOrdersHash = '';
+        lastRenderedOrdersHash = '';
         if (typeof renderActiveOrders === 'function') renderActiveOrders(true);
         if (typeof renderAll === 'function') renderAll();
-        if (typeof syncAndRenderAll === 'function') {
-          await syncAndRenderAll(true);
-        }
         showToast(batchCode ? `🍽️ Batch served!` : `🍽️ Order marked served for ${id}!`, 'success');
       } catch (e) {
         console.error('doMarkServed error:', e);

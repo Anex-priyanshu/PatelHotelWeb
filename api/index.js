@@ -108,6 +108,9 @@ app.all('/api/health', (req, res) => {
 
 const REALTIME_SYNC_TOPIC = 'patel_hotel_realtime_orders_v3_secure';
 const REALTIME_SYNC_URL = 'https://ntfy.sh/' + REALTIME_SYNC_TOPIC;
+const CLOUD_SYNC_PRIMARY = 'https://api.restful-api.dev/objects/ff808181a058d43f01a061343bf41ae4';
+const CLOUD_SYNC_BACKUP = 'https://api.restful-api.dev/objects/ff808181a058d43f01a061346b1e1ae5';
+const VERCEL_LIVE_API = 'https://frontend-six-kohl-44.vercel.app/api/orders';
 
 // Global In-Memory & Realtime Cloud Store Engine
 let memoryOrders = {};
@@ -174,8 +177,8 @@ async function broadcastCloudEvent(eventObj) {
 }
 
 async function fetchCloudOrders() {
-  // If memory orders is already populated and fresh (< 2s old), return immediately
-  if (Object.keys(memoryOrders).length > 0 && (Date.now() - memoryLastSync < 2000)) {
+  // If memory orders is already populated and fresh (< 1.5s old), return immediately
+  if (Object.keys(memoryOrders).length > 0 && (Date.now() - memoryLastSync < 1500)) {
     return memoryOrders;
   }
 
@@ -191,9 +194,81 @@ async function fetchCloudOrders() {
     }
   } catch (_) {}
 
-  // 2. Poll Realtime Stream for all recent events (last 12h) to hydrate active tables
+  // 2. If running locally on PC Desktop software (not inside Vercel serverless), sync from live Vercel Cloud endpoint
+  if (!process.env.VERCEL) {
+    try {
+      const vRes = await fetch(VERCEL_LIVE_API + '?_t=' + Date.now(), { timeout: 3500 });
+      if (vRes.ok) {
+        const vOrders = await vRes.json();
+        if (vOrders && typeof vOrders === 'object' && Object.keys(vOrders).length > 0) {
+          Object.keys(vOrders).forEach(k => {
+            const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
+            const ord = vOrders[k];
+            if (ord && ['placed', 'preparing', 'ready', 'served', 'active'].includes(ord.status)) {
+              const clearT = serverClearedTables[normKey] || 0;
+              const ordTime = ord.updatedAt || ord.placedAt || 0;
+              const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
+              if (ordTimeMs > clearT) {
+                memoryOrders[normKey] = ord;
+              }
+            }
+          });
+          memoryLastSync = Date.now();
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 3. Query persistent cloud objects on restful-api.dev (Primary & Backup)
   try {
-    const res = await fetch(`${REALTIME_SYNC_URL}/json?poll=1`);
+    const rRes = await fetch(CLOUD_SYNC_PRIMARY, { timeout: 4000 });
+    if (rRes.ok) {
+      const rJson = await rRes.json();
+      const cloudMap = (rJson && rJson.data && rJson.data.orders) || (rJson && rJson.orders);
+      if (cloudMap && typeof cloudMap === 'object') {
+        Object.keys(cloudMap).forEach(k => {
+          const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
+          const ord = cloudMap[k];
+          if (ord && ['placed', 'preparing', 'ready', 'served', 'active'].includes(ord.status)) {
+            const clearT = serverClearedTables[normKey] || 0;
+            const ordTime = ord.updatedAt || ord.placedAt || 0;
+            const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
+            if (ordTimeMs > clearT) {
+              memoryOrders[normKey] = ord;
+            }
+          }
+        });
+        memoryLastSync = Date.now();
+      }
+    }
+  } catch (_) {
+    try {
+      const bRes = await fetch(CLOUD_SYNC_BACKUP, { timeout: 4000 });
+      if (bRes.ok) {
+        const bJson = await bRes.json();
+        const bMap = (bJson && bJson.data && bJson.data.orders) || (bJson && bJson.orders);
+        if (bMap && typeof bMap === 'object') {
+          Object.keys(bMap).forEach(k => {
+            const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
+            const ord = bMap[k];
+            if (ord && ['placed', 'preparing', 'ready', 'served', 'active'].includes(ord.status)) {
+              const clearT = serverClearedTables[normKey] || 0;
+              const ordTime = ord.updatedAt || ord.placedAt || 0;
+              const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
+              if (ordTimeMs > clearT) {
+                memoryOrders[normKey] = ord;
+              }
+            }
+          });
+          memoryLastSync = Date.now();
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 4. Poll Realtime Stream for all recent events (last 12h) to hydrate active tables
+  try {
+    const res = await fetch(`${REALTIME_SYNC_URL}/json?poll=1`, { timeout: 4000 });
     if (res.ok) {
       const text = await res.text();
       const lines = text.trim().split('\n');
@@ -270,6 +345,35 @@ async function persistCloudOrders(orders) {
     orders: orders,
     updatedAt: Date.now()
   }).catch(() => {});
+
+  // Persist to reliable cloud objects on restful-api.dev
+  const payload = {
+    name: 'PatelHotel_Global_Order_Store',
+    data: {
+      orders: orders,
+      updatedAt: Date.now()
+    }
+  };
+
+  const putReq = (url) => fetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  Promise.all([
+    putReq(CLOUD_SYNC_PRIMARY).catch(() => {}),
+    putReq(CLOUD_SYNC_BACKUP).catch(() => {})
+  ]).catch(() => {});
+
+  // If running on local PC server, also push to live Vercel endpoint
+  if (!process.env.VERCEL) {
+    fetch(VERCEL_LIVE_API, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orders: orders })
+    }).catch(() => {});
+  }
 }
 
 // Pre-warm cloud order store

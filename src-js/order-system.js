@@ -704,19 +704,27 @@ function _obfUrl(b64) {
 // ─── Realtime Cloud Database & Live Streaming Engine ────────────────
 const REALTIME_SYNC_TOPIC = 'patel_hotel_realtime_orders_v3_secure';
 const REALTIME_SYNC_URL = 'https://ntfy.sh/' + REALTIME_SYNC_TOPIC;
+const CLOUD_SYNC_PRIMARY = 'https://api.restful-api.dev/objects/ff808181a058d43f01a061343bf41ae4';
+const CLOUD_SYNC_BACKUP = 'https://api.restful-api.dev/objects/ff808181a058d43f01a061346b1e1ae5';
+const VERCEL_LIVE_API = 'https://frontend-six-kohl-44.vercel.app/api/orders';
 
 // Build a clean cloud payload with ALL critical fields (batches, verification, codes)
 function buildCloudPayload(tableId, order) {
-  const placed = order.placedItems || order.items || [];
+  const cleanId = (tableId || 'AC1').replace(/^T(\d{2})$/i, 'T-$1');
+  const placed = (order && (order.placedItems || order.items)) || [];
+  const batches = (order && order.batches) || [];
+
   return {
-    tableId: tableId,
+    tableId: cleanId,
+    tableNo: cleanId,
+    table_no: cleanId,
     items: placed,
     placedItems: placed,
     draftItems: [],
-    batches: order.batches || [],
-    orderCode: order.orderCode || '',
+    batches: batches,
+    orderCode: order.orderCode || `ORD-${cleanId}-${Date.now().toString().slice(-4)}`,
     status: order.status || 'placed',
-    waiterVerified: order.waiterVerified || false,
+    waiterVerified: !!(order.waiterVerified || order.verifiedByWaiter),
     waiterName: order.waiterName || '',
     waiterVerifiedAt: order.waiterVerifiedAt || '',
     customerName: order.customerName || 'Guest',
@@ -731,7 +739,7 @@ async function syncOrderToCloud(tableId, order) {
   const cleanId = (tableId || 'AC1').replace(/^T(\d{2})$/i, 'T-$1');
   const payload = buildCloudPayload(cleanId, order);
 
-  // 1. Push to backend /api/orders
+  // 1. Push to local / relative backend /api/orders
   try {
     fetch('/api/orders', {
       method: 'POST',
@@ -740,7 +748,18 @@ async function syncOrderToCloud(tableId, order) {
     }).catch(() => { });
   } catch (e) { }
 
-  // 2. Broadcast immediately to Realtime Stream for instant zero-latency sync across all devices
+  // 2. If running locally or on desktop software, also push directly to live Vercel Cloud endpoint
+  if (typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
+    try {
+      fetch(VERCEL_LIVE_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tableId: cleanId, order: payload })
+      }).catch(() => { });
+    } catch (_) {}
+  }
+
+  // 3. Broadcast immediately to Realtime Stream for instant zero-latency sync across all devices
   try {
     fetch(REALTIME_SYNC_URL, {
       method: 'POST',
@@ -760,76 +779,122 @@ async function syncOrderToCloud(tableId, order) {
 }
 
 async function fetchOrdersFromCloud() {
-  // 1. Try Backend API first
+  let normalized = {};
+
+  // 1. Try relative Backend API first
   try {
     const res = await fetch('/api/orders?_t=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       if (data && typeof data === 'object' && !data.error) {
-        const normalized = {};
         for (const key of Object.keys(data)) {
           const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
           normalized[normKey] = data[key];
         }
-        // Authoritative cloud response (even if empty {} - empty means 0 active tables, do not revive old history!)
-        return normalized;
       }
     }
   } catch (e) { }
 
-  // 2. Poll Realtime Stream for all recent events (last 12h) ONLY if backend API is unreachable
-  try {
-    const res = await fetch(`${REALTIME_SYNC_URL}/json?poll=1`, { cache: 'no-store' });
-    if (res.ok) {
-      const text = await res.text();
-      const lines = text.trim().split('\n');
-      const rebuilt = {};
-      const clearedTableTimes = {};
+  // 2. If running locally on PC Desktop software, or if normalized is empty, query live Vercel Cloud endpoint
+  if (Object.keys(normalized).length === 0 && typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
+    try {
+      const vRes = await fetch(VERCEL_LIVE_API + '?_t=' + Date.now(), { cache: 'no-store' });
+      if (vRes.ok) {
+        const vData = await vRes.json();
+        if (vData && typeof vData === 'object' && !vData.error) {
+          for (const key of Object.keys(vData)) {
+            const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
+            normalized[normKey] = vData[key];
+          }
+        }
+      }
+    } catch (_) {}
+  }
 
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        try {
-          const entry = JSON.parse(line);
-          if (entry.event === 'message' && entry.message) {
-            const parsed = JSON.parse(entry.message);
-            const msgTime = parsed.clearedAt || parsed.updatedAt || (entry.time ? entry.time * 1000 : Date.now());
+  // 3. Fallback to direct restful-api.dev persistent cloud store if still empty
+  if (Object.keys(normalized).length === 0) {
+    try {
+      const rRes = await fetch(CLOUD_SYNC_PRIMARY + '?_t=' + Date.now(), { cache: 'no-store' });
+      if (rRes.ok) {
+        const rJson = await rRes.json();
+        const rOrders = (rJson && rJson.data && rJson.data.orders) || (rJson && rJson.orders);
+        if (rOrders && typeof rOrders === 'object') {
+          for (const key of Object.keys(rOrders)) {
+            const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
+            normalized[normKey] = rOrders[key];
+          }
+        }
+      }
+    } catch (_) {
+      try {
+        const bRes = await fetch(CLOUD_SYNC_BACKUP + '?_t=' + Date.now(), { cache: 'no-store' });
+        if (bRes.ok) {
+          const bJson = await bRes.json();
+          const bOrders = (bJson && bJson.data && bJson.data.orders) || (bJson && bJson.orders);
+          if (bOrders && typeof bOrders === 'object') {
+            for (const key of Object.keys(bOrders)) {
+              const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
+              normalized[normKey] = bOrders[key];
+            }
+          }
+        }
+      } catch (_) {}
+    }
+  }
 
-            if ((parsed.action === 'TABLE_CLEAR' || parsed.action === 'TABLE_BILLED') && parsed.tableId) {
-              const family = getTableKeyFamily(parsed.tableId);
-              family.forEach(k => {
-                clearedTableTimes[k] = Math.max(clearedTableTimes[k] || 0, msgTime);
-                delete rebuilt[k];
-              });
-            } else if (parsed.action === 'ORDER_UPDATE' && parsed.tableId && parsed.order) {
-              const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
-              const clearT = clearedTableTimes[normKey] || 0;
-              const ordTime = parsed.order.updatedAt || parsed.updatedAt || msgTime || 0;
+  // 4. Poll Realtime Stream for all recent events (last 12h) if still empty
+  if (Object.keys(normalized).length === 0) {
+    try {
+      const res = await fetch(`${REALTIME_SYNC_URL}/json?poll=1`, { cache: 'no-store' });
+      if (res.ok) {
+        const text = await res.text();
+        const lines = text.trim().split('\n');
+        const clearedTableTimes = {};
 
-              if (ordTime > clearT && ['placed', 'preparing', 'ready', 'served', 'active'].includes(parsed.order.status)) {
-                rebuilt[normKey] = parsed.order;
-              } else {
-                delete rebuilt[normKey];
-              }
-            } else if (parsed.action === 'SNAPSHOT' && parsed.orders && typeof parsed.orders === 'object') {
-              for (const k of Object.keys(parsed.orders)) {
-                const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          try {
+            const entry = JSON.parse(line);
+            if (entry.event === 'message' && entry.message) {
+              const parsed = JSON.parse(entry.message);
+              const msgTime = parsed.clearedAt || parsed.updatedAt || (entry.time ? entry.time * 1000 : Date.now());
+
+              if ((parsed.action === 'TABLE_CLEAR' || parsed.action === 'TABLE_BILLED') && parsed.tableId) {
+                const family = getTableKeyFamily(parsed.tableId);
+                family.forEach(k => {
+                  clearedTableTimes[k] = Math.max(clearedTableTimes[k] || 0, msgTime);
+                  delete normalized[k];
+                });
+              } else if (parsed.action === 'ORDER_UPDATE' && parsed.tableId && parsed.order) {
+                const normKey = parsed.tableId.replace(/^T(\d{2})$/i, 'T-$1');
                 const clearT = clearedTableTimes[normKey] || 0;
-                const o = parsed.orders[k];
-                const ordTime = (o && (o.updatedAt || o.placedAt)) || parsed.updatedAt || 0;
+                const ordTime = parsed.order.updatedAt || parsed.updatedAt || msgTime || 0;
 
-                if (ordTime > clearT && o && ['placed', 'preparing', 'ready', 'served', 'active'].includes(o.status)) {
-                  rebuilt[normKey] = o;
+                if (ordTime > clearT && ['placed', 'preparing', 'ready', 'served', 'active'].includes(parsed.order.status)) {
+                  normalized[normKey] = parsed.order;
+                } else {
+                  delete normalized[normKey];
+                }
+              } else if (parsed.action === 'SNAPSHOT' && parsed.orders && typeof parsed.orders === 'object') {
+                for (const k of Object.keys(parsed.orders)) {
+                  const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
+                  const clearT = clearedTableTimes[normKey] || 0;
+                  const o = parsed.orders[k];
+                  const ordTime = (o && (o.updatedAt || o.placedAt)) || parsed.updatedAt || 0;
+
+                  if (ordTime > clearT && o && ['placed', 'preparing', 'ready', 'served', 'active'].includes(o.status)) {
+                    normalized[normKey] = o;
+                  }
                 }
               }
             }
-          }
-        } catch (_) { }
+          } catch (_) { }
+        }
       }
-      return rebuilt;
-    }
-  } catch (e) { }
+    } catch (e) { }
+  }
 
-  return {};
+  return normalized;
 }
 
 // ─── Realtime Server-Sent Events (SSE) Live Stream Listener ─────────
@@ -1043,11 +1108,19 @@ async function syncOrdersFromServer() {
           if (currentLocal && ['placed', 'preparing', 'ready', 'served', 'active', 'billed'].includes(currentLocal.status)) {
             const ordTime = currentLocal.updatedAt || currentLocal.placedAt || 0;
             const ordAge = Date.now() - (typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime() || 0);
-            if (ordAge > 1200) {
+            if (isTableTombstoned(tId, currentLocal)) {
               family.forEach(k => delete local[k]);
               delete local[tId];
               if (foundLocalKey) delete local[foundLocalKey];
               updated = true;
+            } else if (ordAge > 60000 && Object.keys(cloudOrders).length > 0) {
+              family.forEach(k => delete local[k]);
+              delete local[tId];
+              if (foundLocalKey) delete local[foundLocalKey];
+              updated = true;
+            } else if (currentLocal && ['placed', 'preparing', 'ready', 'served'].includes(currentLocal.status)) {
+              // Local order exists but cloud missed it: re-sync local order to cloud!
+              syncOrderToCloud(tId, currentLocal).catch(() => {});
             }
           }
         }
@@ -1462,6 +1535,11 @@ async function clearTable(tableId) {
       fetch(`/api/orders/${encodeURIComponent(tClean)}`, { method: 'DELETE' }),
       fetch(`/api/orders/clear/${encodeURIComponent(tClean)}`, { method: 'POST' })
     ];
+
+    if (typeof window !== 'undefined' && window.location && !window.location.origin.includes('frontend-six-kohl-44.vercel.app')) {
+      cloudPromises.push(fetch(`https://frontend-six-kohl-44.vercel.app/api/orders/${encodeURIComponent(tClean)}`, { method: 'DELETE' }).catch(() => {}));
+      cloudPromises.push(fetch(`https://frontend-six-kohl-44.vercel.app/api/orders/clear/${encodeURIComponent(tClean)}`, { method: 'POST' }).catch(() => {}));
+    }
 
     const fbBase = 'https://patel-hotel-2026-default-rtdb.firebaseio.com';
     keysToDelete.forEach(k => {
