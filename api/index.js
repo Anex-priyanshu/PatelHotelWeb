@@ -234,10 +234,12 @@ async function fetchCloudOrders() {
             const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
             const ord = vOrders[k];
             if (ord && ['placed', 'preparing', 'ready', 'served', 'active'].includes(ord.status)) {
-              const clearT = serverClearedTables[normKey] || 0;
-              const ordTime = ord.updatedAt || ord.placedAt || 0;
+              const clearT = Math.max(serverClearedTables[normKey] || 0, serverClearedTables[k] || 0);
+              const ordTime = ord.placedAt || ord.lastPlacedAt || ord.createdAt || 
+                (ord.batches && ord.batches.length > 0 && (ord.batches[0].timestamp || ord.batches[ord.batches.length - 1].timestamp)) || 
+                ord.updatedAt || 0;
               const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
-              if (ordTimeMs > clearT) {
+              if (!clearT || ordTimeMs > (clearT + 3000)) {
                 memoryOrders[normKey] = ord;
               }
             }
@@ -266,7 +268,9 @@ async function fetchCloudOrders() {
           const ord = cloudMap[k];
           if (ord && ['placed', 'preparing', 'ready', 'served', 'active'].includes(ord.status)) {
             const clearT = Math.max(serverClearedTables[normKey] || 0, serverClearedTables[k] || 0);
-            const ordTime = ord.updatedAt || ord.placedAt || 0;
+            const ordTime = ord.placedAt || ord.lastPlacedAt || ord.createdAt || 
+              (ord.batches && ord.batches.length > 0 && (ord.batches[0].timestamp || ord.batches[ord.batches.length - 1].timestamp)) || 
+              ord.updatedAt || 0;
             const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
             if (!clearT || ordTimeMs > (clearT + 3000)) {
               memoryOrders[normKey] = ord;
@@ -287,10 +291,12 @@ async function fetchCloudOrders() {
             const normKey = k.replace(/^T(\d{2})$/i, 'T-$1');
             const ord = bMap[k];
             if (ord && ['placed', 'preparing', 'ready', 'served', 'active'].includes(ord.status)) {
-              const clearT = serverClearedTables[normKey] || 0;
-              const ordTime = ord.updatedAt || ord.placedAt || 0;
+              const clearT = Math.max(serverClearedTables[normKey] || 0, serverClearedTables[k] || 0);
+              const ordTime = ord.placedAt || ord.lastPlacedAt || ord.createdAt || 
+                (ord.batches && ord.batches.length > 0 && (ord.batches[0].timestamp || ord.batches[ord.batches.length - 1].timestamp)) || 
+                ord.updatedAt || 0;
               const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
-              if (ordTimeMs > clearT) {
+              if (!clearT || ordTimeMs > (clearT + 3000)) {
                 memoryOrders[normKey] = ord;
               }
             }
@@ -453,8 +459,9 @@ app.post('/api/orders', async (req, res) => {
     const clearTime = Math.max(serverClearedTables[cleanTableId] || 0, ...family.map(k => serverClearedTables[k] || 0));
 
     if (rawOrder) {
-      const rawOrderTime = rawOrder.placedAt || rawOrder.updatedAt || rawOrder.createdAt || 
-        (rawOrder.batches && rawOrder.batches.length > 0 && rawOrder.batches[rawOrder.batches.length - 1].timestamp) || 0;
+      const rawOrderTime = rawOrder.placedAt || rawOrder.lastPlacedAt || rawOrder.createdAt || 
+        (rawOrder.batches && rawOrder.batches.length > 0 && (rawOrder.batches[0].timestamp || rawOrder.batches[rawOrder.batches.length - 1].timestamp)) || 
+        rawOrder.updatedAt || 0;
       const rawTimeMs = typeof rawOrderTime === 'number' ? rawOrderTime : new Date(rawOrderTime).getTime();
 
       // If the table was cleared, and this order is from BEFORE the clear time:
@@ -780,7 +787,9 @@ app.get('/api/orders', async (req, res) => {
       if (order && order.status !== 'billed' && order.status !== 'empty') {
         // Enforce Server Tombstone: If order timestamp <= clear time, discard ghost order
         const clearTime = Math.max(serverClearedTables[key] || 0, serverClearedTables[normKey] || 0);
-        const ordTime = order.updatedAt || order.placedAt || 0;
+        const ordTime = order.placedAt || order.lastPlacedAt || order.createdAt || 
+          (order.batches && order.batches.length > 0 && (order.batches[0].timestamp || order.batches[order.batches.length - 1].timestamp)) || 
+          order.updatedAt || 0;
         const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
         if (clearTime > 0 && (!ordTimeMs || ordTimeMs <= (clearTime + 3000))) {
           delete memoryOrders[key];

@@ -550,9 +550,10 @@ function isTableTombstoned(tableId, incomingOrder = null) {
 
   if (!incomingOrder) return true;
 
-  // Extract effective timestamp of incoming order
-  const ordTime = incomingOrder.placedAt || incomingOrder.updatedAt || incomingOrder.createdAt ||
-    (incomingOrder.batches && incomingOrder.batches.length > 0 && incomingOrder.batches[incomingOrder.batches.length - 1].timestamp) || 0;
+  // Extract effective timestamp of incoming order - prioritize birth time (placedAt / batch timestamp)
+  const ordTime = incomingOrder.placedAt || incomingOrder.lastPlacedAt || incomingOrder.createdAt ||
+    (incomingOrder.batches && incomingOrder.batches.length > 0 && (incomingOrder.batches[0].timestamp || incomingOrder.batches[incomingOrder.batches.length - 1].timestamp)) ||
+    incomingOrder.updatedAt || 0;
   const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
 
   // If order was created/updated BEFORE or AT the clear time (with 3-second buffer for clock skew):
@@ -778,16 +779,14 @@ async function fetchOrdersFromCloud() {
     if (res.ok) {
       const data = await res.json();
       if (data && typeof data === 'object' && !data.error) {
+        const ct = data._clearedTables || data.clearedTables;
+        if (ct && typeof ct === 'object') {
+          Object.keys(ct).forEach(cId => {
+            recordTableClearTombstone(cId, ct[cId]);
+          });
+        }
         for (const key of Object.keys(data)) {
-          if (key === '_clearedTables' || key === 'clearedTables') {
-            const ct = data[key];
-            if (ct && typeof ct === 'object') {
-              Object.keys(ct).forEach(cId => {
-                recordTableClearTombstone(cId, ct[cId]);
-              });
-            }
-            continue;
-          }
+          if (key === '_clearedTables' || key === 'clearedTables') continue;
           const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
           normalized[normKey] = data[key];
         }
@@ -802,7 +801,14 @@ async function fetchOrdersFromCloud() {
       if (vRes.ok) {
         const vData = await vRes.json();
         if (vData && typeof vData === 'object' && !vData.error) {
+          const vct = vData._clearedTables || vData.clearedTables;
+          if (vct && typeof vct === 'object') {
+            Object.keys(vct).forEach(cId => {
+              recordTableClearTombstone(cId, vct[cId]);
+            });
+          }
           for (const key of Object.keys(vData)) {
+            if (key === '_clearedTables' || key === 'clearedTables') continue;
             const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
             normalized[normKey] = vData[key];
           }
@@ -817,9 +823,16 @@ async function fetchOrdersFromCloud() {
       const rRes = await fetch(CLOUD_SYNC_PRIMARY + '?_t=' + Date.now(), { cache: 'no-store' });
       if (rRes.ok) {
         const rJson = await rRes.json();
+        const rCleared = (rJson && rJson.data && rJson.data.clearedTables) || (rJson && rJson.clearedTables);
+        if (rCleared && typeof rCleared === 'object') {
+          Object.keys(rCleared).forEach(cId => {
+            recordTableClearTombstone(cId, rCleared[cId]);
+          });
+        }
         const rOrders = (rJson && rJson.data && rJson.data.orders) || (rJson && rJson.orders);
         if (rOrders && typeof rOrders === 'object') {
           for (const key of Object.keys(rOrders)) {
+            if (key === '_clearedTables' || key === 'clearedTables') continue;
             const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
             normalized[normKey] = rOrders[key];
           }
@@ -1266,6 +1279,7 @@ async function placeOrder(tableId, customerName = '') {
 
     order.orderCode = orderCode;
     order.lastOrderCode = orderCode;
+    order.placedAt = order.placedAt || new Date().toISOString();
     order.lastPlacedAt = new Date().toISOString();
     order.totalAmount = order.placedItems.reduce((s, i) => s + ((parseFloat(i.price) || 0) * (parseInt(i.qty) || 1)), 0);
     order.draftItems = [];
@@ -1293,6 +1307,8 @@ async function placeOrder(tableId, customerName = '') {
       order.status = 'placed';
       order.orderCode = order.orderCode || `PATEL_ORD_${tableId}_${Date.now().toString().slice(-6)}`;
       order.lastOrderCode = order.orderCode;
+      order.placedAt = order.placedAt || new Date().toISOString();
+      order.lastPlacedAt = new Date().toISOString();
       order.totalAmount = order.placedItems.reduce((s, i) => s + ((parseFloat(i.price) || 0) * (parseInt(i.qty) || 1)), 0);
       order.draftItems = [];
       await setTableOrder(tableId, order);

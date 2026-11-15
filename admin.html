@@ -5004,16 +5004,18 @@
 
         // 3. Add or update active orders from cloud
         if (orders && typeof orders === 'object' && !orders.error) {
+          // Process tombstones FIRST so ghost orders are never revived regardless of object key order
+          const preCleared = orders._clearedTables || orders.clearedTables;
+          if (preCleared && typeof preCleared === 'object') {
+            Object.keys(preCleared).forEach(cId => {
+              if (typeof recordTableClearTombstone === 'function') {
+                recordTableClearTombstone(cId, preCleared[cId]);
+              }
+            });
+          }
+
           for (const key of Object.keys(orders)) {
             if (key === '_clearedTables' || key === 'clearedTables') {
-              const ct = orders[key];
-              if (ct && typeof ct === 'object') {
-                Object.keys(ct).forEach(cId => {
-                  if (typeof recordTableClearTombstone === 'function') {
-                    recordTableClearTombstone(cId, ct[cId]);
-                  }
-                });
-              }
               continue;
             }
 
@@ -5302,9 +5304,10 @@
 
       if (!incomingOrder) return true;
 
-      // Extract effective timestamp of incoming order
-      const ordTime = incomingOrder.placedAt || incomingOrder.updatedAt || incomingOrder.createdAt || 
-        (incomingOrder.batches && incomingOrder.batches.length > 0 && incomingOrder.batches[incomingOrder.batches.length - 1].timestamp) || 0;
+      // Extract effective timestamp of incoming order - prioritize birth time (placedAt / batch timestamp)
+      const ordTime = incomingOrder.placedAt || incomingOrder.lastPlacedAt || incomingOrder.createdAt || 
+        (incomingOrder.batches && incomingOrder.batches.length > 0 && (incomingOrder.batches[0].timestamp || incomingOrder.batches[incomingOrder.batches.length - 1].timestamp)) || 
+        incomingOrder.updatedAt || 0;
       const ordTimeMs = typeof ordTime === 'number' ? ordTime : new Date(ordTime).getTime();
 
       // If order was created/updated BEFORE or AT the clear time (with 3-second buffer for clock skew):
