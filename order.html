@@ -1944,10 +1944,11 @@ function renderItems() {
   }
 
   items.forEach(item => {
-    const draftItem = draftItemsList.find(i => i && i.id === item.id);
-    const placedItem = (order.placedItems || []).find(i => i && i.id === item.id);
+    const draftItem = draftItemsList.find(i => i && String(i.id) === String(item.id));
+    const placedItemsMatching = (order.placedItems || []).filter(i => i && String(i.id) === String(item.id));
+    const placedQty = placedItemsMatching.reduce((s, i) => s + (parseInt(i.qty) || 1), 0);
     const inDraft = !!draftItem;
-    const isPlaced = !!placedItem;
+    const isPlaced = placedQty > 0;
     const qty = draftItem ? draftItem.qty : 0;
     const displayPrice = getItemPrice(item, TABLE_ID);
 
@@ -1960,25 +1961,25 @@ function renderItems() {
       // Draft items: editable +/- buttons (with badge if already ordered)
       let placedBadge = '';
       if (isPlaced) {
-        placedBadge = `<div style="background:#E8F5E9;color:#2E7D32;padding:2px 8px;border-radius:10px;font-size:0.62rem;font-weight:800;margin-bottom:4px;white-space:nowrap;text-align:center;">Ordered ×${placedItem.qty}</div>`;
+        placedBadge = `<div style="background:#E8F5E9;color:#2E7D32;padding:2px 8px;border-radius:10px;font-size:0.62rem;font-weight:800;margin-bottom:4px;white-space:nowrap;text-align:center;">Ordered ×${placedQty}</div>`;
       }
       actionHtml = `<div style="display:flex;flex-direction:column;align-items:center;">
             ${placedBadge}
             <div class="item-qty-ctrl">
-              <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+              <button class="qty-btn" onclick="changeQty('${item.id}',-1)">−</button>
               <span class="qty-val">${qty}</span>
-              <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
+              <button class="qty-btn" onclick="changeQty('${item.id}',1)">+</button>
             </div>
           </div>`;
     } else if (isPlaced) {
       // Placed items: Show ordered badge AND a smaller + Add Extra button
       actionHtml = `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
-            <div style="background:#E8F5E9;color:#2E7D32;padding:3px 8px;border-radius:10px;font-size:0.65rem;font-weight:800;white-space:nowrap;text-align:center;">✓ Ordered ×${placedItem.qty}</div>
-            <button class="add-btn" onclick="addItem(${item.id})" style="padding:4px 10px;font-size:0.7rem;border-radius:10px;font-weight:800;width:auto;height:auto;background:linear-gradient(135deg,#FF9800,#E65100);color:#fff;border:none;cursor:pointer;box-shadow:0 3px 8px rgba(255,152,0,0.2);">+ Add Extra</button>
+            <div style="background:#E8F5E9;color:#2E7D32;padding:3px 8px;border-radius:10px;font-size:0.65rem;font-weight:800;white-space:nowrap;text-align:center;">✓ Ordered ×${placedQty}</div>
+            <button class="add-btn" onclick="addItem('${item.id}')" style="padding:4px 10px;font-size:0.7rem;border-radius:10px;font-weight:800;width:auto;height:auto;background:linear-gradient(135deg,#FF9800,#E65100);color:#fff;border:none;cursor:pointer;box-shadow:0 3px 8px rgba(255,152,0,0.2);">+ Add Extra</button>
           </div>`;
     } else {
       // Not in cart: add button
-      actionHtml = `<button class="add-btn" onclick="addItem(${item.id})">+</button>`;
+      actionHtml = `<button class="add-btn" onclick="addItem('${item.id}')">+</button>`;
     }
 
     card.innerHTML = `
@@ -1999,6 +2000,10 @@ function renderItems() {
 // ─── Add Item ─────────────────────────────────────────────────
 function addItem(itemId) {
   const item = getItemById(itemId);
+  if (!item) {
+    showToast('⚠️ Item not found', 'error');
+    return;
+  }
   if (addItemToOrder(TABLE_ID, item)) {
     renderItems();
     renderCart();
@@ -2008,7 +2013,7 @@ function addItem(itemId) {
 
 function changeQty(itemId, delta) {
   const order = getTableOrder(TABLE_ID);
-  const draftItem = (order.draftItems || []).find(i => i.id === itemId);
+  const draftItem = (order.draftItems || []).find(i => String(i.id) === String(itemId));
   if (draftItem) {
     updateItemQty(TABLE_ID, itemId, draftItem.qty + delta);
     renderItems();
@@ -2095,9 +2100,9 @@ function renderCart() {
       row.innerHTML = `
         <div class="cart-item-name">${item.name}</div>
         <div class="cart-item-ctrl">
-          <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+          <button class="qty-btn" onclick="changeQty('${item.id}',-1)">−</button>
           <span class="qty-val">${item.qty}</span>
-          <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
+          <button class="qty-btn" onclick="changeQty('${item.id}',1)">+</button>
         </div>
         <div class="cart-item-price">₹${lineTotal}</div>
       `;
@@ -2441,6 +2446,7 @@ window.addEventListener('ordersUpdated', () => {
     window.MENU_DATA = getActiveMenuData();
   }
   checkAndWipeClearedTableCart();
+  renderItems();
   renderCart();
   updateOrderStatusBanner();
   if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
@@ -2451,6 +2457,7 @@ window.addEventListener('storage', () => {
     window.MENU_DATA = getActiveMenuData();
   }
   checkAndWipeClearedTableCart();
+  renderItems();
   renderCart();
   updateOrderStatusBanner();
   if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
@@ -2462,6 +2469,7 @@ setInterval(async () => {
     const updated = await syncOrdersFromServer(true);
     if (updated) {
       checkAndWipeClearedTableCart();
+      renderItems();
       renderCart();
       updateOrderStatusBanner();
       if (typeof renderOrderPickerTables === 'function') renderOrderPickerTables();
@@ -2470,8 +2478,9 @@ setInterval(async () => {
     // Detect if table was cleared on server (had active order before, now gone)
     const currOrd = getTableOrder(TABLE_ID);
     const hasActiveNow = currOrd && currOrd.placedItems && currOrd.placedItems.length > 0 && ['placed','preparing','ready','served'].includes(currOrd.status);
+    const isTomb = (typeof isTableTombstoned === 'function') && isTableTombstoned(TABLE_ID);
 
-    if (_hadActivePlacedOrder && !hasActiveNow) {
+    if (_hadActivePlacedOrder && !hasActiveNow && (isTomb || (currOrd && currOrd.status === 'billed'))) {
       // Table was cleared/billed by Admin — force redirect old customer's browser
       if (typeof unbindDeviceFromTable === 'function') unbindDeviceFromTable(TABLE_ID);
       try {

@@ -620,15 +620,17 @@ function getTableOrder(tableId) {
     placedItems = batchItems;
   }
 
+  const normId = clean.replace(/^T(\d{2})$/i, 'T-$1');
+
   if (placedItems.length === 0 && draftItems.length === 0) {
-    return { tableId: order.tableId || withHyphen, items: [], placedItems: [], draftItems: [], status: order.status || 'empty', createdAt: null, customerName: order.customerName || '' };
+    return { tableId: (order && order.tableId) || normId || clean, items: [], placedItems: [], draftItems: [], status: (order && order.status) || 'empty', createdAt: null, customerName: (order && order.customerName) || '' };
   }
 
-  const effectiveStatus = (placedItems.length > 0 && (order.status === 'empty' || !order.status)) ? 'placed' : (order.status || 'placed');
+  const effectiveStatus = (placedItems.length > 0 && (!order || order.status === 'empty' || !order.status)) ? 'placed' : ((order && order.status) || 'placed');
 
   return {
     ...order,
-    tableId: order.tableId || withHyphen,
+    tableId: (order && order.tableId) || normId || clean,
     status: effectiveStatus,
     items: placedItems.concat(draftItems),
     placedItems,
@@ -1074,16 +1076,29 @@ async function syncOrdersFromServer() {
             };
             updated = true;
           }
-        } else if (isTableTombstoned(tId, sOrd)) {
+        } else if (isTableTombstoned(tId, sOrd) || (sOrd && sOrd.status === 'billed')) {
           if (currentLocal || foundLocalKey) {
             family.forEach(k => delete local[k]);
             delete local[tId];
+            if (foundLocalKey) delete local[foundLocalKey];
             updated = true;
           }
           return;
-        } else {
-          // Cloud has NO active order for this table (table was cleared or billed in cloud)
-          if (currentLocal) {
+        } else if (currentLocal) {
+          // Cloud has no active order, but check local state before touching
+          const hasLocalDrafts = Array.isArray(currentLocal.draftItems) && currentLocal.draftItems.length > 0;
+          const hasLocalPlaced = Array.isArray(currentLocal.placedItems) && currentLocal.placedItems.length > 0;
+          const isLocalActive = ['placed', 'preparing', 'ready', 'served', 'active', 'ordering'].includes(currentLocal.status);
+
+          if (hasLocalDrafts || hasLocalPlaced || isLocalActive) {
+            // Customer is actively selecting items or has placed order waiting for verification:
+            // STRICTLY PROTECT local session! Never wipe active customer cart/order.
+            if (hasLocalPlaced && ['placed', 'preparing', 'ready', 'served', 'active'].includes(currentLocal.status)) {
+              // Self-heal: push local placed order back to cloud so cloud state recovers
+              syncOrderToCloud(tId, currentLocal).catch(() => { });
+            }
+          } else {
+            // Truly empty and stale
             family.forEach(k => delete local[k]);
             delete local[tId];
             if (foundLocalKey) delete local[foundLocalKey];
@@ -1125,6 +1140,7 @@ if (typeof window !== 'undefined' && !window.__orderSyncIntervalStarted) {
 
 // ─── Add Item to Table ───────────────────────────────────────────
 function addItemToOrder(tableId, menuItem, qty = 1) {
+  if (!menuItem) return false;
   const order = getTableOrder(tableId);
   if (order.status === 'billed') {
     alert('This table bill has already been generated. Please clear first.');
@@ -1133,12 +1149,12 @@ function addItemToOrder(tableId, menuItem, qty = 1) {
   const effectivePrice = (typeof getItemPrice === 'function') ? getItemPrice(menuItem, tableId) : (menuItem.price || 0);
 
   if (!order.draftItems) order.draftItems = [];
-  const existing = order.draftItems.find(i => i.id === menuItem.id);
+  const existing = order.draftItems.find(i => String(i.id) === String(menuItem.id));
   if (existing) {
-    existing.qty += qty;
+    existing.qty = (parseInt(existing.qty) || 0) + (parseInt(qty) || 1);
     existing.price = effectivePrice;
   } else {
-    order.draftItems.push({ ...menuItem, price: effectivePrice, qty });
+    order.draftItems.push({ ...menuItem, price: effectivePrice, qty: parseInt(qty) || 1 });
   }
 
   order.items = (order.placedItems || []).concat(order.draftItems);
@@ -1156,7 +1172,7 @@ function updateItemQty(tableId, itemId, newQty) {
   const order = getTableOrder(tableId);
   if (!order.draftItems) order.draftItems = [];
 
-  const idx = order.draftItems.findIndex(i => i.id === itemId);
+  const idx = order.draftItems.findIndex(i => String(i.id) === String(itemId));
   if (idx !== -1) {
     if (newQty <= 0) {
       order.draftItems.splice(idx, 1);
@@ -1210,8 +1226,15 @@ async function placeOrder(tableId, customerName = '') {
     }
 
     // Move drafts to placedItems locally & cloud RTDB
-    order.placedItems = (order.placedItems || []).concat(draft);
-    if (!order.items) order.items = [];
+    order.placedItems = order.placedItems || [];
+    draft.forEach(di => {
+      const existIdx = order.placedItems.findIndex(pi => String(pi.id) === String(di.id) || pi.name === di.name);
+      if (existIdx >= 0) {
+        order.placedItems[existIdx].qty = (parseInt(order.placedItems[existIdx].qty) || 1) + (parseInt(di.qty) || 1);
+      } else {
+        order.placedItems.push({ ...di });
+      }
+    });
     order.items = order.placedItems;
     order.status = 'placed';
     if (customerName) order.customerName = customerName;
@@ -1228,6 +1251,10 @@ async function placeOrder(tableId, customerName = '') {
     order.batches = order.batches || [];
     order.batches.push(newBatch);
 
+    order.orderCode = orderCode;
+    order.lastOrderCode = orderCode;
+    order.lastPlacedAt = new Date().toISOString();
+    order.totalAmount = order.placedItems.reduce((s, i) => s + ((parseFloat(i.price) || 0) * (parseInt(i.qty) || 1)), 0);
     order.draftItems = [];
 
     // Save cleared drafts and new placedItems locally & RTDB Cloud
@@ -1240,9 +1267,20 @@ async function placeOrder(tableId, customerName = '') {
     console.error('Order error:', e);
     // Fallback save directly to local & cloud storage
     try {
-      order.placedItems = (order.placedItems || []).concat(draft);
+      order.placedItems = order.placedItems || [];
+      draft.forEach(di => {
+        const existIdx = order.placedItems.findIndex(pi => String(pi.id) === String(di.id) || pi.name === di.name);
+        if (existIdx >= 0) {
+          order.placedItems[existIdx].qty = (parseInt(order.placedItems[existIdx].qty) || 1) + (parseInt(di.qty) || 1);
+        } else {
+          order.placedItems.push({ ...di });
+        }
+      });
       order.items = order.placedItems;
       order.status = 'placed';
+      order.orderCode = order.orderCode || `PATEL_ORD_${tableId}_${Date.now().toString().slice(-6)}`;
+      order.lastOrderCode = order.orderCode;
+      order.totalAmount = order.placedItems.reduce((s, i) => s + ((parseFloat(i.price) || 0) * (parseInt(i.qty) || 1)), 0);
       order.draftItems = [];
       await setTableOrder(tableId, order);
       return order;

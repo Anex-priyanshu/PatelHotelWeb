@@ -531,15 +531,15 @@ app.post('/api/orders', async (req, res) => {
 
       existingOrder.placedItems = existingOrder.placedItems || [];
       validatedItems.forEach(vi => {
-        const existIdx = existingOrder.placedItems.findIndex(pi => pi.id === vi.id || pi.name === vi.name);
+        const existIdx = existingOrder.placedItems.findIndex(pi => (pi && vi && String(pi.id) === String(vi.id)) || (pi && vi && pi.name === vi.name));
         if (existIdx >= 0) {
-          existingOrder.placedItems[existIdx].qty += vi.qty;
+          existingOrder.placedItems[existIdx].qty = (parseInt(existingOrder.placedItems[existIdx].qty) || 0) + (parseInt(vi.qty) || 1);
         } else {
           existingOrder.placedItems.push(vi);
         }
       });
       existingOrder.items = existingOrder.placedItems;
-      existingOrder.totalAmount = existingOrder.placedItems.reduce((sum, it) => sum + (it.price * it.qty), 0);
+      existingOrder.totalAmount = existingOrder.placedItems.reduce((sum, it) => sum + ((parseFloat(it.price) || 0) * (parseInt(it.qty) || 1)), 0);
     }
 
     memoryOrders[cleanTableId] = existingOrder;
