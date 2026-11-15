@@ -473,7 +473,7 @@ function getTableKeyFamily(tableId) {
 }
 
 // ─── Table Clear Tombstone Engine ──────────────────────────────
-const TOMBSTONE_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes protection window
+const TOMBSTONE_EXPIRY_MS = 15 * 1000; // 15 seconds network transit window
 
 function getClearedTablesTombstones() {
   try {
@@ -553,29 +553,13 @@ function isTableTombstoned(tableId, incomingOrder = null) {
   const placedList = incomingOrder.placedItems || incomingOrder.items || [];
   const isActive = ['placed', 'preparing', 'ready', 'served', 'active'].includes(incomingOrder.status) && placedList.length > 0;
 
-  const ordTime = incomingOrder.updatedAt
-    ? (typeof incomingOrder.updatedAt === 'number' ? incomingOrder.updatedAt : new Date(incomingOrder.updatedAt).getTime())
-    : (incomingOrder.placedAt ? new Date(incomingOrder.placedAt).getTime() : 0);
-
-  if (isActive) {
-    // If order has placed items and was updated within 2 seconds of clear or after, accept it as fresh order
-    if (ordTime >= (maxClearedTime - 2000)) {
-      removeTableClearTombstone(tableId);
-      family.forEach(k => removeTableClearTombstone(k));
-      return false;
-    }
-  }
-
-  if (ordTime <= maxClearedTime) {
-    return true; // Tombstoned!
-  }
-
   if (isActive) {
     removeTableClearTombstone(tableId);
+    family.forEach(k => removeTableClearTombstone(k));
     return false;
   }
 
-  return true;
+  return false;
 }
 
 function getTableOrder(tableId) {
@@ -1059,19 +1043,6 @@ async function syncOrdersFromServer() {
           foundLocalKey = tId;
         }
 
-        // Tombstone check: If table was cleared, purge zombie
-        if (isTableTombstoned(tId, sOrd)) {
-          if (currentLocal || foundLocalKey) {
-            family.forEach(k => delete local[k]);
-            delete local[tId];
-            updated = true;
-          }
-          if (sOrd) {
-            fetch(`/api/orders/${encodeURIComponent(tId)}`, { method: 'DELETE' }).catch(() => { });
-          }
-          return;
-        }
-
         const serverItemsToCheck = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
         const hasActiveCloudOrder = sOrd && Array.isArray(serverItemsToCheck) && serverItemsToCheck.length > 0 &&
           ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status);
@@ -1103,6 +1074,13 @@ async function syncOrdersFromServer() {
             };
             updated = true;
           }
+        } else if (isTableTombstoned(tId, sOrd)) {
+          if (currentLocal || foundLocalKey) {
+            family.forEach(k => delete local[k]);
+            delete local[tId];
+            updated = true;
+          }
+          return;
         } else {
           // Cloud has NO active order for this table
           if (currentLocal && ['placed', 'preparing', 'ready', 'served', 'active', 'billed'].includes(currentLocal.status)) {

@@ -4548,7 +4548,25 @@
     window.getTableKeyFamily = getTableKeyFamily;
 
     // ─── Table Clear Tombstone Engine (Anti-Ghost Protection) ────────
-    const TOMBSTONE_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes protection window
+    const TOMBSTONE_EXPIRY_MS = 15 * 1000; // 15 seconds transit protection window
+
+    function cleanupStaleTombstones() {
+      try {
+        const raw = localStorage.getItem('patelhotel_cleared_tables');
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const now = Date.now();
+        const clean = {};
+        for (const k of Object.keys(parsed)) {
+          if (now - parsed[k] < TOMBSTONE_EXPIRY_MS) {
+            clean[k] = parsed[k];
+          }
+        }
+        localStorage.setItem('patelhotel_cleared_tables', JSON.stringify(clean));
+        window.__clearedTablesTombstones = clean;
+      } catch (e) {}
+    }
+    cleanupStaleTombstones();
 
     function getClearedTablesTombstones() {
       try {
@@ -4622,20 +4640,15 @@
 
       if (!incomingOrder) return true;
 
-      const ordTime = incomingOrder.updatedAt 
-        ? (typeof incomingOrder.updatedAt === 'number' ? incomingOrder.updatedAt : new Date(incomingOrder.updatedAt).getTime())
-        : (incomingOrder.placedAt ? new Date(incomingOrder.placedAt).getTime() : 0);
-
-      if (ordTime <= maxClearedTime) {
-        return true;
-      }
-
-      if (ordTime > maxClearedTime && ['placed', 'preparing', 'ready', 'served', 'active'].includes(incomingOrder.status)) {
+      const placedList = incomingOrder.placedItems || incomingOrder.items || [];
+      const isActive = ['placed', 'preparing', 'ready', 'served', 'active'].includes(incomingOrder.status) && placedList.length > 0;
+      if (isActive) {
         removeTableClearTombstone(tableId);
+        family.forEach(k => removeTableClearTombstone(k));
         return false;
       }
 
-      return true;
+      return false;
     }
     window.isTableTombstoned = isTableTombstoned;
 
@@ -7800,11 +7813,12 @@
         }
         if (!order) order = { status: 'empty', items: [] };
 
-        // Tombstone Check: If table was recently cleared, force clean Available state
-        const tombstoned = (typeof isTableTombstoned === 'function') ? isTableTombstoned(t.id, order) : false;
+        // Tombstone Check: If table has placed items, it is an active order
         const placed = order.placedItems || order.items || [];
+        const hasPlacedItems = Array.isArray(placed) && placed.length > 0;
+        const tombstoned = !hasPlacedItems && ((typeof isTableTombstoned === 'function') ? isTableTombstoned(t.id, order) : false);
         const isBilledOrEmpty = tombstoned || (order.status === 'empty' || order.status === 'billed' || order.status === 'ordering');
-        const effectiveStatus = (isBilledOrEmpty || placed.length === 0) ? 'empty' : (order.status || 'placed');
+        const effectiveStatus = (isBilledOrEmpty || !hasPlacedItems) ? 'empty' : (order.status || 'placed');
         const hasOrder = effectiveStatus !== 'empty';
 
         const subtotal = placed.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
@@ -8072,10 +8086,43 @@
 
     async function syncAndRenderAll(force = false) {
       if (typeof syncOrdersFromServer === 'function') {
-        await syncOrdersFromServer();
+        try { await syncOrdersFromServer(); } catch(e) {}
       }
 
-      const currentOrders = typeof getAllOrders === 'function' ? getAllOrders() : {};
+      let currentOrders = typeof getAllOrders === 'function' ? getAllOrders() : {};
+
+      // Authoritative Direct Cloud Orders Pull (Guarantees all live phone/web orders show immediately)
+      try {
+        const cRes = await fetch('/api/orders?_t=' + Date.now(), { cache: 'no-store' });
+        if (cRes.ok) {
+          const cloudData = await cRes.json();
+          if (cloudData && typeof cloudData === 'object' && !cloudData.error) {
+            let directUpdated = false;
+            for (const key of Object.keys(cloudData)) {
+              const sOrd = cloudData[key];
+              const placed = sOrd ? (sOrd.placedItems || sOrd.items || []) : [];
+              if (placed.length > 0 && ['placed', 'preparing', 'ready', 'served', 'active'].includes(sOrd.status)) {
+                const normKey = key.replace(/^T(\d{2})$/i, 'T-$1');
+                if (!currentOrders[normKey] || JSON.stringify(currentOrders[normKey].placedItems) !== JSON.stringify(placed) || currentOrders[normKey].status !== sOrd.status) {
+                  currentOrders[normKey] = {
+                    ...(currentOrders[normKey] || {}),
+                    ...sOrd,
+                    tableId: normKey,
+                    placedItems: placed,
+                    items: placed,
+                    status: sOrd.status === 'active' ? 'placed' : sOrd.status
+                  };
+                  directUpdated = true;
+                }
+              }
+            }
+            if (directUpdated && typeof saveAllOrders === 'function') {
+              saveAllOrders(currentOrders);
+            }
+          }
+        }
+      } catch (_) {}
+
       const newHash = computeOrdersHash(currentOrders);
 
       if (!isFirstSync && (newHash !== lastRenderedOrdersHash || force)) {
