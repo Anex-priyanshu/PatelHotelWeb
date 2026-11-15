@@ -370,15 +370,17 @@
       left: 260px !important;
       right: 0 !important;
       height: 64px !important;
+      min-height: 64px !important;
       z-index: 900 !important;
       background: linear-gradient(135deg, #4A0808, #2E0505) !important;
       border-bottom: 2px solid #A67C1E !important;
       box-shadow: 0 4px 20px rgba(74, 8, 8, 0.25) !important;
       display: flex !important;
       align-items: center !important;
-      padding: 0 28px !important;
+      padding: 0 20px !important;
       margin: 0 !important;
       box-sizing: border-box !important;
+      overflow: hidden !important;
     }
 
     .admin-nav-inner {
@@ -389,33 +391,86 @@
       max-width: 100% !important;
       padding: 0 !important;
       margin: 0 !important;
+      flex-wrap: nowrap !important;
+      gap: 10px !important;
+      overflow: hidden !important;
     }
 
-    @media (max-width: 1180px) {
-      .admin-nav {
-        padding: 0 12px !important;
-      }
-      #adminHeaderTitle {
-        font-size: 0.95rem !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        max-width: 200px !important;
-      }
-      #networkHeaderName, #posPrinterHeaderName {
-        display: none !important;
-      }
-      #networkStatusHeaderBtn, #posPrinterHeaderBtn {
-        padding: 4px 10px !important;
-      }
+    .admin-header-actions {
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      flex-wrap: nowrap !important;
+      flex-shrink: 0 !important;
     }
 
     #adminHeaderTitle {
       font-family: var(--font-title), serif !important;
-      font-size: 1.15rem !important;
+      font-size: 1.1rem !important;
       font-weight: 600 !important;
       color: #FFF8F0 !important;
       letter-spacing: 0.5px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      flex-shrink: 1 !important;
+      min-width: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+    }
+
+    #posPrinterHeaderName {
+      max-width: 85px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      display: inline-block !important;
+      vertical-align: middle !important;
+    }
+
+    @media (max-width: 1360px) {
+      .admin-nav {
+        padding: 0 12px !important;
+      }
+      .admin-header-actions {
+        gap: 6px !important;
+      }
+      #networkHeaderStatusText, #cloudDbHeaderStatusText, #posPrinterHeaderStatusText {
+        display: none !important;
+      }
+      #posPrinterHeaderName {
+        max-width: 70px !important;
+      }
+    }
+
+    @media (max-width: 1100px) {
+      .admin-nav {
+        padding: 0 8px !important;
+      }
+      #adminHeaderTitle {
+        font-size: 0.95rem !important;
+        max-width: 220px !important;
+      }
+      #networkHeaderName, #cloudDbHeaderName, #posPrinterHeaderName {
+        display: none !important;
+      }
+      .time-clock {
+        font-size: 0.95rem !important;
+      }
+      #networkStatusHeaderBtn, #cloudDbHeaderBtn, #posPrinterHeaderBtn {
+        padding: 4px 8px !important;
+      }
+    }
+
+    @media (max-width: 860px) {
+      #timeClock {
+        display: none !important;
+      }
+      #adminHeaderTitle {
+        max-width: 160px !important;
+        font-size: 0.88rem !important;
+      }
     }
 
     .time-clock {
@@ -2104,20 +2159,20 @@
   <!-- Fixed Top Header Bar -->
   <nav class="admin-nav">
     <div class="admin-nav-inner">
-      <div style="display:flex;align-items:center;gap:12px;">
-        <div id="adminHeaderTitle" style="font-family:var(--font-title),serif;font-size:1.1rem;font-weight:500;color:#FFF6E5;letter-spacing:0.5px;display:flex;align-items:center;gap:8px;">
-          <span style="color:#C9A84C;">●</span> Live Dining Floor &amp; POS Overview
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;flex-shrink:1;overflow:hidden;">
+        <div id="adminHeaderTitle">
+          <span style="color:#C9A84C;">●</span> 🪑 Live Dining Floor &amp; POS Overview
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-        <div class="live-badge">
+      <div class="admin-header-actions" id="adminHeaderActions">
+        <div class="live-badge" style="flex-shrink:0;">
           <div class="live-dot"></div>LIVE
         </div>
-        <div class="time-clock" id="timeClock"></div>
+        <div class="time-clock" id="timeClock" style="flex-shrink:0;"></div>
 
         <!-- Live Sync Now Pill Button -->
         <button id="headerSyncNowBtn" onclick="syncAndRenderAll(true); if(typeof showToast==='function') showToast('🔄 Tables &amp; Cloud synced live!', 'success')" class="table-action-btn"
-          style="padding:5px 12px;font-size:0.82rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:50px;transition:all 0.2s ease;"
+          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
           title="Click to force sync live dining tables with Cloud">
           <span>🔄</span>
           <span style="color:#FFF8E7;font-weight:600;">Sync</span>
@@ -2125,13 +2180,13 @@
 
         <!-- Live Network Connectivity Status & Diagnostics Pill Button -->
         <button id="networkStatusHeaderBtn" onclick="openNetworkStatusModal()" class="table-action-btn"
-          style="padding:5px 14px;font-size:0.82rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border-radius:50px;transition:all 0.2s ease;"
+          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
           title="Click to view Network & Cloud Connectivity Status">
-          <span style="display:inline-flex;align-items:center;gap:5px;">
-            <span id="networkHeaderIcon" style="font-size:0.95rem;">🌐</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">
+            <span id="networkHeaderIcon" style="font-size:0.9rem;">🌐</span>
             <span id="networkHeaderName" style="color:#FFF8E7;font-weight:600;white-space:nowrap;">Network</span>
           </span>
-          <span id="networkHeaderStatusPill" style="display:inline-flex;align-items:center;gap:4px;background:rgba(46,125,50,0.25);border:1px solid #4CAF50;color:#A5D6A7;padding:2px 8px;border-radius:20px;font-size:0.7rem;font-weight:600;letter-spacing:0.3px;">
+          <span id="networkHeaderStatusPill" style="display:inline-flex;align-items:center;gap:4px;background:rgba(46,125,50,0.25);border:1px solid #4CAF50;color:#A5D6A7;padding:2px 7px;border-radius:20px;font-size:0.68rem;font-weight:600;letter-spacing:0.3px;">
             <span id="networkHeaderStatusDot" style="width:6px;height:6px;border-radius:50%;background:#4CAF50;box-shadow:0 0 6px #4CAF50;display:inline-block;"></span>
             <span id="networkHeaderStatusText">Connected</span>
           </span>
@@ -2139,13 +2194,13 @@
 
         <!-- Live Cloud Database Connection Status Pill Button -->
         <button id="cloudDbHeaderBtn" onclick="openCloudDbModal()" class="table-action-btn"
-          style="padding:5px 14px;font-size:0.82rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border-radius:50px;transition:all 0.2s ease;"
+          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
           title="Click to view Cloud Database Connection Status & Sync Info">
-          <span style="display:inline-flex;align-items:center;gap:5px;">
-            <span id="cloudDbHeaderIcon" style="font-size:0.95rem;">☁️</span>
-            <span style="color:#FFF8E7;font-weight:600;white-space:nowrap;">Cloud DB</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">
+            <span id="cloudDbHeaderIcon" style="font-size:0.9rem;">☁️</span>
+            <span id="cloudDbHeaderName" style="color:#FFF8E7;font-weight:600;white-space:nowrap;">Cloud DB</span>
           </span>
-          <span id="cloudDbHeaderStatusPill" style="display:inline-flex;align-items:center;gap:4px;background:rgba(46,125,50,0.25);border:1px solid #4CAF50;color:#A5D6A7;padding:2px 8px;border-radius:20px;font-size:0.7rem;font-weight:600;letter-spacing:0.3px;">
+          <span id="cloudDbHeaderStatusPill" style="display:inline-flex;align-items:center;gap:4px;background:rgba(46,125,50,0.25);border:1px solid #4CAF50;color:#A5D6A7;padding:2px 7px;border-radius:20px;font-size:0.68rem;font-weight:600;letter-spacing:0.3px;">
             <span id="cloudDbHeaderStatusDot" style="width:6px;height:6px;border-radius:50%;background:#4CAF50;box-shadow:0 0 6px #4CAF50;display:inline-block;"></span>
             <span id="cloudDbHeaderStatusText">Connected</span>
           </span>
@@ -2153,13 +2208,13 @@
 
         <!-- Live Connected Printer Status & Manager Pill Button -->
         <button id="posPrinterHeaderBtn" onclick="openPosPrinterModal()" class="table-action-btn"
-          style="padding:5px 14px;font-size:0.82rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border-radius:50px;transition:all 0.2s ease;"
+          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
           title="Click to Manage Printer Connection & Status">
-          <span style="display:inline-flex;align-items:center;gap:5px;">
-            <span style="font-size:0.95rem;">🖨️</span>
-            <span id="posPrinterHeaderName" style="color:#FFF8E7;font-weight:600;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">System Printer</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">
+            <span style="font-size:0.9rem;">🖨️</span>
+            <span id="posPrinterHeaderName" style="color:#FFF8E7;font-weight:600;max-width:85px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle;">System Printer</span>
           </span>
-          <span id="posPrinterHeaderStatusPill" style="display:inline-flex;align-items:center;gap:4px;background:rgba(46,125,50,0.25);border:1px solid #4CAF50;color:#A5D6A7;padding:2px 8px;border-radius:20px;font-size:0.7rem;font-weight:600;letter-spacing:0.3px;">
+          <span id="posPrinterHeaderStatusPill" style="display:inline-flex;align-items:center;gap:4px;background:rgba(46,125,50,0.25);border:1px solid #4CAF50;color:#A5D6A7;padding:2px 7px;border-radius:20px;font-size:0.68rem;font-weight:600;letter-spacing:0.3px;">
             <span id="posPrinterHeaderStatusDot" style="width:6px;height:6px;border-radius:50%;background:#4CAF50;box-shadow:0 0 6px #4CAF50;display:inline-block;"></span>
             <span id="posPrinterHeaderStatusText">Connected</span>
           </span>
