@@ -1062,11 +1062,9 @@
        UNIVERSAL TACTILE CLICK ANIMATIONS & RIPPLE EFFECT SYSTEM
        Applies to ALL buttons, tabs, pills, cards, and interactive elements
        ══════════════════════════════════════════════════════════════════════ */
-    button:not(#adminPassEyeBtn):not(#toggleSettingPassBtn),
+    button:not(.pos-password-eye-btn):not(#adminPassEyeBtn):not(#toggleSettingPassBtn):not(#toggleSettingUserBtn):not(#toggleSettingPinBtn),
     .btn,
-    .admin-tab,
     .table-action-btn,
-    .admin-table-card,
     .dining-hall-select-card,
     .stat-card,
     .ds-emoji-opt,
@@ -1085,21 +1083,54 @@
                   background-color 0.2s ease !important;
     }
 
+    /* Professional Integrated Password Visibility Toggle Button */
+    .pos-password-eye-btn,
     #adminPassEyeBtn,
-    #toggleSettingPassBtn {
+    #toggleSettingPassBtn,
+    #toggleSettingUserBtn,
+    #toggleSettingPinBtn {
       position: absolute !important;
-      right: 12px !important;
+      right: 10px !important;
       top: 50% !important;
       transform: translateY(-50%) !important;
       z-index: 10 !important;
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      color: #8C6819 !important;
+      border-radius: 8px !important;
+      width: 32px !important;
+      height: 32px !important;
+      line-height: 1 !important;
+      box-shadow: none !important;
+      transition: color 0.15s ease, background 0.15s ease, transform 0.15s ease !important;
+    }
+    .pos-password-eye-btn:hover,
+    #adminPassEyeBtn:hover,
+    #toggleSettingPassBtn:hover,
+    #toggleSettingUserBtn:hover,
+    #toggleSettingPinBtn:hover {
+      background: rgba(201, 168, 76, 0.15) !important;
+      color: #7A1414 !important;
+      transform: translateY(-50%) scale(1.08) !important;
+    }
+    .pos-password-eye-btn:active,
+    #adminPassEyeBtn:active,
+    #toggleSettingPassBtn:active,
+    #toggleSettingUserBtn:active,
+    #toggleSettingPinBtn:active {
+      transform: translateY(-50%) scale(0.92) !important;
     }
 
     /* Spring-loaded physical button compression on active / click */
-    button:not(#adminPassEyeBtn):not(#toggleSettingPassBtn):active,
+    button:not(.pos-password-eye-btn):not(#adminPassEyeBtn):not(#toggleSettingPassBtn):not(#toggleSettingUserBtn):not(#toggleSettingPinBtn):active,
     .btn:active,
-    .admin-tab:active,
     .table-action-btn:active,
-    .admin-table-card:active,
     .dining-hall-select-card:active,
     .stat-card:active,
     .btn-pos-primary:active,
@@ -1427,15 +1458,23 @@
       }
     }
 
+    function getPasswordEyeSvg(isVisible) {
+      if (isVisible) {
+        // Eye Off (Currently visible, click to hide)
+        return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+      }
+      // Eye Open (Currently hidden, click to reveal)
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+    }
+
     function toggleSettingsPassVisibility(inputId, btnEl) {
       const inp = document.getElementById(inputId);
       if (!inp) return;
-      if (inp.type === 'password') {
-        inp.type = 'text';
-        if (btnEl) btnEl.textContent = '🙈';
-      } else {
-        inp.type = 'password';
-        if (btnEl) btnEl.textContent = '👁️';
+      const isCurrentlyPass = (inp.type === 'password');
+      inp.type = isCurrentlyPass ? 'text' : 'password';
+      if (btnEl) {
+        btnEl.innerHTML = getPasswordEyeSvg(isCurrentlyPass);
+        btnEl.title = isCurrentlyPass ? 'Hide value' : 'Show value';
       }
     }
 
@@ -1449,18 +1488,20 @@
 
       const isCurrentlyHidden = (pInp && pInp.type === 'password') || (uInp && uInp.type === 'password');
       const newType = isCurrentlyHidden ? 'text' : 'password';
-      const icon = isCurrentlyHidden ? '🙈' : '👁️';
+      const eyeHtml = getPasswordEyeSvg(isCurrentlyHidden);
 
       if (uInp) uInp.type = newType;
       if (pInp) pInp.type = newType;
       if (mInp) mInp.type = newType;
 
-      if (uBtn) uBtn.textContent = icon;
-      if (pBtn) pBtn.textContent = icon;
-      if (mBtn) mBtn.textContent = icon;
+      if (uBtn) { uBtn.innerHTML = eyeHtml; uBtn.title = isCurrentlyHidden ? 'Hide Username' : 'Show Username'; }
+      if (pBtn) { pBtn.innerHTML = eyeHtml; pBtn.title = isCurrentlyHidden ? 'Hide Password' : 'Show Password'; }
+      if (mBtn) { mBtn.innerHTML = eyeHtml; mBtn.title = isCurrentlyHidden ? 'Hide PIN' : 'Show PIN'; }
 
       if (btnEl) {
-        btnEl.innerHTML = isCurrentlyHidden ? '🙈 Hide All Credentials' : '👁️ View All Credentials';
+        btnEl.innerHTML = isCurrentlyHidden
+          ? `${getPasswordEyeSvg(true)} <span>Hide All Credentials</span>`
+          : `${getPasswordEyeSvg(false)} <span>View All Credentials</span>`;
       }
     }
 
@@ -2905,8 +2946,9 @@
                     style="font-size:0.9rem;font-weight:600;color:var(--maroon);margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                     <span style="display:flex;align-items:center;gap:6px;">🔐 Admin Portal Login &amp; Security Recovery Settings</span>
                     <button type="button" id="toggleAllCredsBtn" onclick="toggleAllCredentialsVisibility(this)"
-                      style="background:#FFF8ED;color:#B76E00;border:1.5px solid #A67C1E;padding:5px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
-                      👁️ View All Credentials
+                      style="background:#FFF8ED;color:#B76E00;border:1.5px solid #A67C1E;padding:6px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                      <span>View All Credentials</span>
                     </button>
                   </div>
 
@@ -2915,12 +2957,13 @@
                     <label style="font-size:0.83rem;font-weight:600;color:var(--maroon);">
                       Admin Panel Username <span style="font-size:0.75rem;color:#B76E00;font-weight:500;">(Supports special characters @#$% &amp; alphabets)</span>
                     </label>
-                    <div style="position:relative;display:flex;align-items:center;">
+                    <div style="position:relative;width:100%;display:flex;align-items:center;">
                       <input type="password" id="s-adminUsername" placeholder="Enter Admin Username..." value=""
-                        style="width:100%;box-sizing:border-box;padding:10px 44px 10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" required />
-                      <button type="button" id="toggleSettingUserBtn" onclick="toggleSettingsPassVisibility('s-adminUsername', this)"
-                        style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.15rem;padding:4px 6px;color:var(--maroon);opacity:0.8;line-height:1;"
-                        title="Show/Hide Username">👁️</button>
+                        style="width:100%;box-sizing:border-box;padding:10px 42px 10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" required />
+                      <button type="button" id="toggleSettingUserBtn" class="pos-password-eye-btn" onclick="toggleSettingsPassVisibility('s-adminUsername', this)"
+                        title="Show/Hide Username">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                      </button>
                     </div>
                   </div>
 
@@ -2929,12 +2972,13 @@
                     <label style="font-size:0.83rem;font-weight:600;color:var(--maroon);">
                       Admin Panel Password <span style="font-size:0.75rem;color:#2E7D32;font-weight:600;">(Supports 'admin' &amp; min 4+ characters)</span>
                     </label>
-                    <div style="position:relative;display:flex;align-items:center;">
+                    <div style="position:relative;width:100%;display:flex;align-items:center;">
                       <input type="password" id="s-adminPassword" placeholder="Enter Admin Password (min 4 chars)..." value=""
-                        minlength="4" style="width:100%;box-sizing:border-box;padding:10px 44px 10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" oninput="checkLivePassStrength(this.value)" required />
-                      <button type="button" id="toggleSettingPassBtn" onclick="toggleSettingsPassVisibility('s-adminPassword', this)"
-                        style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.15rem;padding:4px 6px;color:var(--maroon);opacity:0.8;line-height:1;"
-                        title="Show/Hide Password">👁️</button>
+                        minlength="4" style="width:100%;box-sizing:border-box;padding:10px 42px 10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" oninput="checkLivePassStrength(this.value)" required />
+                      <button type="button" id="toggleSettingPassBtn" class="pos-password-eye-btn" onclick="toggleSettingsPassVisibility('s-adminPassword', this)"
+                        title="Show/Hide Password">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                      </button>
                     </div>
                     <!-- Live Password Strength Meter -->
                     <div style="margin-top:6px;display:flex;align-items:center;gap:10px;">
@@ -2951,13 +2995,14 @@
                     <label style="font-size:0.83rem;font-weight:600;color:var(--maroon);">
                       Master Security Recovery Key / PIN <span style="font-size:0.75rem;color:#1565C0;font-weight:600;">(EXACTLY 4 Characters e.g. @d12)</span>
                     </label>
-                    <div style="position:relative;display:flex;align-items:center;">
+                    <div style="position:relative;width:100%;display:flex;align-items:center;">
                       <input type="password" id="s-adminMasterPin" placeholder="Enter 4-Digit Master Key..." value=""
-                        maxlength="4" minlength="4" style="width:100%;box-sizing:border-box;padding:10px 44px 10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.95rem;font-weight:600;letter-spacing:2px;color:#2C1400;outline:none;"
+                        maxlength="4" minlength="4" style="width:100%;box-sizing:border-box;padding:10px 42px 10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.95rem;font-weight:600;letter-spacing:2px;color:#2C1400;outline:none;"
                         oninput="this.value=this.value.slice(0,4);checkLiveMasterPinStrength(this.value)" required />
-                      <button type="button" id="toggleSettingPinBtn" onclick="toggleSettingsPassVisibility('s-adminMasterPin', this)"
-                        style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.15rem;padding:4px 6px;color:var(--maroon);opacity:0.8;line-height:1;"
-                        title="Show/Hide PIN">👁️</button>
+                      <button type="button" id="toggleSettingPinBtn" class="pos-password-eye-btn" onclick="toggleSettingsPassVisibility('s-adminMasterPin', this)"
+                        title="Show/Hide PIN">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                      </button>
                     </div>
                     <!-- Live Master Key Length Indicator -->
                     <div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;font-size:0.76rem;">
@@ -13360,10 +13405,11 @@ function hideSaveSuccessPopup() {
       const pBtn = document.getElementById('toggleSettingPassBtn');
       const mBtn = document.getElementById('toggleSettingPinBtn');
       const allBtn = document.getElementById('toggleAllCredsBtn');
-      if (uBtn) uBtn.textContent = '👁️';
-      if (pBtn) pBtn.textContent = '👁️';
-      if (mBtn) mBtn.textContent = '👁️';
-      if (allBtn) allBtn.innerHTML = '👁️ View All Credentials';
+      const eyeIconSvg = typeof getPasswordEyeSvg === 'function' ? getPasswordEyeSvg(false) : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+      if (uBtn) { uBtn.innerHTML = eyeIconSvg; uBtn.title = 'Show/Hide Username'; }
+      if (pBtn) { pBtn.innerHTML = eyeIconSvg; pBtn.title = 'Show/Hide Password'; }
+      if (mBtn) { mBtn.innerHTML = eyeIconSvg; mBtn.title = 'Show/Hide PIN'; }
+      if (allBtn) allBtn.innerHTML = `${eyeIconSvg} <span>View All Credentials</span>`;
 
       if (typeof checkLivePassStrength === 'function') checkLivePassStrength(creds.pass || 'admin');
       if (typeof checkLiveMasterPinStrength === 'function') checkLiveMasterPinStrength(creds.masterPin || '8923');
@@ -13943,15 +13989,23 @@ function hideSaveSuccessPopup() {
       }
     }
 
+    function getPasswordEyeSvg(isVisible) {
+      if (isVisible) {
+        // Eye Off (Currently visible, click to hide)
+        return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+      }
+      // Eye Open (Currently hidden, click to reveal)
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+    }
+
     function toggleSettingsPassVisibility(inputId, btnEl) {
       const inp = document.getElementById(inputId);
       if (!inp) return;
-      if (inp.type === 'password') {
-        inp.type = 'text';
-        if (btnEl) btnEl.textContent = '🙈';
-      } else {
-        inp.type = 'password';
-        if (btnEl) btnEl.textContent = '👁️';
+      const isCurrentlyPass = (inp.type === 'password');
+      inp.type = isCurrentlyPass ? 'text' : 'password';
+      if (btnEl) {
+        btnEl.innerHTML = getPasswordEyeSvg(isCurrentlyPass);
+        btnEl.title = isCurrentlyPass ? 'Hide value' : 'Show value';
       }
     }
 
@@ -13965,18 +14019,20 @@ function hideSaveSuccessPopup() {
 
       const isCurrentlyHidden = (pInp && pInp.type === 'password') || (uInp && uInp.type === 'password');
       const newType = isCurrentlyHidden ? 'text' : 'password';
-      const icon = isCurrentlyHidden ? '🙈' : '👁️';
+      const eyeHtml = getPasswordEyeSvg(isCurrentlyHidden);
 
       if (uInp) uInp.type = newType;
       if (pInp) pInp.type = newType;
       if (mInp) mInp.type = newType;
 
-      if (uBtn) uBtn.textContent = icon;
-      if (pBtn) pBtn.textContent = icon;
-      if (mBtn) mBtn.textContent = icon;
+      if (uBtn) { uBtn.innerHTML = eyeHtml; uBtn.title = isCurrentlyHidden ? 'Hide Username' : 'Show Username'; }
+      if (pBtn) { pBtn.innerHTML = eyeHtml; pBtn.title = isCurrentlyHidden ? 'Hide Password' : 'Show Password'; }
+      if (mBtn) { mBtn.innerHTML = eyeHtml; mBtn.title = isCurrentlyHidden ? 'Hide PIN' : 'Show PIN'; }
 
       if (btnEl) {
-        btnEl.innerHTML = isCurrentlyHidden ? '🙈 Hide All Credentials' : '👁️ View All Credentials';
+        btnEl.innerHTML = isCurrentlyHidden
+          ? `${getPasswordEyeSvg(true)} <span>Hide All Credentials</span>`
+          : `${getPasswordEyeSvg(false)} <span>View All Credentials</span>`;
       }
     }
 
