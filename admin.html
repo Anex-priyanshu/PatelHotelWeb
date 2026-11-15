@@ -2206,6 +2206,14 @@
             <span id="posPrinterHeaderStatusText">Connected</span>
           </span>
         </button>
+
+        <!-- Live Voice Order Speaker Status & Test Pill Button -->
+        <button id="headerVoiceAlertBtn" onclick="toggleVoiceAnnouncementOrTest()" class="table-action-btn"
+          style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #4CAF50;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
+          title="Click to Test Table Voice Announcement (AC / Non-AC)">
+          <span id="headerVoiceStatusIcon" style="font-size:0.9rem;">🔊</span>
+          <span id="headerVoiceStatusText" style="color:#A5D6A7;font-weight:600;white-space:nowrap;">Voice: ON</span>
+        </button>
       </div>
     </div>
   </nav>
@@ -2824,6 +2832,57 @@
                     <input type="file" id="backupFileInput" accept=".csv,.json" style="display:none;"
                       onchange="handleImportBackup(event)" />
                   </label>
+                </div>
+              </div>
+
+              <!-- ─── CARD 4: 🔊 LIVE VOICE ORDER ANNOUNCEMENT SETTINGS ─── -->
+              <div
+                style="background:#FFF9F2;border:1.5px solid #A67C1E;padding:24px;border-radius:16px;box-shadow:0 4px 16px rgba(166,124,30,0.06);margin-bottom:28px;">
+                <div
+                  style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+                  <div>
+                    <h3
+                      style="font-family:var(--font-display);color:var(--maroon);margin:0;font-size:1.3rem;font-weight:600;display:flex;align-items:center;gap:10px;">
+                      🔊 Live Table Voice Order Announcements (Voice Speaker)
+                    </h3>
+                    <p style="font-size:0.83rem;color:var(--text-light);margin:4px 0 0;font-weight:500;">
+                      When a new order is received, the system automatically speaks out the table number and section (AC or Non-AC) through your PC speakers.
+                    </p>
+                  </div>
+                  <span
+                    style="font-size:0.75rem;font-weight:600;background:rgba(76,175,80,0.18);color:#2E7D32;border: 1.5px solid #4CAF50;padding:4px 12px;border-radius:20px;">
+                    🎙️ SMART VOICE TTS
+                  </span>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:16px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:14px 18px;flex-wrap:wrap;gap:12px;">
+                    <div>
+                      <div style="font-weight:600;color:var(--maroon);font-size:0.95rem;">Enable Automatic Voice Announcements</div>
+                      <div style="font-size:0.8rem;color:var(--text-light);">Speaks table section &amp; number on every incoming order</div>
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--maroon);">
+                      <input type="checkbox" id="voiceAnnounceToggle" onchange="setVoiceAnnouncementEnabled(this.checked)" checked
+                        style="width:20px;height:20px;accent-color:#2E7D32;cursor:pointer;" />
+                      <span>Voice Speaker ON</span>
+                    </label>
+                  </div>
+
+                  <div style="background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:16px 18px;">
+                    <div style="font-weight:600;color:var(--maroon);font-size:0.92rem;margin-bottom:8px;">Live Announcement Phrase Format:</div>
+                    <div style="font-size:0.86rem;color:#333;margin-bottom:14px;line-height:1.6;">
+                      • <strong>AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"AC Table 4 se order aaya hai"</code><br/>
+                      • <strong>Non-AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"Non AC Table 2 se order aaya hai"</code>
+                    </div>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                      <button type="button" class="btn btn-gold" onclick="testOrderVoiceAnnouncement('ac')" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;">
+                        🔊 Test AC Voice ("AC Table 4")
+                      </button>
+                      <button type="button" class="btn btn-outline" onclick="testOrderVoiceAnnouncement('nonac')" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;border:1.5px solid #A67C1E;color:var(--maroon);background:#fff;">
+                        🔊 Test Non-AC Voice ("Non AC Table 2")
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -8133,7 +8192,225 @@
           adminAudioUnlocked = true;
         }).catch(() => { });
       }
+      initSpeechEngine();
     }
+
+    // ─── Real-Time Table Voice Order Announcement Engine (SpeechSynthesis) ───
+    let speechVoiceCache = [];
+    let isSpeakingAnnouncement = false;
+    const speechAnnouncementQueue = [];
+
+    function initSpeechEngine() {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        speechVoiceCache = window.speechSynthesis.getVoices() || [];
+        if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+          window.speechSynthesis.onvoiceschanged = () => {
+            speechVoiceCache = window.speechSynthesis.getVoices() || [];
+          };
+        }
+      } catch (_) {}
+    }
+
+    function getBestIndianVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      if (!speechVoiceCache || speechVoiceCache.length === 0) {
+        try { speechVoiceCache = window.speechSynthesis.getVoices() || []; } catch (_) {}
+      }
+      const list = speechVoiceCache || [];
+      if (!list.length) return null;
+
+      // 1. Look for Indian Hindi voices (hi-IN, hi_IN, Google हिन्दी, Microsoft Swara/Madhur, etc.)
+      const hindi = list.find(v => v.lang && (v.lang.toLowerCase().replace('_', '-').includes('hi-in') || v.lang.toLowerCase().startsWith('hi')));
+      if (hindi) return hindi;
+
+      // 2. Look for Indian English voices (en-IN, en_IN, Neerja, Prabhat, etc.)
+      const indianEn = list.find(v => (v.lang && v.lang.toLowerCase().replace('_', '-').includes('en-in')) || (v.name && v.name.toLowerCase().includes('india')));
+      if (indianEn) return indianEn;
+
+      // 3. Fallback to default or any English voice
+      return list.find(v => v.default) || list.find(v => v.lang && v.lang.toLowerCase().startsWith('en')) || list[0];
+    }
+
+    function isVoiceAnnouncementEnabled() {
+      try {
+        return localStorage.getItem('patelhotel_voice_announce_enabled') !== 'false';
+      } catch (_) {
+        return true;
+      }
+    }
+
+    function setVoiceAnnouncementEnabled(enabled) {
+      try {
+        localStorage.setItem('patelhotel_voice_announce_enabled', enabled ? 'true' : 'false');
+      } catch (_) {}
+      updateVoiceHeaderButtonUI();
+    }
+
+    function updateVoiceHeaderButtonUI() {
+      const btn = document.getElementById('headerVoiceAlertBtn');
+      const textSpan = document.getElementById('headerVoiceStatusText');
+      const iconSpan = document.getElementById('headerVoiceStatusIcon');
+      const toggleInput = document.getElementById('voiceAnnounceToggle');
+      const enabled = isVoiceAnnouncementEnabled();
+      if (btn) {
+        btn.style.borderColor = enabled ? '#4CAF50' : '#A67C1E';
+      }
+      if (textSpan) {
+        textSpan.textContent = enabled ? 'Voice: ON' : 'Voice: MUTE';
+        textSpan.style.color = enabled ? '#A5D6A7' : '#FFE082';
+      }
+      if (iconSpan) {
+        iconSpan.textContent = enabled ? '🔊' : '🔇';
+      }
+      if (toggleInput) {
+        toggleInput.checked = enabled;
+      }
+    }
+
+    function toggleVoiceAnnouncementOrTest() {
+      unlockAdminAudio();
+      initSpeechEngine();
+      testOrderVoiceAnnouncement('ac');
+    }
+    window.toggleVoiceAnnouncementOrTest = toggleVoiceAnnouncementOrTest;
+
+    function resolveTableSectionAndNumber(tableId, order = null) {
+      const raw = String(tableId || (order && order.tableId) || '').trim();
+      const upper = raw.toUpperCase();
+
+      if (upper.includes('COUNTER') || upper.includes('PARCEL')) {
+        return { section: 'Counter', number: 'Parcel', speechText: 'Counter Parcel se order aaya hai' };
+      }
+
+      const numMatch = raw.match(/\d+/);
+      const num = numMatch ? parseInt(numMatch[0], 10) : '';
+      const numPadded = num !== '' ? (num < 10 ? '0' + num : '' + num) : '';
+
+      let isAc = false;
+      let isNonAc = false;
+      let customSection = '';
+
+      if (order) {
+        if (order.isAc === true || order.hall === 'ac' || order.section === 'ac') isAc = true;
+        else if (order.isAc === false || order.hall === 'nonac' || order.section === 'nonac') isNonAc = true;
+        else if (order.sectionName || order.hallName) customSection = order.sectionName || order.hallName;
+      }
+
+      if (!isAc && !isNonAc && !customSection) {
+        if (upper.startsWith('AC') || upper.includes('AC')) {
+          isAc = true;
+        } else if (upper.startsWith('T') || upper.startsWith('NON') || upper.includes('NON-AC')) {
+          isNonAc = true;
+        } else if (typeof getCustomDiningSections === 'function') {
+          const customSecs = getCustomDiningSections();
+          for (const sec of customSecs) {
+            if (sec.prefix && upper.startsWith(sec.prefix.toUpperCase())) {
+              customSection = sec.name || 'Dining';
+              break;
+            }
+          }
+        }
+      }
+
+      if (!isAc && !isNonAc && !customSection) {
+        const orders = (typeof getAllOrders === 'function') ? getAllOrders() : {};
+        if (num !== '' && (orders['AC' + num] || orders['AC-' + num] || orders['AC-' + numPadded])) {
+          isAc = true;
+        } else {
+          isNonAc = true;
+        }
+      }
+
+      let secLabel = 'Non AC';
+      if (isAc) secLabel = 'AC';
+      else if (customSection) secLabel = customSection;
+
+      const displayNum = num !== '' ? num : raw;
+      const speechText = secLabel + ' Table ' + displayNum + ' se order aaya hai';
+      return { section: secLabel, number: displayNum, speechText };
+    }
+    window.resolveTableSectionAndNumber = resolveTableSectionAndNumber;
+
+    function speakOrderAnnouncement(tableId, order = null, force = false) {
+      if (!('speechSynthesis' in window)) return;
+      if (!force && !isVoiceAnnouncementEnabled()) return;
+
+      try {
+        const info = resolveTableSectionAndNumber(tableId, order);
+        const text = info.speechText;
+
+        speechAnnouncementQueue.push(text);
+        processNextSpeechAnnouncement();
+      } catch (e) {
+        console.warn('speakOrderAnnouncement error:', e);
+      }
+    }
+    window.speakOrderAnnouncement = speakOrderAnnouncement;
+
+    function processNextSpeechAnnouncement() {
+      if (isSpeakingAnnouncement || speechAnnouncementQueue.length === 0) return;
+      if (!('speechSynthesis' in window)) return;
+
+      const text = speechAnnouncementQueue.shift();
+      isSpeakingAnnouncement = true;
+
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        const bestVoice = getBestIndianVoice();
+        if (bestVoice) {
+          utterance.voice = bestVoice;
+          if (bestVoice.lang) utterance.lang = bestVoice.lang;
+        } else {
+          utterance.lang = 'hi-IN';
+        }
+
+        utterance.rate = 0.92;
+        utterance.pitch = 1.0;
+        utterance.volume = 1.0;
+
+        utterance.onend = () => {
+          isSpeakingAnnouncement = false;
+          setTimeout(processNextSpeechAnnouncement, 300);
+        };
+        utterance.onerror = (e) => {
+          console.warn('Utterance error:', e);
+          isSpeakingAnnouncement = false;
+          setTimeout(processNextSpeechAnnouncement, 200);
+        };
+
+        // Delay 650ms after chime bell completes so bell and voice do not overlap
+        setTimeout(() => {
+          try {
+            window.speechSynthesis.speak(utterance);
+          } catch (err) {
+            isSpeakingAnnouncement = false;
+            setTimeout(processNextSpeechAnnouncement, 200);
+          }
+        }, 650);
+
+      } catch (err) {
+        console.warn('SpeechSynthesis speak failed:', err);
+        isSpeakingAnnouncement = false;
+      }
+    }
+
+    function testOrderVoiceAnnouncement(sectionType = 'ac') {
+      unlockAdminAudio();
+      playOrderBellSound();
+      const testTid = sectionType === 'ac' ? 'AC4' : 'T-02';
+      const testOrder = { tableId: testTid, isAc: sectionType === 'ac' };
+      const info = resolveTableSectionAndNumber(testTid, testOrder);
+      if (typeof showToast === 'function') {
+        showToast('🔊 Speaking: "' + info.speechText + '"', 'info');
+      }
+      speakOrderAnnouncement(testTid, testOrder, true);
+    }
+    window.testOrderVoiceAnnouncement = testOrderVoiceAnnouncement;
+    window.setVoiceAnnouncementEnabled = setVoiceAnnouncementEnabled;
+    window.isVoiceAnnouncementEnabled = isVoiceAnnouncementEnabled;
 
     // Unlock audio hardware on initial admin interaction
     ['click', 'touchstart', 'keydown', 'pointerdown'].forEach(evt => {
@@ -8223,7 +8500,7 @@
       }
     });
 
-    function triggerNewOrderNotification(tableId, amount) {
+    function triggerNewOrderNotification(tableId, amount, order = null) {
       if (typeof recordSecurityAuditLog === 'function') {
         recordSecurityAuditLog(
           'ORDER_PLACED',
@@ -8235,8 +8512,11 @@
         );
       }
       playOrderBellSound();
+      speakOrderAnnouncement(tableId, order);
       triggerBackgroundTabAlert(tableId, amount);
-      showToast(`🔔 NEW ORDER PLACED! Table ${tableId} (₹${amount})`, 'success');
+
+      const info = resolveTableSectionAndNumber(tableId, order);
+      showToast(`🔔 NEW ORDER: ${info.section} Table ${info.number} (₹${amount})`, 'success');
 
       // Interactive Banner Popup
       let banner = document.getElementById('newOrderBanner');
@@ -8269,7 +8549,7 @@
     <div style="font-size:2rem;">🔔</div>
     <div>
       <div style="font-size:1.05rem;font-weight: 500;">NEW ORDER RECEIVED!</div>
-      <div style="font-size:0.88rem;opacity:0.95;margin-top:2px;">Table ${tableId} • Total: ₹${amount}</div>
+      <div style="font-size:0.88rem;opacity:0.95;margin-top:2px;">${info.section} Table ${info.number} • Total: ₹${amount}</div>
     </div>
     <button onclick="document.getElementById('newOrderBanner').remove(); openTableModal('${tableId}');" style="background:#fff;color:#E65100;border:none;padding:8px 16px;border-radius:20px;font-weight: 500;cursor:pointer;margin-left:10px;">
       View Order ➔
@@ -8282,8 +8562,8 @@
       // System Desktop Notification (triggers native OS banner even when browser is minimized)
       if ("Notification" in window && Notification.permission === "granted") {
         try {
-          const n = new Notification(`🔔 NEW ORDER PLACED! (Table ${tableId})`, {
-            body: `Table ${tableId} placed a new order (Total: ₹${amount}). Click to open Admin.`,
+          const n = new Notification(`🔔 NEW ORDER PLACED! (${info.section} Table ${info.number})`, {
+            body: `${info.section} Table ${info.number} placed a new order (Total: ₹${amount}). Click to open Admin.`,
             icon: "logo.png",
             tag: `order-${tableId}-${Date.now()}`,
             requireInteraction: true
@@ -8398,7 +8678,7 @@
             if (!prev || prev.status !== curr.status || prevItemsCount !== currItemsCount) {
               const subtotal = placedList.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
               const total = Math.round(subtotal);
-              triggerNewOrderNotification(tId, total);
+              triggerNewOrderNotification(tId, total, curr);
             }
           }
         });
@@ -12489,6 +12769,7 @@ function hideSaveSuccessPopup() {
       if (typeof checkLiveMasterPinStrength === 'function') checkLiveMasterPinStrength(creds.masterPin || '8923');
 
       if (typeof updateGoogleAuthUIState === 'function') updateGoogleAuthUIState();
+      if (typeof updateVoiceHeaderButtonUI === 'function') updateVoiceHeaderButtonUI();
     }
 
     function updateGoogleAuthUIState() {
