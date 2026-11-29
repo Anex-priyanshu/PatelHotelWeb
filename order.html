@@ -2247,13 +2247,10 @@
               }
 
               items.forEach(item => {
-                const draftItem = draftItemsList.find(i => i && i.id === item.id);
-                const placedItem = (order.placedItems || []).find(i => i && i.id === item.id);
                 const draftItem = draftItemsList.find(i => i && String(i.id) === String(item.id));
                 const placedItemsMatching = (order.placedItems || []).filter(i => i && String(i.id) === String(item.id));
                 const placedQty = placedItemsMatching.reduce((s, i) => s + (parseInt(i.qty) || 1), 0);
                 const inDraft = !!draftItem;
-                const isPlaced = !!placedItem;
                 const isPlaced = placedQty > 0;
                 const qty = draftItem ? draftItem.qty : 0;
                 const displayPrice = getItemPrice(item, TABLE_ID);
@@ -2325,8 +2322,7 @@
 
             function changeQty(itemId, delta) {
               const order = getTableOrder(TABLE_ID);
-              const draftItem = (order.draftItems || []).find(i => i.id === itemId);
-              const draftItem = (order.draftItems || []).find(i => String(i.id) === String(itemId));
+              const draftItem = (order.draftItems || []).find(i => i && String(i.id) === String(itemId));
               if (draftItem) {
                 updateItemQty(TABLE_ID, itemId, draftItem.qty + delta);
                 renderItems();
@@ -2729,18 +2725,22 @@
 
             function checkAndWipeClearedTableCart() {
               const currOrd = getTableOrder(TABLE_ID);
-              // If order was billed or table was cleared (order deleted from server), redirect old user
-              if (currOrd && currOrd.status === 'billed') {
-                if (typeof unbindDeviceFromTable === 'function') unbindDeviceFromTable(TABLE_ID);
-                try {
-                  const allOrders = getAllOrders();
-                  delete allOrders[TABLE_ID];
-                  delete allOrders[TABLE_ID.toLowerCase()];
-                  delete allOrders[TABLE_ID.toUpperCase()];
-                  saveAllOrders(allOrders);
-                } catch (e) { }
-                // Force redirect old customer to home page
-                window.location.href = 'index.html';
+              const isTomb = (typeof isTableTombstoned === 'function') && isTableTombstoned(TABLE_ID);
+              // If order was billed or table was cleared (order deleted from server), notify customer
+              if ((currOrd && currOrd.status === 'billed') || isTomb) {
+                if (typeof triggerCustomerSessionExpiry === 'function') {
+                  triggerCustomerSessionExpiry();
+                } else {
+                  if (typeof unbindDeviceFromTable === 'function') unbindDeviceFromTable(TABLE_ID);
+                  try {
+                    const allOrders = getAllOrders();
+                    delete allOrders[TABLE_ID];
+                    delete allOrders[TABLE_ID.toLowerCase()];
+                    delete allOrders[TABLE_ID.toUpperCase()];
+                    saveAllOrders(allOrders);
+                  } catch (e) { }
+                  window.location.href = 'index.html?session_cleared=1&table=' + encodeURIComponent(TABLE_ID);
+                }
                 return;
               }
             }
@@ -2795,22 +2795,25 @@
                 const hasActiveNow = currOrd && currOrd.placedItems && currOrd.placedItems.length > 0 && ['placed', 'preparing', 'ready', 'served'].includes(currOrd.status);
                 const isTomb = (typeof isTableTombstoned === 'function') && isTableTombstoned(TABLE_ID);
 
-                if (_hadActivePlacedOrder && !hasActiveNow) {
-                  if (_hadActivePlacedOrder && !hasActiveNow && (isTomb || (currOrd && currOrd.status === 'billed'))) {
-                    // Table was cleared/billed by Admin — force redirect old customer's browser
+                if (hasActiveNow) {
+                  _hadActivePlacedOrder = true;
+                } else if (_hadActivePlacedOrder && (isTomb || (currOrd && currOrd.status === 'billed') || !currOrd || currOrd.status === 'empty')) {
+                  // Table was cleared/billed by Admin — show session expired modal or redirect
+                  _hadActivePlacedOrder = false;
+                  if (typeof triggerCustomerSessionExpiry === 'function') {
+                    triggerCustomerSessionExpiry();
+                  } else {
                     if (typeof unbindDeviceFromTable === 'function') unbindDeviceFromTable(TABLE_ID);
                     try {
                       const allOrders = getAllOrders();
                       delete allOrders[TABLE_ID];
                       saveAllOrders(allOrders);
                     } catch (e) { }
-                    window.location.href = 'index.html';
-                    return;
+                    window.location.href = 'index.html?session_cleared=1&table=' + encodeURIComponent(TABLE_ID);
                   }
-
-                  // Update tracking flag
-                  if (hasActiveNow) _hadActivePlacedOrder = true;
-                } catch (e) { }
+                  return;
+                }
+              } catch (e) { }
               }, 3000);
           </script>
 </body>
