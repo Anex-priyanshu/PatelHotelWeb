@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#4A0808" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
@@ -31,12 +31,11 @@
   <!-- SheetJS Excel Library for Menu Excel Import/Export -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- CryptoJS for AES-256 End-to-End Encryption (E2EE) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.1.1/crypto-js.min.js"></script>
   <!-- JSZip for Bulk Table QR Download -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="jszip.min.js"></script>
   <script>
-    var PatelCrypto = window.PatelCrypto || (function () {
+    const adminFieldCrypto = window.PatelCrypto || (function () {
       // Obfuscated 50-Char Passphrases (Base64 Memory Encrypted)
       const OBF_APK_KEY_B64 = "UDR0M0xIMHQzbF9BcGtfRTJFRV81MENoYXJfU3VwZXJTZWN1cmVfS2V5XzIwMjZfUFJP";
       const OBF_ADMIN_KEY_B64 = "UDR0M0xIMHQzbF9BZG0xbF9FMkVFXzUwQ2hhcl9TdXBlclNlY3VyZV9LZXlfMjAyNl9QUg==";
@@ -1212,7 +1211,7 @@
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
       will-change: scroll-position !important;
-      overscroll-behavior: contain !important;
+      overscroll-behavior-x: contain;
       -webkit-overflow-scrolling: touch !important;
       scroll-behavior: smooth;
       padding: 10px 8px 16px 4px !important;
@@ -1243,7 +1242,7 @@
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
       will-change: scroll-position !important;
-      overscroll-behavior: contain !important;
+      overscroll-behavior-x: contain;
       -webkit-overflow-scrolling: touch !important;
       padding: 8px 6px 14px 2px !important;
       box-sizing: border-box !important;
@@ -1252,7 +1251,7 @@
     #mb-cart-items {
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
-      overscroll-behavior: contain !important;
+      overscroll-behavior-x: contain;
       -webkit-overflow-scrolling: touch !important;
     }
 
@@ -1260,7 +1259,7 @@
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
       will-change: scroll-position !important;
-      overscroll-behavior: contain !important;
+      overscroll-behavior-x: contain;
       -webkit-overflow-scrolling: touch !important;
       padding: 8px 4px 16px 4px !important;
       box-sizing: border-box !important;
@@ -1285,7 +1284,7 @@
     #adminMenuGrid {
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
-      overscroll-behavior: contain !important;
+      overscroll-behavior-x: contain;
       -webkit-overflow-scrolling: touch !important;
       padding: 8px 4px 16px 4px !important;
       box-sizing: border-box !important;
@@ -1307,14 +1306,14 @@
     #activeOrdersList {
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
-      overscroll-behavior: contain !important;
+      overscroll-behavior-x: contain;
       -webkit-overflow-scrolling: touch !important;
     }
 
     #qrCodesGrid {
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
-      overscroll-behavior: contain !important;
+      overscroll-behavior-x: contain;
       -webkit-overflow-scrolling: touch !important;
     }
 
@@ -1404,6 +1403,9 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="admin-workspace.css" />
+  <link rel="stylesheet" href="admin-floor.css" />
+  <script src="admin-floor.js"></script>
 </head>
 
 <body>
@@ -1904,22 +1906,6 @@
     }
 
     /* ─── Luxury POS Terminal Scripts ────────────────────────────── */
-    function updateRememberDeviceUi(input) {
-      const track = document.getElementById('adminRememberToggleTrack');
-      const thumb = document.getElementById('adminRememberToggleThumb');
-      if (!track || !thumb) return;
-      if (input.checked) {
-        track.style.background = 'linear-gradient(135deg, #C9A84C, #FFE082)';
-        track.style.borderColor = '#FFE082';
-        thumb.style.transform = 'translateX(16px)';
-        thumb.style.background = '#1A0404';
-      } else {
-        track.style.background = 'rgba(255,255,255,0.12)';
-        track.style.borderColor = 'rgba(201,168,76,0.35)';
-        thumb.style.transform = 'translateX(0)';
-        thumb.style.background = '#FFE082';
-      }
-    }
 
     document.addEventListener('DOMContentLoaded', checkAdminTabAuth);
   </script>
@@ -1937,7 +1923,8 @@
       justify-content: center;
       padding: 16px;
       box-sizing: border-box;
-      overflow: hidden !important;
+      overflow-x: hidden;
+      overflow-y: auto;
       height: 100vh !important;
       max-height: 100vh !important;
     }
@@ -2112,33 +2099,9 @@
   </style>
 
   <div id="adminPanelAuthModal" class="pos-terminal-overlay">
-    <!-- Royal Framing Corner Brackets -->
-    <div style="position:fixed;top:20px;left:20px;width:70px;height:70px;border-top:2px solid rgba(201,168,76,0.35);border-left:2px solid rgba(201,168,76,0.35);border-top-left-radius:10px;pointer-events:none;z-index:5;"></div>
-    <div style="position:fixed;top:20px;right:20px;width:70px;height:70px;border-top:2px solid rgba(201,168,76,0.35);border-right:2px solid rgba(201,168,76,0.35);border-top-right-radius:10px;pointer-events:none;z-index:5;"></div>
-    <div style="position:fixed;bottom:20px;left:20px;width:70px;height:70px;border-bottom:2px solid rgba(201,168,76,0.35);border-left:2px solid rgba(201,168,76,0.35);border-bottom-left-radius:10px;pointer-events:none;z-index:5;"></div>
-    <div style="position:fixed;bottom:20px;right:20px;width:70px;height:70px;border-bottom:2px solid rgba(201,168,76,0.35);border-right:2px solid rgba(201,168,76,0.35);border-bottom-right-radius:10px;pointer-events:none;z-index:5;"></div>
 
-    <!-- Matching Patel Hotel Golden Crest Watermark -->
-    <div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:680px;height:680px;max-width:90vw;max-height:90vh;pointer-events:none;background:url('hotel_logo.png') center center no-repeat;background-size:contain;opacity:0.085;filter:sepia(1) saturate(1.8) hue-rotate(5deg) contrast(1.25);z-index:1;"></div>
-
-    <!-- Warm Prestige Spotlight Halo Behind Card -->
-    <div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:540px;height:640px;border-radius:50%;background:radial-gradient(circle, rgba(201, 168, 76, 0.22) 0%, rgba(160, 25, 25, 0.15) 45%, transparent 70%);filter:blur(40px);pointer-events:none;z-index:2;"></div>
-
-    <!-- Central Terminal Card -->
     <div class="pos-terminal-card">
-      <!-- Restored Refined Header (Not Bold, Original Styling) -->
-      <div style="background:linear-gradient(180deg, rgba(201,168,76,0.15) 0%, transparent 100%);padding:24px 24px 18px;text-align:center;position:relative;border-bottom:1px solid rgba(201,168,76,0.2);">
-        <div style="width:62px;height:62px;border-radius:50%;margin:0 auto 10px;border:2px solid #C9A84C;padding:2px;box-shadow:0 6px 18px rgba(0,0,0,0.8), 0 0 16px rgba(201,168,76,0.35);background:#1a0303;">
-          <img src="hotel_logo.png" onerror="this.src='icon.png'" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" alt="Patel Hotel" />
-        </div>
-        <h2 style="font-family:var(--font-title), Georgia, serif;color:#FFF6E5;font-size:1.4rem;margin:0 0 3px 0;letter-spacing:0.8px;font-weight:600;text-shadow:0 2px 8px rgba(0,0,0,0.8);">
-          Admin POS Terminal
-        </h2>
-        <p style="font-size:0.75rem;color:#C9A84C;margin:0;font-weight:600;letter-spacing:1px;text-transform:uppercase;">
-          PATEL HOTEL MANAGEMENT SYSTEM
-        </p>
-      </div>
-
+      <header class="terminal-brand"><img src="hotel_logo.png" alt="" /><p>Patel Hotel</p><h1>Staff sign in</h1></header>
       <!-- Form Body (Normal Login View) -->
       <div id="adminNormalLoginView" style="padding:22px 24px 26px;text-align:left;">
         <!-- Live Client IP & Device Detection Badge -->
@@ -2160,28 +2123,28 @@
 
         <!-- Username Input -->
         <div class="pos-field-group">
-          <label class="pos-field-label">Username</label>
+          <label for="adminAuthUserInput" class="pos-field-label">Username</label>
           <div class="pos-input-wrapper">
             <span class="pos-input-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             </span>
-            <input type="text" id="adminAuthUserInput" class="pos-luxury-input" placeholder="Enter admin username (e.g. admin)"
-              autocomplete="off"
-              style="background:#200505 !important; background-color:#200505 !important; color:#FFF9EE !important;"
+            <input type="text" id="adminAuthUserInput" class="pos-luxury-input" placeholder="Username"
+              autocomplete="username"
+
               onkeyup="if(event.key==='Enter')verifyAdminPanelAuth()" />
           </div>
         </div>
 
         <!-- Password Input with SVG Eye Toggle -->
         <div class="pos-field-group" style="margin-bottom:18px;">
-          <label class="pos-field-label">Password</label>
+          <label for="adminAuthPassInput" class="pos-field-label">Password</label>
           <div class="pos-input-wrapper">
             <span class="pos-input-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
             </span>
             <input type="password" id="adminAuthPassInput" class="pos-luxury-input" placeholder="Enter admin password..."
-              autocomplete="new-password"
-              style="background:#200505 !important; background-color:#200505 !important; color:#FFF9EE !important;"
+              autocomplete="current-password"
+
               onkeyup="if(event.key==='Enter')verifyAdminPanelAuth()" />
             <button type="button" id="adminPassEyeBtn" onclick="toggleAdminPassVisibility()"
               style="position:absolute !important;right:12px !important;top:50% !important;transform:translateY(-50%) !important;width:32px !important;height:32px !important;padding:0 !important;margin:0 !important;border:none !important;background:transparent !important;cursor:pointer !important;display:flex !important;align-items:center !important;justify-content:center !important;color:#C9A84C !important;z-index:10 !important;"
@@ -2192,20 +2155,10 @@
           <div id="adminAuthErr" style="display:none;margin-top:10px;"></div>
         </div>
 
-        <!-- Remember Login on this Device (Custom Luxury Toggle) -->
-        <div style="margin:0 0 18px 0;display:flex;align-items:center;justify-content:space-between;user-select:none;background:rgba(201,168,76,0.06);padding:10px 14px;border-radius:12px;border:1px solid rgba(201,168,76,0.2);">
-          <label style="display:flex;align-items:center;gap:12px;cursor:pointer;margin:0;">
-            <input type="checkbox" id="adminRememberDeviceCheck" style="display:none;" onchange="updateRememberDeviceUi(this)" />
-            <div id="adminRememberToggleTrack" style="width:38px;height:22px;border-radius:20px;background:rgba(255,255,255,0.12);border:1.5px solid rgba(201,168,76,0.35);position:relative;transition:all 0.25s;">
-              <div id="adminRememberToggleThumb" style="width:14px;height:14px;border-radius:50%;background:#FFE082;position:absolute;top:2px;left:3px;transition:transform 0.25s, background 0.25s;"></div>
-            </div>
-            <div>
-              <div style="font-size:0.84rem;color:#FFF8EA;font-weight: 500;letter-spacing:0.3px;">Remember this device</div>
-              <div style="font-size:0.7rem;color:rgba(255,248,234,0.6);font-weight:500;">Stay signed in on this terminal</div>
-            </div>
-          </label>
-          <span style="font-size:0.68rem;color:#FFE082;font-weight: 500;background:rgba(201,168,76,0.15);padding:3px 9px;border-radius:10px;border:1px solid rgba(201,168,76,0.3);text-transform:uppercase;letter-spacing:0.5px;">Auto-Login</span>
-        </div>
+        <label class="remember-device" for="adminRememberDeviceCheck">
+          <span>Remember this device</span>
+          <input type="checkbox" role="switch" id="adminRememberDeviceCheck" />
+        </label>
 
         <!-- Authenticate & Login Button -->
         <button type="button" class="pos-primary-btn" onclick="verifyAdminPanelAuth()">
@@ -2436,27 +2389,23 @@
         <img src="logo.png" alt="Patel Hotel Logo" />
         <div>
           <div class="title">PATEL HOTEL</div>
-          <div class="subtitle">POS v2.0 Enterprise</div>
+          <div class="subtitle">Restaurant admin</div>
         </div>
       </div>
       <div class="sidebar-nav-container">
-        <div class="admin-sidebar-title">POS WORKSPACE</div>
+        <div class="admin-sidebar-title">Workspace</div>
         <div class="admin-tabs-vertical">
-          <button class="admin-tab active" onclick="showTab('tables',this)">🪑 Live Tables</button>
-          <button class="admin-tab" onclick="showTab('orders',this)">📋 Active Orders</button>
-          <button class="admin-tab" onclick="showTab('staff',this)">👨‍💼 Active Staff</button>
-          <button class="admin-tab" onclick="showTab('manual-billing',this)">🧾 Manual Billing</button>
-          <button class="admin-tab" onclick="showTab('settings',this)">⚙️ System Settings</button>
-          <button class="admin-tab" onclick="openQrManagerWithAuth(this)">📱 Table QR Manager</button>
-          <button class="admin-tab" onclick="showTab('menu',this)">🍕 Menu Items</button>
-          <button class="admin-tab" onclick="showTab('sec-logs',this)">🛡️ Activity Logs</button>
+          <button class="admin-tab active" onclick="showTab('tables',this)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3z M11 3v8H3m8 4v6m4-12h6"/></svg>Floor Map</button>
+          <button class="admin-tab" onclick="showTab('orders',this)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v17H5z M9 2v4m6-4v4M8 10h8m-8 4h6"/></svg>Orders</button>
+          <button class="admin-tab" onclick="showTab('kitchen',this)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 15a5 5 0 0 1-1-9 6 6 0 0 1 11-1 5 5 0 0 1 2 10v5H6z M6 16h12"/></svg>KOT (Kitchen)</button>
+          <button class="admin-tab" onclick="showTab('manual-billing',this)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14M5 8h14M8 4c8 0 8 9-1 9l9 8"/></svg>Billing</button>
+          <button class="admin-tab" onclick="showTab('menu',this)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5q5-3 10 0 5-3 10 0v15q-5-3-10 0-5-3-10 0z M12 5v15"/></svg>Menu &amp; Prices</button>
+          <button class="admin-tab" onclick="showTab('inventory',this)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10h8v10H3z M13 10h8v10h-8z M7 2h10v8H7z"/></svg>Inventory</button>
+          <button class="admin-tab" onclick="showTab('customers',this)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M3 21c0-10 18-10 18 0z"/></svg>Customers</button>
+          <button class="admin-tab" onclick="showTab('reports',this)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M5 16v-5h3v5zm6 0V7h3v9zm6 0V3h3v13z"/></svg>Reports</button>
+          <button class="admin-tab" onclick="showTab('staff',this)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21c0-10 14-10 14 0z M16 4c5 0 5 7 0 7m2 3q4 1 4 7"/></svg>Staff</button>
+          <button class="admin-tab" onclick="showTab('settings',this)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-8 0v6"/></svg>Settings</button>
         </div>
-      </div>
-      <div class="sidebar-footer">
-        <button onclick="logoutAdmin()" class="btn btn-outline"
-          style="width:100%;padding:10px 12px;font-size:0.82rem;border:1.5px solid #A67C1E;color:#7A1414;background:#FFF8F0;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500;">
-          🔒 Lock Terminal
-        </button>
       </div>
     </div>
   </aside>
@@ -2465,16 +2414,12 @@
   <nav class="admin-nav">
     <div class="admin-nav-inner">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;flex-shrink:1;overflow:hidden;">
-        <div id="adminHeaderTitle">
-          <span style="color:#C9A84C;">●</span> 🪑 Live Dining Floor &amp; POS Overview
-        </div>
+        <div id="adminHeaderTitle">Floor &amp; Table Manager</div>
       </div>
-      <div class="admin-header-actions" id="adminHeaderActions">
-        <div class="live-badge" style="flex-shrink:0;">
-          <div class="live-dot"></div>LIVE
-        </div>
-        <div class="time-clock" id="timeClock" style="flex-shrink:0;"></div>
-
+      <div class="admin-header-actions" id="adminHeaderActions"><button class="floor-theme" type="button" onclick="floorManager.toggleTheme(event)" aria-label="Dark theme" aria-pressed="false"><span>&#9790; Dark</span><span>&#9728; White</span></button>
+        <time class="floor-date" id="floorDate"></time>
+        <time class="time-clock" id="timeClock"></time>
+        <details class="floor-service"><summary>Service tools</summary><div class="floor-service-menu">
         <!-- Live Sync Now Pill Button -->
         <button id="headerSyncNowBtn" onclick="forceSyncCloudToFloor(true); syncAndRenderAll(true); if(typeof showToast==='function') showToast('🔄 Tables &amp; Cloud synced live!', 'success')" class="table-action-btn"
           style="padding:4px 10px;font-size:0.8rem;font-weight:500;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFE082;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:50px;transition:all 0.2s ease;white-space:nowrap;flex-shrink:0;"
@@ -2510,7 +2455,7 @@
             <span id="posPrinterHeaderStatusDot" style="width:6px;height:6px;border-radius:50%;background:#4CAF50;box-shadow:0 0 6px #4CAF50;display:inline-block;"></span>
             <span id="posPrinterHeaderStatusText">Connected</span>
           </span>
-        </button>
+        </button></div></details>
       </div>
     </div>
   </nav>
@@ -2522,14 +2467,11 @@
       <main class="admin-content-area">
           <!-- ─── TABLES TAB ─────────────────────────────────────── -->
           <div id="tab-tables">
-            <!-- Stats -->
-            <div class="stats-row" id="statsRow"></div>
-
-            <!-- Legend -->
-            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px;" id="legendRow"></div>
-
-            <!-- Dynamic Sections Container -->
-            <div id="dynamicDiningSectionsContainer"></div>
+            <header class="floor-bar"><h1>Restaurant Floor Map &ndash; Patel Hotel</h1><div class="hall-switch" aria-label="Dining hall">
+              <button data-hall="all" aria-pressed="true">All tables</button><button data-hall="ac" aria-pressed="false">AC</button><button data-hall="nonac" aria-pressed="false">Non-AC</button></div><div class="floor-legend"><span id="floorAvailable"></span><span id="floorOccupied"></span><span id="floorBilled"></span><span id="floorReserved"></span></div></header>
+            <div class="floor-work"><div class="floor-canvas"><div class="floor-rooms" id="dynamicDiningSectionsContainer"></div><div class="floor-entry">&uarr; Entrance</div></div>
+              <aside class="floor-tools"><h2>Map controls</h2><div class="floor-zoom"><button data-floor="out" aria-label="Zoom out">&minus;</button><output id="floorZoom">100%</output><button data-floor="in" aria-label="Zoom in">+</button></div><button data-floor="pan" aria-pressed="false">Pan / Move</button><button data-floor="fit">Fit to floor</button><button data-floor="refresh">Refresh status</button><hr><h2>Quick Actions</h2><button class="floor-primary" data-floor="new">New Order (KOT)</button><button data-floor="bill">Generate bill</button><button data-floor="detail">Table details</button><button data-floor="report">Sales report</button><button data-floor="clear">Mark as Available</button></aside></div>
+            <section class="floor-ticket"><div><small>Selected table</small><h2 id="floorTableName">Select a table</h2><span id="floorStatus"></span></div><div><small>Active order</small><b id="floorOrderRef"></b><p id="floorOrderHall"></p></div><div><small id="floorItemsHeading">Items</small><ul id="floorItems"></ul></div><div class="ticket-total"><dl><div><dt>Subtotal</dt><dd id="floorSubtotal"></dd></div><div><dt>Taxes</dt><dd id="floorTax"></dd></div></dl><div class="total-row"><small>Total payable</small><strong id="floorTotal"></strong></div></div><div class="floor-ticket-actions"><button data-floor="new">Add item</button><button data-floor="edit">Edit order</button><button data-floor="print">Print KOT</button><button class="floor-primary" data-floor="bill">Generate bill</button></div></section>
           </div>
 
           <!-- ─── MENU & CATEGORIES TAB ────────────────────────────── -->
@@ -2537,7 +2479,7 @@
 
             <!-- 1. Dining Halls Selection & Management Header Card -->
             <div
-              style="background: transparent; border: 1.5px solid #A67C1E; border-radius: 20px; padding: 22px; margin-bottom: 24px;">
+              style="background: transparent; border: 1.5px solid var(--floor-line); border-radius: 20px; padding: 22px; margin-bottom: 24px;">
               <div
                 style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 18px;">
                 <div>
@@ -2561,7 +2503,7 @@
                 id="menuDiningHallsGrid">
                 <!-- AC Dining Hall Card -->
                 <div class="dining-hall-select-card active" id="dhCard-ac" onclick="selectDiningHallForMenu('ac', this)"
-                  style="background: #fff; border: 2px solid var(--maroon); border-radius: 16px; padding: 16px; cursor: pointer; transition: all 0.2s ease; position: relative; box-shadow: 0 4px 12px rgba(122,20,20,0.15);">
+                  style="background:var(--floor-bg); border: 2px solid var(--maroon); border-radius: 16px; padding: 16px; cursor: pointer; transition: all 0.2s ease; position: relative; box-shadow: 0 4px 12px rgba(122,20,20,0.15);">
                   <div style="font-size: 2rem; margin-bottom: 6px;">❄️</div>
                   <div style="font-weight: 500; color: var(--maroon); font-size: 1.05rem;">AC Dining Hall</div>
                   <div style="font-size: 0.78rem; color: var(--text-light); margin-top: 4px;">Luxury Air-Conditioned
@@ -2575,7 +2517,7 @@
 
                 <!-- Non-AC Dining Hall Card -->
                 <div class="dining-hall-select-card" id="dhCard-nonac" onclick="selectDiningHallForMenu('nonac', this)"
-                  style="background: #fff; border: 2px solid #A67C1E; border-radius: 16px; padding: 16px; cursor: pointer; transition: all 0.2s ease; position: relative;">
+                  style="background:var(--floor-bg); border: 2px solid var(--floor-line); border-radius: 16px; padding: 16px; cursor: pointer; transition: all 0.2s ease; position: relative;">
                   <div style="font-size: 2rem; margin-bottom: 6px;">🌿</div>
                   <div style="font-weight: 500; color: var(--maroon); font-size: 1.05rem;">Non-AC Dining Hall</div>
                   <div style="font-size: 0.78rem; color: var(--text-light); margin-top: 4px;">Traditional Gujarati &amp;
@@ -2594,7 +2536,7 @@
 
             <!-- 2. Middle Action Bar (Positioned between Dining Halls Card and Food Items Grid) -->
             <div
-              style="background: linear-gradient(135deg, #FFF9F2, #FFF3E0); border: 1.5px solid #A67C1E; border-radius: 18px; padding: 18px 24px; margin: 24px 0; box-shadow: 0 6px 20px rgba(122,20,20,0.08); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+              style="background: linear-gradient(135deg, #FFF9F2, #FFF3E0); border: 1.5px solid var(--floor-line); border-radius: 18px; padding: 18px 24px; margin: 24px 0; box-shadow: 0 6px 20px rgba(122,20,20,0.08); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
               <div>
                 <div
                   style="font-family: var(--font-display); font-size: 1.15rem; font-weight: 500; color: var(--maroon); display: flex; align-items: center; gap: 8px;">
@@ -2630,7 +2572,7 @@
                   📤 Export Excel
                 </button>
                 <button class="btn btn-outline"
-                  style="padding: 10px 14px; font-weight: 600; font-size: 0.82rem; border-radius: 50px; border-color: #777; color: #555;"
+                  style="padding: 10px 14px; font-weight: 600; font-size: 0.82rem; border-radius: 50px; border-color:var(--floor-muted); color:var(--floor-ink);"
                   onclick="downloadSampleMenuExcel()" title="Download sample Excel template format">
                   📋 Sample Format
                 </button>
@@ -2641,7 +2583,7 @@
 
             <!-- 3. Categories Display Panel -->
             <div
-              style="background: #fff; border: 2px solid #A67C1E; border-radius: 18px; padding: 18px 22px; margin-bottom: 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.06);">
+              style="background:var(--floor-bg); border: 2px solid var(--floor-line); border-radius: 18px; padding: 18px 22px; margin-bottom: 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.06);">
               <div style="display:flex; align-items:center; margin-bottom:14px; gap:8px;">
                 <span style="font-size:1.5rem;">📂</span>
                 <div>
@@ -2655,7 +2597,7 @@
               <div id="categoriesChipList"
                 style="display:flex; flex-wrap:wrap; gap:10px; min-height:40px; align-items:center;">
                 <!-- Rendered by renderCategoriesPanel() -->
-                <span style="color:#aaa; font-size:0.88rem;">Loading categories...</span>
+                <span style="color:var(--floor-muted); font-size:0.88rem;">Loading categories...</span>
               </div>
             </div>
 
@@ -2667,7 +2609,7 @@
 
           <!-- ─── ORDERS TAB (KITCHEN & CUSTOMER ACTIVE QUEUE) ──────────── -->
           <div id="tab-orders" style="display:none;">
-            <div style="background:#fff;border-radius:20px;padding:26px;box-shadow:var(--shadow);border:2px solid #A67C1E;margin-bottom:24px;">
+            <div style="background:var(--floor-bg);border-radius:20px;padding:26px;box-shadow:var(--shadow);border:2px solid var(--floor-line);margin-bottom:24px;">
               
               <!-- Tab Header Bar -->
               <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:20px;">
@@ -2680,12 +2622,12 @@
                   </p>
                 </div>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-                  <button type="button" class="btn btn-outline" style="font-size:0.82rem;padding:8px 16px;border-color:#A67C1E;color:var(--maroon);font-weight:600;"
+                  <button type="button" class="btn btn-outline" style="font-size:0.82rem;padding:8px 16px;border-color:var(--floor-line);color:var(--maroon);font-weight:600;"
                     onclick="renderActiveOrders(true)">
                     🔄 Refresh Orders
                   </button>
 
-                  <button type="button" class="btn" style="font-size:0.82rem;padding:8px 16px;background:linear-gradient(135deg,#7A1414,#4A0808);color:#fff;border:1.5px solid #A67C1E;border-radius:10px;font-weight:600;cursor:pointer;"
+                  <button type="button" class="btn" style="font-size:0.82rem;padding:8px 16px;background:linear-gradient(135deg,#7A1414,#4A0808);color:#fff;border:1.5px solid var(--floor-line);border-radius:10px;font-weight:600;cursor:pointer;"
                     onclick="showTab('tables')">
                     🪑 View Tables Floor
                   </button>
@@ -2699,7 +2641,7 @@
 
           <!-- ─── MANUAL BILLING TAB (POS) ──────────────────────────────── -->
           <div id="tab-manual-billing" style="display:none;">
-            <div style="background:#FFFDF7; border:1.5px solid #A67C1E; border-radius:16px; padding:20px; box-shadow:0 6px 20px rgba(166,124,30,0.08);">
+            <div style="background:var(--floor-bg); border:1.5px solid var(--floor-line); border-radius:16px; padding:20px; box-shadow:0 6px 20px rgba(166,124,30,0.08);">
               <!-- Header -->
               <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid rgba(201,168,76,0.3);">
                 <div>
@@ -2711,52 +2653,52 @@
                       <span style="width:6px; height:6px; background:#2E7D32; border-radius:50%; display:inline-block;"></span> Live POS Engine
                     </span>
                   </div>
-                  <p style="margin:4px 0 0 0; font-size:0.84rem; color:#777; font-weight:400;">
+                  <p style="margin:4px 0 0 0; font-size:0.84rem; color:var(--floor-muted); font-weight:400;">
                     Instant walk-in customer billing, parcel checkout & kitchen order ticketing.
                   </p>
                 </div>
 
                 <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                   <!-- Table / Parcel Selector -->
-                  <div style="display:flex; align-items:center; gap:8px; background:#FFF; border:1.5px solid #A67C1E; padding:6px 12px; border-radius:10px; box-shadow:0 2px 6px rgba(166,124,30,0.04);">
-                    <span style="font-weight:600; font-size:0.82rem; color:#555; display:flex; align-items:center; gap:4px;">🪑 Target Table:</span>
-                    <select id="mb-table-select" style="font-weight:600; border:none; background:transparent; font-size:0.85rem; color:#333; outline:none; cursor:pointer;" onchange="onMbTableChange()">
+                  <div style="display:flex; align-items:center; gap:8px; background:var(--floor-bg); border:1.5px solid var(--floor-line); padding:6px 12px; border-radius:10px; box-shadow:0 2px 6px rgba(166,124,30,0.04);">
+                    <span style="font-weight:600; font-size:0.82rem; color:var(--floor-ink); display:flex; align-items:center; gap:4px;">🪑 Target Table:</span>
+                    <select id="mb-table-select" style="font-weight:600; border:none; background:transparent; font-size:0.85rem; color:var(--floor-ink); outline:none; cursor:pointer;" onchange="onMbTableChange()">
                       <option value="COUNTER-PARCEL">🛍️ Counter / Takeaway (Parcel)</option>
                     </select>
                   </div>
                   <!-- Customer Name -->
-                  <input type="text" id="mb-customer-name" placeholder="👤 Guest Name (Optional)" style="padding:7px 12px; border:1.5px solid #A67C1E; border-radius:10px; font-size:0.85rem; background:#fff; font-weight:400; color:#333; outline:none; transition:all 0.15s ease; width:190px;" />
+                  <input type="text" id="mb-customer-name" placeholder="👤 Guest Name (Optional)" style="padding:7px 12px; border:1.5px solid var(--floor-line); border-radius:10px; font-size:0.85rem; background:var(--floor-bg); font-weight:400; color:var(--floor-ink); outline:none; transition:all 0.15s ease; width:190px;" />
                 </div>
               </div>
 
               <!-- Hall Type Selector (AC vs Non-AC Menu Rates Bar) -->
-              <div style="display:flex; justify-content:space-between; align-items:center; background:#FFFDF7; border:1.5px solid #A67C1E; border-radius:12px; padding:8px 16px; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-                <div style="font-weight:600; color:#555; font-size:0.85rem; display:flex; align-items:center; gap:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; background:var(--floor-bg); border:1.5px solid var(--floor-line); border-radius:12px; padding:8px 16px; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
+                <div style="font-weight:600; color:var(--floor-ink); font-size:0.85rem; display:flex; align-items:center; gap:8px;">
                   <span>🏢 SELECT MENU RATES:</span>
-                  <span style="font-size:0.75rem; font-weight:400; color:#888;">(Applies Hall Prices)</span>
+                  <span style="font-size:0.75rem; font-weight:400; color:var(--floor-muted);">(Applies Hall Prices)</span>
                 </div>
-                <div style="display:flex; gap:8px; background:#F5E8D5; padding:3px; border-radius:10px; border:1.5px solid #A67C1E;">
+                <div style="display:flex; gap:8px; background:var(--floor-panel); padding:3px; border-radius:10px; border:1.5px solid var(--floor-line);">
                   <button type="button" id="mb-hall-nonac-btn" onclick="setMbHallType('NONAC')" style="padding:7px 18px; border-radius:8px; font-weight:600; font-size:0.82rem; cursor:pointer; transition:all 0.2s ease; background:linear-gradient(135deg,#7A1414,#9C1818); color:#FFD700; border:none; box-shadow:0 2px 6px rgba(122,20,20,0.2);">
                     🪑 Non-AC Hall Menu
                   </button>
-                  <button type="button" id="mb-hall-ac-btn" onclick="setMbHallType('AC')" style="padding:7px 18px; border-radius:8px; font-weight:600; font-size:0.82rem; cursor:pointer; transition:all 0.2s ease; background:transparent; color:#666; border:none;">
+                  <button type="button" id="mb-hall-ac-btn" onclick="setMbHallType('AC')" style="padding:7px 18px; border-radius:8px; font-weight:600; font-size:0.82rem; cursor:pointer; transition:all 0.2s ease; background:transparent; color:var(--floor-muted); border:none;">
                     ❄️ AC Hall Menu
                   </button>
                 </div>
               </div>
 
               <!-- POS Main Layout Grid -->
-              <div style="display:grid; grid-template-columns:1fr 380px; gap:20px;">
+              <div class="pos-layout">
                 
                 <!-- Left Column: Menu Items Catalog with Vertical Category Sidebar -->
                 <div>
                   <!-- Search Bar -->
                   <div style="margin-bottom:14px; position:relative;">
-                    <input type="text" id="mb-search-input" placeholder="🔍 Search dishes, roti, thali, drinks..." style="width:100%; padding:10px 16px; border:1.5px solid #A67C1E; border-radius:12px; font-size:0.9rem; background:#fff; font-weight:500; color:#333; outline:none;" onkeyup="filterMbMenu()" />
+                    <input type="text" id="mb-search-input" placeholder="🔍 Search dishes, roti, thali, drinks..." style="width:100%; padding:10px 16px; border:1.5px solid var(--floor-line); border-radius:12px; font-size:0.9rem; background:var(--floor-bg); font-weight:500; color:var(--floor-ink); outline:none;" oninput="filterMbMenu()" />
                   </div>
 
                   <!-- Vertical Categories Column + Menu Grid -->
-                  <div style="display:grid; grid-template-columns:210px 1fr; gap:14px; align-items:start;">
+                  <div class="pos-catalog">
                     <!-- Vertical Categories Sidebar Column -->
                     <div id="mb-categories-chips" style="display:flex; flex-direction:column; gap:8px; max-height:550px; overflow-y:auto; padding:8px 6px 14px 2px; box-sizing:border-box;">
                       <!-- Populated Vertically by JS -->
@@ -2770,32 +2712,32 @@
                 </div>
 
                 <!-- Right Column: Cart & Invoice Receipt Summary -->
-                <div style="background:#FAF6EE; border:1.5px solid #A67C1E; border-radius:14px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; height:fit-content; box-shadow:0 4px 14px rgba(166,124,30,0.08);">
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1.5px solid #A67C1E; padding-bottom:8px;">
+                <div style="background:var(--floor-panel); border:1.5px solid var(--floor-line); border-radius:14px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; height:fit-content; box-shadow:0 4px 14px rgba(166,124,30,0.08);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1.5px solid var(--floor-line); padding-bottom:8px;">
                     <span style="font-weight: 500; color:var(--maroon); font-size:0.98rem;">🛒 Selected Items</span>
                     <span id="mb-cart-count" style="background:var(--maroon); color:#FFD700; font-size:0.72rem; font-weight: 500; padding:2px 8px; border-radius:10px;">0 Items</span>
                   </div>
 
                   <!-- Cart Items Scrollable List -->
                   <div id="mb-cart-items" style="max-height:260px; overflow-y:auto; margin-bottom:16px; display:flex; flex-direction:column; gap:8px;">
-                    <div style="text-align:center; padding:30px 10px; color:#888; font-size:0.85rem; font-weight:400;">
-                      🛒 Cart is empty.<br/><span style="font-size:0.78rem; color:#aaa;">Click "+ Add" on food items to build bill.</span>
+                    <div style="text-align:center; padding:30px 10px; color:var(--floor-muted); font-size:0.85rem; font-weight:400;">
+                      🛒 Cart is empty.<br/><span style="font-size:0.78rem; color:var(--floor-muted);">Click "+ Add" on food items to build bill.</span>
                     </div>
                   </div>
 
                   <!-- Summary Calculations -->
-                  <div style="border-top:1.5px dashed #A67C1E; padding-top:12px; display:flex; flex-direction:column; gap:8px; font-size:0.88rem;">
-                    <div style="display:flex; justify-content:space-between; color:#666; font-weight:500;">
+                  <div style="border-top:1.5px dashed var(--floor-line); padding-top:12px; display:flex; flex-direction:column; gap:8px; font-size:0.88rem;">
+                    <div style="display:flex; justify-content:space-between; color:var(--floor-muted); font-weight:500;">
                       <span>Subtotal:</span>
-                      <span id="mb-subtotal" style="font-weight:600; color:#333;">₹0.00</span>
+                      <span id="mb-subtotal" style="font-weight:600; color:var(--floor-ink);">₹0.00</span>
                     </div>
                     
                     <!-- Payment Method Selector -->
                     <div style="margin-top:4px;">
-                      <label style="font-size:0.75rem; font-weight:600; color:#666; display:block; margin-bottom:4px;">PAYMENT METHOD:</label>
+                      <label style="font-size:0.75rem; font-weight:600; color:var(--floor-muted); display:block; margin-bottom:4px;">PAYMENT METHOD:</label>
                       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-                        <button type="button" class="mb-pay-btn active" onclick="setMbPaymentMethod('Cash', this)" style="padding:6px; border:1.5px solid #A67C1E; border-radius:8px; font-size:0.8rem; font-weight:600; cursor:pointer; background:linear-gradient(135deg,#7A1414,#9C1818); color:#FFFDF7;">💵 Cash</button>
-                        <button type="button" class="mb-pay-btn" onclick="setMbPaymentMethod('Online / UPI', this)" style="padding:6px; border:1.5px solid #A67C1E; border-radius:8px; font-size:0.8rem; font-weight:500; cursor:pointer; background:#fff; color:#555;">📱 Online / UPI</button>
+                        <button type="button" class="mb-pay-btn active" onclick="setMbPaymentMethod('Cash', this)" style="padding:6px; border:1.5px solid var(--floor-line); border-radius:8px; font-size:0.8rem; font-weight:600; cursor:pointer; background:linear-gradient(135deg,#7A1414,#9C1818); color:#FFFDF7;">💵 Cash</button>
+                        <button type="button" class="mb-pay-btn" onclick="setMbPaymentMethod('Online / UPI', this)" style="padding:6px; border:1.5px solid var(--floor-line); border-radius:8px; font-size:0.8rem; font-weight:500; cursor:pointer; background:var(--floor-bg); color:var(--floor-ink);">📱 Online / UPI</button>
                       </div>
                     </div>
 
@@ -2828,12 +2770,16 @@
           </div>
 
                     <!-- ─── SETTINGS TAB ──────────────────────────────────── -->
-          <div id="tab-settings" style="display:none;">
-            <div class="settings-panel" style="background:#fff;border-radius:20px;padding:28px;box-shadow:var(--shadow);border:2px solid #A67C1E;margin-bottom:24px;">
+          <section class="ledger" id="tab-kitchen" style="display:none"><header><h1>Kitchen order tickets</h1><button onclick="showTab('orders')">Open orders</button></header><div class="ledger-body"></div></section>
+<section class="ledger" id="tab-inventory" style="display:none"><header><h1>Inventory</h1><button onclick="showTab('menu')">Manage menu stock</button></header><div class="ledger-body"></div></section>
+<section class="ledger" id="tab-customers" style="display:none"><header><h1>Customers</h1></header><div class="ledger-body"></div></section>
+<section class="ledger" id="tab-reports" style="display:none"><header><h1>Sales reports</h1><button onclick="openRevenueAnalyticsModal()">Sales history &amp; filters</button></header><div class="ledger-body"></div></section>
+<div id="tab-settings" style="display:none;"><div class="ledger-links"><button onclick="openQrManagerWithAuth()">Table QR Manager</button><button onclick="showTab('sec-logs')">Activity Logs</button></div>
+            <div class="settings-panel" style="background:var(--floor-bg);border-radius:20px;padding:28px;box-shadow:var(--shadow);border:2px solid var(--floor-line);margin-bottom:24px;">
 
               <!-- ─── CARD 1: 🏨 HOTEL SETTINGS & BUSINESS PROFILE ─── -->
               <div
-                style="background:#FFF9F2;border:1.5px solid #A67C1E;padding:24px;border-radius:16px;box-shadow:0 4px 16px rgba(166,124,30,0.06);margin-bottom:28px;">
+                style="background:#FFF9F2;border:1.5px solid var(--floor-line);padding:24px;border-radius:16px;box-shadow:0 4px 16px rgba(166,124,30,0.06);margin-bottom:28px;">
                 <div
                   style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
                   <div>
@@ -2846,7 +2792,7 @@
                     </p>
                   </div>
                   <span
-                    style="font-size:0.75rem;font-weight:600;background:rgba(201,168,76,0.18);color:var(--maroon);border: 1.5px solid #A67C1E;padding:4px 12px;border-radius:20px;">
+                    style="font-size:0.75rem;font-weight:600;background:rgba(201,168,76,0.18);color:var(--maroon);border: 1.5px solid var(--floor-line);padding:4px 12px;border-radius:20px;">
                     🧾 RECEIPT &amp; BRANDING
                   </span>
                 </div>
@@ -2857,7 +2803,7 @@
                       Hotel Name <span style="color:#D32F2F;">*</span>
                     </label>
                     <input type="text" id="s-name" placeholder="PATEL HOTEL"
-                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
+                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--floor-line);border-radius:10px;background:var(--floor-bg);font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
                   </div>
 
                   <div class="form-group full-width" style="display:flex;flex-direction:column;gap:6px;grid-column:1 / -1;">
@@ -2865,7 +2811,7 @@
                       Hotel Address <span style="color:#D32F2F;">*</span>
                     </label>
                     <input type="text" id="s-addr" placeholder="Enter complete hotel address for bill headers..."
-                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
+                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--floor-line);border-radius:10px;background:var(--floor-bg);font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
                   </div>
 
                   <div class="form-group" style="display:flex;flex-direction:column;gap:6px;">
@@ -2873,7 +2819,7 @@
                       Primary Phone Number <span style="color:#D32F2F;">*</span>
                     </label>
                     <input type="text" id="s-phone" placeholder="e.g. 9978112205"
-                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
+                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--floor-line);border-radius:10px;background:var(--floor-bg);font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
                   </div>
 
                   <div class="form-group" style="display:flex;flex-direction:column;gap:6px;">
@@ -2881,7 +2827,7 @@
                       Secondary / Alternate Phone Number
                     </label>
                     <input type="text" id="s-phone2" placeholder="e.g. 9876543210 (Optional)"
-                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
+                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--floor-line);border-radius:10px;background:var(--floor-bg);font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
                   </div>
 
                   <div class="form-group" style="display:flex;flex-direction:column;gap:6px;">
@@ -2889,7 +2835,7 @@
                       Email ID
                     </label>
                     <input type="email" id="s-email" placeholder="e.g. info@patelhotel.com (Optional)"
-                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
+                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--floor-line);border-radius:10px;background:var(--floor-bg);font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
                   </div>
 
                   <div class="form-group" style="display:flex;flex-direction:column;gap:6px;">
@@ -2897,7 +2843,7 @@
                       GSTIN (GST Identification Number)
                     </label>
                     <input type="text" id="s-gstin" placeholder="Enter GSTIN number..."
-                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
+                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--floor-line);border-radius:10px;background:var(--floor-bg);font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
                   </div>
 
                   <div class="form-group" style="display:flex;flex-direction:column;gap:6px;">
@@ -2905,14 +2851,14 @@
                       FSSAI License Number
                     </label>
                     <input type="text" id="s-fssai" placeholder="Enter 14-digit FSSAI number..."
-                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
+                      style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--floor-line);border-radius:10px;background:var(--floor-bg);font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" />
                   </div>
                 </div>
 
                 <div
                   style="display:flex;justify-content:flex-end;margin-top:20px;border-top:1px solid rgba(166,124,30,0.2);padding-top:16px;">
                   <button class="btn btn-primary"
-                    style="padding:10px 26px;font-size:0.9rem;font-weight:600;background:linear-gradient(135deg,#7A1414,#4A0808);border:1.5px solid #A67C1E;border-radius:10px;box-shadow:0 3px 12px rgba(74,8,8,0.25);cursor:pointer;display:inline-flex;align-items:center;gap:8px;"
+                    style="padding:10px 26px;font-size:0.9rem;font-weight:600;background:linear-gradient(135deg,#7A1414,#4A0808);border:1.5px solid var(--floor-line);border-radius:10px;box-shadow:0 3px 12px rgba(74,8,8,0.25);cursor:pointer;display:inline-flex;align-items:center;gap:8px;"
                     onclick="saveHotelDetailsOnly(this)">
                     💾 Save Hotel Settings
                   </button>
@@ -2921,7 +2867,7 @@
 
               <!-- ─── CARD 2: 👤 ADMIN PROFILE & CREDENTIAL SECURITY ─────────── -->
               <div
-                style="background:#FFF9F2;border:1.5px solid #A67C1E;padding:24px;border-radius:16px;box-shadow:0 4px 16px rgba(166,124,30,0.06);margin-bottom:28px;">
+                style="background:#FFF9F2;border:1.5px solid var(--floor-line);padding:24px;border-radius:16px;box-shadow:0 4px 16px rgba(166,124,30,0.06);margin-bottom:28px;">
                 <div
                   style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
                   <div>
@@ -2934,19 +2880,19 @@
                     </p>
                   </div>
                   <span
-                    style="font-size:0.75rem;font-weight:600;background:rgba(201,168,76,0.18);color:var(--maroon);border: 1.5px solid #A67C1E;padding:4px 12px;border-radius:20px;">
+                    style="font-size:0.75rem;font-weight:600;background:rgba(201,168,76,0.18);color:var(--maroon);border: 1.5px solid var(--floor-line);padding:4px 12px;border-radius:20px;">
                     🔒 LOGIN PROTECTION
                   </span>
                 </div>
 
                 <!-- Admin Panel Login Credentials -->
                 <div
-                  style="background:#fff;padding:20px;border-radius:14px;border:1.5px solid rgba(166,124,30,0.3);margin-bottom:20px;">
+                  style="background:var(--floor-bg);padding:20px;border-radius:14px;border:1.5px solid rgba(166,124,30,0.3);margin-bottom:20px;">
                   <div
                     style="font-size:0.9rem;font-weight:600;color:var(--maroon);margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                     <span style="display:flex;align-items:center;gap:6px;">🔐 Admin Portal Login &amp; Security Recovery Settings</span>
                     <button type="button" id="toggleAllCredsBtn" onclick="toggleAllCredentialsVisibility(this)"
-                      style="background:#FFF8ED;color:#B76E00;border:1.5px solid #A67C1E;padding:6px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+                      style="background:#FFF8ED;color:#B76E00;border:1.5px solid var(--floor-line);padding:6px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                       <span>View All Credentials</span>
                     </button>
@@ -2959,7 +2905,7 @@
                     </label>
                     <div style="position:relative;width:100%;display:flex;align-items:center;">
                       <input type="password" id="s-adminUsername" placeholder="Enter Admin Username..." value=""
-                        style="width:100%;box-sizing:border-box;padding:10px 42px 10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" required />
+                        style="width:100%;box-sizing:border-box;padding:10px 42px 10px 14px;border:1.5px solid var(--floor-line);border-radius:10px;background:var(--floor-bg);font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" required />
                       <button type="button" id="toggleSettingUserBtn" class="pos-password-eye-btn" onclick="toggleSettingsPassVisibility('s-adminUsername', this)"
                         title="Show/Hide Username">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -2974,7 +2920,7 @@
                     </label>
                     <div style="position:relative;width:100%;display:flex;align-items:center;">
                       <input type="password" id="s-adminPassword" placeholder="Enter Admin Password (min 4 chars)..." value=""
-                        minlength="4" style="width:100%;box-sizing:border-box;padding:10px 42px 10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" oninput="checkLivePassStrength(this.value)" required />
+                        minlength="4" style="width:100%;box-sizing:border-box;padding:10px 42px 10px 14px;border:1.5px solid var(--floor-line);border-radius:10px;background:var(--floor-bg);font-size:0.9rem;font-weight:500;color:#2C1400;outline:none;" oninput="checkLivePassStrength(this.value)" required />
                       <button type="button" id="toggleSettingPassBtn" class="pos-password-eye-btn" onclick="toggleSettingsPassVisibility('s-adminPassword', this)"
                         title="Show/Hide Password">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -2986,7 +2932,7 @@
                         <div id="passStrengthBar" style="width:0%;height:100%;background:#e0e0e0;transition:all 0.3s;">
                         </div>
                       </div>
-                      <span id="passStrengthText" style="font-size:0.76rem;font-weight:600;color:#777;">Enter Password</span>
+                      <span id="passStrengthText" style="font-size:0.76rem;font-weight:600;color:var(--floor-muted);">Enter Password</span>
                     </div>
                   </div>
 
@@ -2997,7 +2943,7 @@
                     </label>
                     <div style="position:relative;width:100%;display:flex;align-items:center;">
                       <input type="password" id="s-adminMasterPin" placeholder="Enter 4-Digit Master Key..." value=""
-                        maxlength="4" minlength="4" style="width:100%;box-sizing:border-box;padding:10px 42px 10px 14px;border:1.5px solid #A67C1E;border-radius:10px;background:#fff;font-size:0.95rem;font-weight:600;letter-spacing:2px;color:#2C1400;outline:none;"
+                        maxlength="4" minlength="4" style="width:100%;box-sizing:border-box;padding:10px 42px 10px 14px;border:1.5px solid var(--floor-line);border-radius:10px;background:var(--floor-bg);font-size:0.95rem;font-weight:600;letter-spacing:2px;color:#2C1400;outline:none;"
                         oninput="this.value=this.value.slice(0,4);checkLiveMasterPinStrength(this.value)" required />
                       <button type="button" id="toggleSettingPinBtn" class="pos-password-eye-btn" onclick="toggleSettingsPassVisibility('s-adminMasterPin', this)"
                         title="Show/Hide PIN">
@@ -3006,7 +2952,7 @@
                     </div>
                     <!-- Live Master Key Length Indicator -->
                     <div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;font-size:0.76rem;">
-                      <span id="masterPinLengthTag" style="font-weight:600;color:#777;">Length: 0/4 Chars ⚠️</span>
+                      <span id="masterPinLengthTag" style="font-weight:600;color:var(--floor-muted);">Length: 0/4 Chars ⚠️</span>
                       <span id="masterPinStrengthText" style="font-weight:600;color:#1565C0;">Must be EXACTLY 4 chars</span>
                     </div>
                   </div>
@@ -3021,32 +2967,32 @@
                           style="width:24px;height:24px;" alt="Google Authenticator" />
                         <div>
                           <div style="font-weight:600;color:#1565C0;font-size:0.95rem;">Google Authenticator 2FA App Setup</div>
-                          <div style="font-size:0.78rem;color:#555;margin-top:2px;font-weight:500;">Scan QR with phone's Google Authenticator app to pair &amp; auto-enable 2FA</div>
+                          <div style="font-size:0.78rem;color:var(--floor-ink);margin-top:2px;font-weight:500;">Scan QR with phone's Google Authenticator app to pair &amp; auto-enable 2FA</div>
                         </div>
                       </div>
                       <div id="gAuthStatusBadge"
-                        style="padding:4px 12px;border-radius:20px;font-size:0.76rem;font-weight:600;background:#E8F5E9;color:#2E7D32;border:1.5px solid #A67C1E;">
+                        style="padding:4px 12px;border-radius:20px;font-size:0.76rem;font-weight:600;background:#E8F5E9;color:#2E7D32;border:1.5px solid var(--floor-line);">
                         🟢 2FA CONNECTED &amp; ENABLED
                       </div>
                     </div>
 
                     <!-- Phone App Pairing Box -->
                     <div
-                      style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:#fff;padding:16px;border-radius:12px;border:1.5px solid #A67C1E;">
+                      style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--floor-bg);padding:16px;border-radius:12px;border:1.5px solid var(--floor-line);">
                       <div
-                        style="background:#fff;padding:8px;border-radius:10px;border: 1.5px solid #A67C1E;text-align:center;box-shadow:0 3px 10px rgba(21,101,192,0.08);">
+                        style="background:var(--floor-bg);padding:8px;border-radius:10px;border: 1.5px solid var(--floor-line);text-align:center;box-shadow:0 3px 10px rgba(21,101,192,0.08);">
                         <img id="gAuthQrImg"
                           src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&amp;data=otpauth%3A%2F%2Ftotp%2FPatelHotel%3Aadmin%3Fsecret%3DPATELHOTEL2FAKEY%26issuer%3DPatelHotel&amp;color=1565C0"
                           style="width:120px;height:120px;display:block;" alt="Google Authenticator QR Code" />
                         <div style="font-size:0.68rem;font-weight:600;color:#1565C0;margin-top:4px;">SCAN WITH PHONE APP</div>
                       </div>
                       <div style="flex:1;min-width:220px;">
-                        <div style="font-weight:600;font-size:0.86rem;color:#333;margin-bottom:4px;">1. Scan QR Code with Google Authenticator App</div>
-                        <div style="font-size:0.8rem;color:#666;margin-bottom:6px;">
+                        <div style="font-weight:600;font-size:0.86rem;color:var(--floor-ink);margin-bottom:4px;">1. Scan QR Code with Google Authenticator App</div>
+                        <div style="font-size:0.8rem;color:var(--floor-muted);margin-bottom:6px;">
                           Secret Key: <code
                             style="background:#E3F2FD;padding:3px 7px;border-radius:6px;color:#1565C0;font-weight:600;letter-spacing:1px;">PATELHOTEL2FAKEY</code>
                         </div>
-                        <div style="font-size:0.75rem;color:#777;margin-bottom:10px;line-height:1.3;">
+                        <div style="font-size:0.75rem;color:var(--floor-muted);margin-bottom:10px;line-height:1.3;">
                           (If scanning is not working, select <i>"Enter a setup key"</i> in app and type <strong>PATELHOTEL2FAKEY</strong>)
                         </div>
                         <div style="display:flex;gap:8px;align-items:center;">
@@ -3065,8 +3011,8 @@
 
                     <!-- 2FA Disable Requirement Action -->
                     <div
-                      style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;border-top: 1.5px solid #A67C1E;padding-top:12px;flex-wrap:wrap;gap:8px;">
-                      <span style="font-size:0.82rem;color:#333;font-weight:600;">Google Authenticator 2FA Guard</span>
+                      style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;border-top: 1.5px solid var(--floor-line);padding-top:12px;flex-wrap:wrap;gap:8px;">
+                      <span style="font-size:0.82rem;color:var(--floor-ink);font-weight:600;">Google Authenticator 2FA Guard</span>
                       <button id="disableGAuthBtn" type="button" class="btn"
                         style="padding:7px 14px;font-size:0.8rem;font-weight:600;border-radius:8px;background:#D32F2F;color:#fff;border:none;cursor:pointer;box-shadow:0 2px 8px rgba(211,47,47,0.2);"
                         onclick="requestDisableGoogleAuth()">
@@ -3079,13 +3025,13 @@
                   <div
                     style="background:rgba(201,168,76,0.12);padding:10px 14px;border-radius:10px;font-size:0.8rem;color:var(--maroon);font-weight:500;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
                     <span>🛡️ All Modals &amp; Authentication Gates Use Unified Single Credentials</span>
-                    <span style="font-size:0.75rem;color:#666;">(Primary Phone or Master Recovery Key resets &amp; unlocks entire system)</span>
+                    <span style="font-size:0.75rem;color:var(--floor-muted);">(Primary Phone or Master Recovery Key resets &amp; unlocks entire system)</span>
                   </div>
                 </div>
 
                 <div style="display:flex;justify-content:flex-end;">
                   <button class="btn btn-primary"
-                    style="padding:10px 24px;font-weight:600;font-size:0.9rem;background:linear-gradient(135deg,#7A1414,#4A0808);border:1.5px solid #A67C1E;border-radius:10px;box-shadow:0 3px 12px rgba(74,8,8,0.25);cursor:pointer;"
+                    style="padding:10px 24px;font-weight:600;font-size:0.9rem;background:linear-gradient(135deg,#7A1414,#4A0808);border:1.5px solid var(--floor-line);border-radius:10px;box-shadow:0 3px 12px rgba(74,8,8,0.25);cursor:pointer;"
                     onclick="saveSettingsForm(this)">
                     💾 Save Profile &amp; Security Credentials
                   </button>
@@ -3094,7 +3040,7 @@
 
               <!-- ─── CARD 3: 💾 SYSTEM DISK BACKUP & DATA RESTORE (FIXED & HARMONIZED) ─── -->
               <div
-                style="background:#FFF9F2;border:1.5px solid #A67C1E;padding:24px;border-radius:16px;box-shadow:0 4px 16px rgba(166,124,30,0.06);">
+                style="background:#FFF9F2;border:1.5px solid var(--floor-line);padding:24px;border-radius:16px;box-shadow:0 4px 16px rgba(166,124,30,0.06);">
                 <div
                   style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
                   <div>
@@ -3113,7 +3059,7 @@
                 </div>
 
                 <div
-                  style="background:#fff;border:1.5px solid rgba(166,124,30,0.25);border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                  style="background:var(--floor-bg);border:1.5px solid rgba(166,124,30,0.25);border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
                   <div style="font-size:0.84rem;color:#4A0808;font-weight:500;display:flex;align-items:center;gap:8px;">
                     <span style="font-size:1.15rem;">📂</span>
                     <span>Export regular backup snapshots to your computer drive or USB storage anytime to protect restaurant data.</span>
@@ -3123,12 +3069,12 @@
                 <!-- Harmonized Matching Luxury Action Buttons -->
                 <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
                   <button type="button" class="btn" onclick="exportSystemBackup()"
-                    style="padding:10px 22px;font-size:0.88rem;font-weight:600;background:linear-gradient(135deg,#7A1414,#4A0808);color:#fff;border:1.5px solid #A67C1E;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 3px 10px rgba(74,8,8,0.25);transition:all 0.2s;">
+                    style="padding:10px 22px;font-size:0.88rem;font-weight:600;background:linear-gradient(135deg,#7A1414,#4A0808);color:#fff;border:1.5px solid var(--floor-line);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 3px 10px rgba(74,8,8,0.25);transition:all 0.2s;">
                     📥 Export System Backup (.json)
                   </button>
 
                   <label class="btn"
-                    style="cursor:pointer;margin:0;padding:10px 22px;font-size:0.88rem;font-weight:600;background:#fff;color:var(--maroon);border:1.5px solid #A67C1E;border-radius:10px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(166,124,30,0.12);transition:all 0.2s;">
+                    style="cursor:pointer;margin:0;padding:10px 22px;font-size:0.88rem;font-weight:600;background:var(--floor-bg);color:var(--maroon);border:1.5px solid var(--floor-line);border-radius:10px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(166,124,30,0.12);transition:all 0.2s;">
                     📤 Import System Backup (.json / .csv)
                     <input type="file" id="backupFileInput" accept=".csv,.json" style="display:none;"
                       onchange="handleImportBackup(event)" />
@@ -3138,7 +3084,7 @@
 
               <!-- ─── CARD 4: 🔊 LIVE VOICE & BELL CHIME (TU-TU-TU) SETTINGS ─── -->
               <div
-                style="background:#FFF9F2;border:1.5px solid #A67C1E;padding:24px;border-radius:16px;box-shadow:0 4px 16px rgba(166,124,30,0.06);margin-bottom:28px;">
+                style="background:#FFF9F2;border:1.5px solid var(--floor-line);padding:24px;border-radius:16px;box-shadow:0 4px 16px rgba(166,124,30,0.06);margin-bottom:28px;">
                 <div
                   style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
                   <div>
@@ -3158,7 +3104,7 @@
 
                 <div style="display:flex;flex-direction:column;gap:16px;">
                   <!-- 1. Voice Speaker Toggle (Speak Vala Button) -->
-                  <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:14px 18px;flex-wrap:wrap;gap:12px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;background:var(--floor-bg);border:1.5px solid var(--floor-line);border-radius:12px;padding:14px 18px;flex-wrap:wrap;gap:12px;">
                     <div>
                       <div style="font-weight:600;color:var(--maroon);font-size:0.95rem;">🗣️ Hindi Voice Speaker (Speak Announcement)</div>
                       <div style="font-size:0.8rem;color:var(--text-light);">Speaks table section &amp; number (e.g. "एसी टेबल 4 से आर्डर आया है")</div>
@@ -3171,7 +3117,7 @@
                   </div>
 
                   <!-- 2. Background Bell Chime Toggle (Tu-Tu-Tu Vala Button) -->
-                  <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:14px 18px;flex-wrap:wrap;gap:12px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;background:var(--floor-bg);border:1.5px solid var(--floor-line);border-radius:12px;padding:14px 18px;flex-wrap:wrap;gap:12px;">
                     <div>
                       <div style="font-weight:600;color:var(--maroon);font-size:0.95rem;">🔔 Background Bell Chime (Tu-Tu-Tu Sound)</div>
                       <div style="font-size:0.8rem;color:var(--text-light);">Plays 6-beep background chime bell alert when order arrives</div>
@@ -3179,19 +3125,19 @@
                     <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--maroon);">
                       <input type="checkbox" id="chimeSoundToggle" onchange="setChimeSoundEnabled(this.checked)"
                         style="width:20px;height:20px;accent-color:#2E7D32;cursor:pointer;" />
-                      <span id="chimeToggleLabelText" style="color:#888;">Chime: OFF</span>
+                      <span id="chimeToggleLabelText" style="color:var(--floor-muted);">Chime: OFF</span>
                     </label>
                   </div>
 
                   <!-- 3. Natural Hindi Neural Voice Tone Selector -->
-                  <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:14px 18px;flex-wrap:wrap;gap:12px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;background:var(--floor-bg);border:1.5px solid var(--floor-line);border-radius:12px;padding:14px 18px;flex-wrap:wrap;gap:12px;">
                     <div>
                       <div style="font-weight:600;color:var(--maroon);font-size:0.95rem;">🎙️ Natural Hindi Voice Tone (आवाज़ का प्रकार)</div>
                       <div style="font-size:0.8rem;color:var(--text-light);">100% Genuine Studio Neural Hindi (महिला / पुरुष आवाज़ चयन करें)</div>
                     </div>
                     <div>
                       <select id="voiceGenderSelect" onchange="setVoiceGender(this.value)"
-                        style="padding:8px 14px;border-radius:8px;border:1.5px solid #A67C1E;font-weight:600;color:var(--maroon);background:#FFFDF7;cursor:pointer;font-size:0.88rem;">
+                        style="padding:8px 14px;border-radius:8px;border:1.5px solid var(--floor-line);font-weight:600;color:var(--maroon);background:var(--floor-bg);cursor:pointer;font-size:0.88rem;">
                         <option value="female">🌸 महिला आवाज़ (Swara Neural - Natural &amp; Polite)</option>
                         <option value="male">🎙️ पुरुष आवाज़ (Madhur Neural - Professional &amp; Clear)</option>
                       </select>
@@ -3199,20 +3145,20 @@
                   </div>
 
                   <!-- 3. Announcement Format & Quick Tests -->
-                  <div style="background:#fff;border:1.5px solid #A67C1E;border-radius:12px;padding:16px 18px;">
+                  <div style="background:var(--floor-bg);border:1.5px solid var(--floor-line);border-radius:12px;padding:16px 18px;">
                     <div style="font-weight:600;color:var(--maroon);font-size:0.92rem;margin-bottom:8px;">Live Hindi Voice Announcement Format:</div>
-                    <div style="font-size:0.86rem;color:#333;margin-bottom:14px;line-height:1.7;">
+                    <div style="font-size:0.86rem;color:var(--floor-ink);margin-bottom:14px;line-height:1.7;">
                       • <strong>AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"एसी टेबल 4 से आर्डर आया है"</code><br/>
                       • <strong>Non-AC Section:</strong> <code style="background:#FFF0D6;color:#8B0000;padding:3px 10px;border-radius:6px;font-weight:600;">"नॉन एसी टेबल 2 से आर्डर आया है"</code>
                     </div>
                     <div style="display:flex;gap:12px;flex-wrap:wrap;">
-                      <button type="button" class="btn btn-gold" onclick="testOrderVoiceAnnouncement('ac')" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;">
+                      <button type="button" class="btn btn-gold" onclick="testOrderVoiceAnnouncement('ac')" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid var(--floor-line);">
                         🗣️ Test AC Voice ("एसी टेबल 4")
                       </button>
-                      <button type="button" class="btn btn-outline" onclick="testOrderVoiceAnnouncement('nonac')" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;border:1.5px solid #A67C1E;color:var(--maroon);background:#fff;">
+                      <button type="button" class="btn btn-outline" onclick="testOrderVoiceAnnouncement('nonac')" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;border:1.5px solid var(--floor-line);color:var(--maroon);background:var(--floor-bg);">
                         🗣️ Test Non-AC Voice ("नॉन एसी टेबल 2")
                       </button>
-                      <button type="button" class="btn btn-outline" onclick="testChimeSoundOnly()" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;border:1.5px solid #A67C1E;color:var(--maroon);background:#fff;">
+                      <button type="button" class="btn btn-outline" onclick="testChimeSoundOnly()" style="padding:9px 20px;font-size:0.88rem;font-weight:600;cursor:pointer;border-radius:8px;border:1.5px solid var(--floor-line);color:var(--maroon);background:var(--floor-bg);">
                         🔔 Test Bell Chime (Tu-Tu-Tu)
                       </button>
                     </div>
@@ -3230,9 +3176,9 @@
               style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:20px;padding:0 4px;">
               <div style="display:flex;align-items:center;gap:12px;font-size:0.92rem;flex-wrap:wrap;">
                 <span id="qrTotalCountBadge" style="font-weight:500;color:var(--maroon);font-size:1.05rem;">20 QR Codes</span>
-                <span style="color:#aaa;">—</span>
+                <span style="color:var(--floor-muted);">—</span>
                 <span id="qrSectionsBreakdown" style="color:var(--text-light);font-weight:500;">10 AC Tables + 10 Non-AC Tables</span>
-                <span style="color:#aaa;">—</span>
+                <span style="color:var(--floor-muted);">—</span>
                 <span style="color:#E8610A;font-weight:500;display:flex;align-items:center;gap:4px;">
                   💡 Each QR links to the table ordering page
                 </span>
@@ -3240,13 +3186,13 @@
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                 <!-- Download All QRs Button -->
                 <button class="btn" id="btnDownloadAllQrs"
-                  style="padding:10px 22px;font-weight:500;font-size:0.92rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;box-shadow:0 4px 14px rgba(201,168,76,0.3);cursor:pointer;display:flex;align-items:center;gap:8px;transition:all 0.2s ease;"
+                  style="padding:10px 22px;font-weight:500;font-size:0.92rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid var(--floor-line);box-shadow:0 4px 14px rgba(201,168,76,0.3);cursor:pointer;display:flex;align-items:center;gap:8px;transition:all 0.2s ease;"
                   onclick="downloadAllTableQrsZip()">
                   📥 Download All QRs (ZIP)
                 </button>
                 <!-- Print All Button -->
                 <button class="btn"
-                  style="padding:10px 22px;font-weight:500;font-size:0.92rem;border-radius:50px;background:linear-gradient(135deg,#7A1414,#4A0808);color:#fff;border:1.5px solid #A67C1E;box-shadow:0 4px 14px rgba(74,8,8,0.3);cursor:pointer;display:flex;align-items:center;gap:8px;transition:all 0.2s ease;"
+                  style="padding:10px 22px;font-weight:500;font-size:0.92rem;border-radius:50px;background:linear-gradient(135deg,#7A1414,#4A0808);color:#fff;border:1.5px solid var(--floor-line);box-shadow:0 4px 14px rgba(74,8,8,0.3);cursor:pointer;display:flex;align-items:center;gap:8px;transition:all 0.2s ease;"
                   onclick="printAllTableQrsPdf()">
                   🖨️ Print All QR Codes
                 </button>
@@ -3255,7 +3201,7 @@
 
             <!-- Dark Luxury Configuration Banner Card -->
             <div
-              style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border-radius:20px;padding:24px 28px;margin-bottom:28px;box-shadow:0 10px 30px rgba(0,0,0,0.2);border:1.5px solid #A67C1E;color:#fff;">
+              style="background:linear-gradient(145deg, #2D0B0B, #1A0505);border-radius:20px;padding:24px 28px;margin-bottom:28px;box-shadow:0 10px 30px rgba(0,0,0,0.2);border:1.5px solid var(--floor-line);color:#fff;">
               <div
                 style="font-family:var(--font-display);font-size:1.25rem;font-weight:700;color:#F8D888;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
                 ⚙️ Configure Base URL &amp; QR Security Mode
@@ -3271,7 +3217,7 @@
                 <!-- Mode Select -->
                 <div style="flex:1;min-width:280px;">
                   <select id="qrModeSelect" onchange="toggleQrSecurityMode(this.value)"
-                    style="width:100%;padding:12px 16px;border-radius:50px;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#FFF9F2;font-size:0.88rem;font-weight:500;outline:none;cursor:pointer;">
+                    style="width:100%;padding:12px 16px;border-radius:50px;background:rgba(255,255,255,0.08);border:1.5px solid var(--floor-line);color:#FFF9F2;font-size:0.88rem;font-weight:500;outline:none;cursor:pointer;">
                     <option value="inapp" style="background:#2D0B0B;color:#fff;">🔒 In-App Website Scanner Only (Google Lens Blocked)</option>
                     <option value="direct" style="background:#2D0B0B;color:#fff;">🔗 Direct Web Link Mode (Google Lens Allowed)</option>
                   </select>
@@ -3280,12 +3226,12 @@
                 <!-- Base URL Input -->
                 <div style="flex:1.2;min-width:280px;">
                   <input type="text" id="qrBaseUrlInput" value="https://frontend-six-kohl-44.vercel.app/"
-                    style="width:100%;padding:12px 18px;border-radius:50px;background:rgba(255,255,255,0.08);border:1.5px solid #A67C1E;color:#fff;font-size:0.88rem;font-weight:500;box-sizing:border-box;outline:none;" />
+                    style="width:100%;padding:12px 18px;border-radius:50px;background:rgba(255,255,255,0.08);border:1.5px solid var(--floor-line);color:#fff;font-size:0.88rem;font-weight:500;box-sizing:border-box;outline:none;" />
                 </div>
 
                 <!-- Regenerate Button -->
                 <button class="btn"
-                  style="padding:12px 24px;font-weight:500;font-size:0.9rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;box-shadow:0 4px 16px rgba(201,168,76,0.35);cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;"
+                  style="padding:12px 24px;font-weight:500;font-size:0.9rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid var(--floor-line);box-shadow:0 4px 16px rgba(201,168,76,0.35);cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;"
                   onclick="showQrRegenerateWarningModal()">
                   🔄 Update &amp; Regenerate QR
                 </button>
@@ -3296,25 +3242,25 @@
             <div id="qrRegenerateWarningModal"
               style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.75);z-index:99999;align-items:center;justify-content:center;backdrop-filter:blur(5px);padding:20px;box-sizing:border-box;">
               <div
-                style="background:#2D0B0B;border:1.5px solid #A67C1E;border-radius:24px;padding:28px 24px;max-width:440px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.6);font-family:Arial, Helvetica, sans-serif;">
+                style="background:#2D0B0B;border:1.5px solid var(--floor-line);border-radius:24px;padding:28px 24px;max-width:440px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.6);font-family:Arial, Helvetica, sans-serif;">
                 <div style="font-size:3rem;margin-bottom:10px;">⚠️</div>
                 <h3 style="color:#FFF9F2;font-size:1.3rem;font-weight:700;margin:0 0 12px 0;letter-spacing:0.5px;">
                   Warning: Regenerate All Table QRs</h3>
                 <p
-                  style="color:#D4AF37;font-size:0.9rem;font-weight:400;line-height:1.5;margin:0 0 24px 0;background:rgba(255,255,255,0.05);padding:14px;border-radius:14px;border:1.5px solid #A67C1E;">
+                  style="color:#D4AF37;font-size:0.9rem;font-weight:400;line-height:1.5;margin:0 0 24px 0;background:rgba(255,255,255,0.05);padding:14px;border-radius:14px;border:1.5px solid var(--floor-line);">
                   Are you sure you want to regenerate all table QR codes? All previously printed QR codes for all tables
                   will become <strong>PERMANENTLY EXPIRED</strong>.
                 </p>
                 <div style="display:flex;align-items:center;justify-content:center;gap:14px;">
                   <!-- Back Button -->
                   <button type="button"
-                    style="flex:1;padding:12px 20px;font-weight:500;font-size:0.9rem;border-radius:50px;background:rgba(255,255,255,0.12);color:#ffffff;border:1.5px solid #A67C1E;cursor:pointer;"
+                    style="flex:1;padding:12px 20px;font-weight:500;font-size:0.9rem;border-radius:50px;background:rgba(255,255,255,0.12);color:#ffffff;border:1.5px solid var(--floor-line);cursor:pointer;"
                     onclick="closeQrRegenerateWarningModal()">
                     ⬅️ Back
                   </button>
                   <!-- Continue Button -->
                   <button type="button"
-                    style="flex:1;padding:12px 20px;font-weight:500;font-size:0.9rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid #A67C1E;box-shadow:0 4px 16px rgba(201,168,76,0.35);cursor:pointer;"
+                    style="flex:1;padding:12px 20px;font-weight:500;font-size:0.9rem;border-radius:50px;background:linear-gradient(135deg,#C9A84C,#997B28);color:#2D0B0B;border:1.5px solid var(--floor-line);box-shadow:0 4px 16px rgba(201,168,76,0.35);cursor:pointer;"
                     onclick="confirmRotateAllTableQrs()">
                     ➡️ Continue
                   </button>
@@ -3331,7 +3277,7 @@
           <!-- ─── TABLE LINKS TAB ────────────────────────────────── -->
           <div id="tab-links" style="display:none;">
             <div
-              style="background:#fff;border-radius:18px;padding:24px;box-shadow:var(--shadow);border:1.5px solid #A67C1E;">
+              style="background:var(--floor-bg);border-radius:18px;padding:24px;box-shadow:var(--shadow);border:1.5px solid var(--floor-line);">
               <h3 style="font-family:var(--font-display);color:var(--maroon);margin:0 0 8px;font-size:1.3rem;">🔗
                 Encrypted Table Order Links (Double-Encrypted: Path + Token)</h3>
               <p style="font-size:0.88rem;color:var(--text-light);margin-bottom:20px;">Every table link contains a
@@ -3347,9 +3293,9 @@
 
             <!-- Admin QR Verification Card -->
             <div
-              style="background:#fff;border-radius:18px;padding:20px;box-shadow:var(--shadow);border:1.5px solid #A67C1E;margin-bottom:24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+              style="background:var(--floor-bg);border-radius:18px;padding:20px;box-shadow:var(--shadow);border:1.5px solid var(--floor-line);margin-bottom:24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
               <div
-                style="background:#FFF8F0;padding:12px;border-radius:14px;border:1px solid rgba(201,168,76,0.4);text-align:center;">
+                style="background:var(--floor-panel);padding:12px;border-radius:14px;border:1px solid rgba(201,168,76,0.4);text-align:center;">
                 <img
                   src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=patel-hotel-verify:ADMIN_SECRET_2026&color=4A0808&bgcolor=FFF8F0"
                   alt="Admin Staff QR" style="width:130px;height:130px;border-radius:8px;display:block;" />
@@ -3405,7 +3351,7 @@
             <div id="approvedStaffGrid"
               style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
               <div
-                style="text-align:center;padding:40px;background:#fff;border-radius:12px;box-shadow:var(--shadow);grid-column:1/-1;">
+                style="text-align:center;padding:40px;background:var(--floor-bg);border-radius:12px;box-shadow:var(--shadow);grid-column:1/-1;">
                 <div style="font-size:2.5rem;margin-bottom:12px;">📵</div>
                 <div style="font-weight:600;color:var(--text-light);">No staff online right now</div>
                 <div style="font-size:0.8rem;color:var(--text-light);margin-top:6px;">Staff will appear here when they
@@ -3418,7 +3364,7 @@
                     <!-- ─── CENTRAL ACTIVITY & SECURITY AUDIT LOGS TAB ──────────────────────── -->
           <div id="tab-sec-logs" style="display:none;">
             <div
-              style="background:#fff;border-radius:20px;padding:26px;box-shadow:var(--shadow);border:2px solid #A67C1E;margin-bottom:24px;">
+              style="background:var(--floor-bg);border-radius:20px;padding:26px;box-shadow:var(--shadow);border:2px solid var(--floor-line);margin-bottom:24px;">
               <div
                 style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:18px;">
                 <div>
@@ -3431,18 +3377,18 @@
                   </p>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                  <button class="btn btn-outline" style="font-size:0.82rem;padding:7px 14px;border-color:#A67C1E;color:var(--maroon);font-weight:600;"
+                  <button class="btn btn-outline" style="font-size:0.82rem;padding:7px 14px;border-color:var(--floor-line);color:var(--maroon);font-weight:600;"
                     onclick="renderSecurityLogsTable()">
                     🔄 Refresh
                   </button>
 
                   <button class="btn btn-outline"
-                    style="font-size:0.82rem;padding:7px 12px;border-color:#A67C1E;color:var(--maroon);font-weight:600;"
+                    style="font-size:0.82rem;padding:7px 12px;border-color:var(--floor-line);color:var(--maroon);font-weight:600;"
                     onclick="scrollSecLogsTable('top')" title="Scroll to Top of Table">
                     ⬆️ Top
                   </button>
                   <button class="btn btn-outline"
-                    style="font-size:0.82rem;padding:7px 12px;border-color:#A67C1E;color:var(--maroon);font-weight:600;"
+                    style="font-size:0.82rem;padding:7px 12px;border-color:var(--floor-line);color:var(--maroon);font-weight:600;"
                     onclick="scrollSecLogsTable('bottom')" title="Scroll to Bottom of Table">
                     ⬇️ Bottom
                   </button>
@@ -3462,22 +3408,22 @@
               <div
                 style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px;">
                 <div
-                  style="background:#FFF9F2;border:1.5px solid #A67C1E;border-radius:12px;padding:14px;text-align:center;box-shadow:0 2px 6px rgba(166,124,30,0.08);">
+                  style="background:#FFF9F2;border:1.5px solid var(--floor-line);border-radius:12px;padding:14px;text-align:center;box-shadow:0 2px 6px rgba(166,124,30,0.08);">
                   <div style="font-size:1.65rem;font-weight:600;color:var(--maroon);" id="secStatTotal">0</div>
                   <div style="font-size:0.75rem;font-weight:600;color:var(--text-light);margin-top:2px;letter-spacing:0.5px;">TOTAL LOGS (ALL)</div>
                 </div>
                 <div
-                  style="background:#FFFDF7;border:1.5px solid #A67C1E;border-radius:12px;padding:14px;text-align:center;box-shadow:0 2px 6px rgba(166,124,30,0.08);">
+                  style="background:var(--floor-bg);border:1.5px solid var(--floor-line);border-radius:12px;padding:14px;text-align:center;box-shadow:0 2px 6px rgba(166,124,30,0.08);">
                   <div style="font-size:1.65rem;font-weight:600;color:#B76E00;" id="secStatAdmin">0</div>
                   <div style="font-size:0.75rem;font-weight:600;color:#B76E00;margin-top:2px;letter-spacing:0.5px;">👑 ADMIN (MERE)</div>
                 </div>
                 <div
-                  style="background:#F6FBF7;border:1.5px solid #A67C1E;border-radius:12px;padding:14px;text-align:center;box-shadow:0 2px 6px rgba(166,124,30,0.08);">
+                  style="background:#F6FBF7;border:1.5px solid var(--floor-line);border-radius:12px;padding:14px;text-align:center;box-shadow:0 2px 6px rgba(166,124,30,0.08);">
                   <div style="font-size:1.65rem;font-weight:600;color:#2E7D32;" id="secStatCustomer">0</div>
                   <div style="font-size:0.75rem;font-weight:600;color:#2E7D32;margin-top:2px;letter-spacing:0.5px;">👥 CUSTOMER ACTIVITY</div>
                 </div>
                 <div
-                  style="background:#F8FAFC;border:1.5px solid #A67C1E;border-radius:12px;padding:14px;text-align:center;box-shadow:0 2px 6px rgba(166,124,30,0.08);">
+                  style="background:#F8FAFC;border:1.5px solid var(--floor-line);border-radius:12px;padding:14px;text-align:center;box-shadow:0 2px 6px rgba(166,124,30,0.08);">
                   <div style="font-size:1.65rem;font-weight:600;color:#0284C7;" id="secStatStaffSec">0</div>
                   <div style="font-size:0.75rem;font-weight:600;color:#0284C7;margin-top:2px;letter-spacing:0.5px;">👨‍💼 STAFF &amp; SECURITY</div>
                 </div>
@@ -3485,56 +3431,56 @@
 
               <!-- Interactive Category Filter Bar -->
               <div
-                style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;padding:12px 14px;background:#FFF9F2;border-radius:12px;border:1.5px solid #A67C1E;">
+                style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;padding:12px 14px;background:#FFF9F2;border-radius:12px;border:1.5px solid var(--floor-line);">
                 <span style="font-size:0.83rem;font-weight:600;color:var(--maroon);display:flex;align-items:center;gap:5px;">
                   <span>🏷️</span> Filter Category:
                 </span>
                 
                 <button type="button" class="sec-log-cat-pill" data-cat="all" onclick="setSecurityLogsCategoryFilter('all')"
-                  style="background:linear-gradient(135deg,var(--maroon),#4A080E);color:#fff;border:1.5px solid #A67C1E;border-radius:20px;padding:5px 13px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;box-shadow:0 2px 8px rgba(107,15,26,0.25);">
+                  style="background:linear-gradient(135deg,var(--maroon),#4A080E);color:#fff;border:1.5px solid var(--floor-line);border-radius:20px;padding:5px 13px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;box-shadow:0 2px 8px rgba(107,15,26,0.25);">
                   🌐 All Logs <span id="catBadgeAll" style="background:rgba(255,255,255,0.25);padding:1px 6px;border-radius:10px;font-size:0.72rem;">0</span>
                 </button>
                 
                 <button type="button" class="sec-log-cat-pill" data-cat="admin" onclick="setSecurityLogsCategoryFilter('admin')"
-                  style="background:#fff;color:var(--maroon);border:1.5px solid #A67C1E;border-radius:20px;padding:5px 13px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;">
+                  style="background:var(--floor-bg);color:var(--maroon);border:1.5px solid var(--floor-line);border-radius:20px;padding:5px 13px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;">
                   👑 Admin / Mere <span id="catBadgeAdmin" style="background:#FFF3E0;color:#B76E00;padding:1px 6px;border-radius:10px;font-size:0.72rem;font-weight:600;">0</span>
                 </button>
                 
                 <button type="button" class="sec-log-cat-pill" data-cat="customer" onclick="setSecurityLogsCategoryFilter('customer')"
-                  style="background:#fff;color:var(--maroon);border:1.5px solid #A67C1E;border-radius:20px;padding:5px 13px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;">
+                  style="background:var(--floor-bg);color:var(--maroon);border:1.5px solid var(--floor-line);border-radius:20px;padding:5px 13px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;">
                   👥 Customer Activity <span id="catBadgeCustomer" style="background:#E8F5E9;color:#2E7D32;padding:1px 6px;border-radius:10px;font-size:0.72rem;font-weight:600;">0</span>
                 </button>
                 
                 <button type="button" class="sec-log-cat-pill" data-cat="staff" onclick="setSecurityLogsCategoryFilter('staff')"
-                  style="background:#fff;color:var(--maroon);border:1.5px solid #A67C1E;border-radius:20px;padding:5px 13px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;">
+                  style="background:var(--floor-bg);color:var(--maroon);border:1.5px solid var(--floor-line);border-radius:20px;padding:5px 13px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;">
                   👨‍💼 Staff &amp; Waiters <span id="catBadgeStaff" style="background:#E0F2FE;color:#0284C7;padding:1px 6px;border-radius:10px;font-size:0.72rem;font-weight:600;">0</span>
                 </button>
                 
                 <button type="button" class="sec-log-cat-pill" data-cat="security" onclick="setSecurityLogsCategoryFilter('security')"
-                  style="background:#fff;color:var(--maroon);border:1.5px solid #A67C1E;border-radius:20px;padding:5px 13px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;">
+                  style="background:var(--floor-bg);color:var(--maroon);border:1.5px solid var(--floor-line);border-radius:20px;padding:5px 13px;font-size:0.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;">
                   🚨 Security Alerts <span id="catBadgeSecurity" style="background:#FFEBEE;color:#C62828;padding:1px 6px;border-radius:10px;font-size:0.72rem;font-weight:600;">0</span>
                 </button>
 
                 <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
                   <input type="text" id="secLogsSearchInput" placeholder="🔍 Search logs / user / IP..." oninput="renderSecurityLogsTable()"
-                    style="padding:5px 12px;border:1.5px solid #A67C1E;border-radius:8px;font-size:0.8rem;outline:none;background:#fff;color:var(--maroon);width:200px;font-weight:500;" />
+                    style="padding:5px 12px;border:1.5px solid var(--floor-line);border-radius:8px;font-size:0.8rem;outline:none;background:var(--floor-bg);color:var(--maroon);width:200px;font-weight:500;" />
                 </div>
               </div>
 
               <!-- Scroll Controls Sub-Bar -->
               <div
-                style="display:flex;align-items:center;justify-content:space-between;background:#FFF8F0;padding:8px 16px;border-radius:10px 10px 0 0;border: 1.5px solid #A67C1E;border-bottom:none;">
+                style="display:flex;align-items:center;justify-content:space-between;background:var(--floor-panel);padding:8px 16px;border-radius:10px 10px 0 0;border: 1.5px solid var(--floor-line);border-bottom:none;">
                 <div style="font-size:0.8rem;font-weight:600;color:var(--maroon);" id="secLogsActiveCategoryHeading">
                   📜 <strong>Viewing:</strong> All Activity &amp; Security Audit Logs
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
                   <span id="secLogsVisibleCount" style="font-size:0.75rem;color:var(--text-light);font-weight:600;margin-right:6px;">Showing 0 events</span>
                   <button type="button" onclick="scrollSecLogsTable('top')"
-                    style="background:#fff;border: 1.5px solid #A67C1E;border-radius:6px;padding:3px 10px;font-size:0.75rem;font-weight:600;cursor:pointer;color:var(--maroon);">
+                    style="background:var(--floor-bg);border: 1.5px solid var(--floor-line);border-radius:6px;padding:3px 10px;font-size:0.75rem;font-weight:600;cursor:pointer;color:var(--maroon);">
                     ⬆️ Top
                   </button>
                   <button type="button" onclick="scrollSecLogsTable('bottom')"
-                    style="background:#fff;border: 1.5px solid #A67C1E;border-radius:6px;padding:3px 10px;font-size:0.75rem;font-weight:600;cursor:pointer;color:var(--maroon);">
+                    style="background:var(--floor-bg);border: 1.5px solid var(--floor-line);border-radius:6px;padding:3px 10px;font-size:0.75rem;font-weight:600;cursor:pointer;color:var(--maroon);">
                     ⬇️ Bottom
                   </button>
                 </div>
@@ -3542,7 +3488,7 @@
 
               <!-- Logs Table Scroll Container -->
               <div id="secLogsTableScrollContainer"
-                style="max-height:460px;overflow-y:auto;overflow-x:auto;border-radius:0 0 12px 12px;border:1.5px solid #A67C1E;scroll-behavior:smooth;background:#fff;position:relative;">
+                style="max-height:460px;overflow-y:auto;overflow-x:auto;border-radius:0 0 12px 12px;border:1.5px solid var(--floor-line);scroll-behavior:smooth;background:var(--floor-bg);position:relative;">
                 <table style="width:100%;border-collapse:collapse;font-size:0.86rem;text-align:left;">
                   <thead>
                     <tr
@@ -5204,7 +5150,7 @@
     window.getTableKeyFamily = getTableKeyFamily;
 
     // ─── Table Clear Tombstone Engine (Anti-Ghost Protection) ────────
-    var TOMBSTONE_EXPIRY_MS = window.TOMBSTONE_EXPIRY_MS || (24 * 60 * 60 * 1000); // 24 hours business day protection window
+    var ADMIN_TOMBSTONE_EXPIRY_MS = window.ADMIN_TOMBSTONE_EXPIRY_MS || (24 * 60 * 60 * 1000); // 24 hours business day protection window
 
     function cleanupStaleTombstones() {
       try {
@@ -5214,7 +5160,7 @@
         const now = Date.now();
         const clean = {};
         for (const k of Object.keys(parsed)) {
-          if (now - parsed[k] < TOMBSTONE_EXPIRY_MS) {
+          if (now - parsed[k] < ADMIN_TOMBSTONE_EXPIRY_MS) {
             clean[k] = parsed[k];
           }
         }
@@ -5234,7 +5180,7 @@
         const active = {};
         let changed = false;
         Object.keys(parsed).forEach(k => {
-          if (now - parsed[k] < TOMBSTONE_EXPIRY_MS) {
+          if (now - parsed[k] < ADMIN_TOMBSTONE_EXPIRY_MS) {
             active[k] = parsed[k];
           } else {
             changed = true;
@@ -5292,7 +5238,7 @@
       });
 
       if (!maxClearedTime) return false;
-      if (Date.now() - maxClearedTime > TOMBSTONE_EXPIRY_MS) return false;
+      if (Date.now() - maxClearedTime > ADMIN_TOMBSTONE_EXPIRY_MS) return false;
 
       if (!incomingOrder) return true;
 
@@ -5390,7 +5336,8 @@
     // ─── Clock ───────────────────────────────────────────────────
     function updateClock() {
       const now = new Date();
-      document.getElementById('timeClock').textContent = now.toLocaleTimeString('en-IN');
+      document.getElementById('timeClock').textContent = now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+      document.getElementById('floorDate').textContent = now.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
     }
     updateClock();
     setInterval(updateClock, 1000);
@@ -5748,6 +5695,7 @@
       if (!name) return;
 
       const tabTitleMap = {
+        kitchen: '· Kitchen order tickets', inventory: '· Inventory', customers: '· Customers', reports: '· Sales reports',
         'tables': '🪑 Live Dining Floor & Tables',
         'orders': '📋 Active Kitchen & Customer Orders',
         'staff': '👨‍💼 Active Restaurant Staff',
@@ -5769,7 +5717,7 @@
 
       const headerTitleEl = document.getElementById('adminHeaderTitle');
       if (headerTitleEl && tabTitleMap[name]) {
-        headerTitleEl.innerHTML = `<span style="color:#C9A84C;">●</span> ${tabTitleMap[name]}`;
+        headerTitleEl.textContent = name === 'tables' ? 'Floor & Table Manager' : tabTitleMap[name].split(" ").slice(1).join(" ");
       }
 
       // Lock QR code tab when navigating away
@@ -5778,7 +5726,7 @@
       }
 
       // Hide all tabs & activate target tab with hardware accelerated opacity fade
-      const allTabs = ['tables', 'orders', 'staff', 'manual-billing', 'settings', 'qrcodes', 'links', 'menu', 'sec-logs'];
+      const allTabs = ['tables', 'orders', 'kitchen', 'inventory', 'customers', 'reports', 'staff', 'manual-billing', 'settings', 'qrcodes', 'links', 'menu', 'sec-logs'];
       allTabs.forEach(t => {
         const el = document.getElementById('tab-' + t);
         if (el) {
@@ -5797,7 +5745,8 @@
       // 2. Yield execution to next frame so browser draws active tab button immediately without blocking UI
       requestAnimationFrame(() => {
         try {
-          if (name === 'tables') renderAll();
+          if (['kitchen','inventory','customers','reports'].includes(name)) floorManager.renderLedger(name);
+          else if (name === 'tables') renderAll();
           else if (name === 'orders') renderActiveOrders(true);
           else if (name === 'staff') fetchActiveStaff();
           else if (name === 'manual-billing') initManualBillingUI();
@@ -5818,6 +5767,8 @@
 
     // ─── DIRECT MANUAL BILLING (POS) ENGINE ─────────────────────────
     let mbCart = [];
+    let mbLoadedTicket = null;
+    let mbSendingTicket = false;
     let mbSelectedCategory = 'ALL';
     let mbPaymentMethod = 'Cash';
     let mbHallType = 'NONAC'; // 'NONAC' or 'AC'
@@ -5850,29 +5801,8 @@
       const nonAcBtn = document.getElementById('mb-hall-nonac-btn');
       const acBtn = document.getElementById('mb-hall-ac-btn');
 
-      if (nonAcBtn && acBtn) {
-        if (type === 'AC') {
-          acBtn.style.background = 'linear-gradient(135deg,#1565C0,#0D47A1)';
-          acBtn.style.color = '#FFFDF7';
-          acBtn.style.border = '1px solid #1565C0';
-          acBtn.style.boxShadow = '0 3px 10px rgba(21,101,192,0.3)';
-
-          nonAcBtn.style.background = '#fff';
-          nonAcBtn.style.color = '#555';
-          nonAcBtn.style.border = '1px solid #CCC';
-          nonAcBtn.style.boxShadow = 'none';
-        } else {
-          nonAcBtn.style.background = 'linear-gradient(135deg,#7A1414,#9C1818)';
-          nonAcBtn.style.color = '#FFD700';
-          nonAcBtn.style.border = '1px solid #7A1414';
-          nonAcBtn.style.boxShadow = '0 3px 10px rgba(122,20,20,0.2)';
-
-          acBtn.style.background = '#fff';
-          acBtn.style.color = '#555';
-          acBtn.style.border = '1px solid #CCC';
-          acBtn.style.boxShadow = 'none';
-        }
-      }
+      nonAcBtn?.setAttribute('aria-pressed', String(type === 'NONAC'));
+      acBtn?.setAttribute('aria-pressed', String(type === 'AC'));
 
       if (mbCart.length > 0) {
         const activeItems = getMbMenuItemsList();
@@ -5920,6 +5850,7 @@
       const select = document.getElementById('mb-table-select');
       if (!select) return;
       const tId = select.value;
+      mbLoadedTicket = null;
       const isAcTable = String(tId).toLowerCase().includes('ac');
 
       // Auto-switch hall menu rates based on table type
@@ -5930,6 +5861,7 @@
         if (order && order.status !== 'empty' && order.status !== 'billed' && Array.isArray(order.placedItems) && order.placedItems.length > 0) {
           if (confirm(`Table ${tId} currently has an active order (${order.placedItems.length} items). Load this order into Manual Billing?`)) {
             mbCart = order.placedItems.map(i => ({ ...i }));
+            mbLoadedTicket = {tableId:tId, items:mbCart.map(i=>({...i}))};
             if (document.getElementById('mb-customer-name')) {
               document.getElementById('mb-customer-name').value = order.customerName || '';
             }
@@ -5949,7 +5881,7 @@
       const allCatIds = ['ALL', ...new Set(itemsList.map(i => i.category || 'Other'))];
 
       let html = `
-        <div style="font-size:0.75rem; font-weight: 500; color:var(--maroon); padding:4px 4px 6px; border-bottom:1.5px solid #A67C1E; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">
+        <div style="font-size:0.75rem; font-weight: 500; color:var(--maroon); padding:4px 4px 6px; border-bottom:1.5px solid var(--floor-line); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">
           📁 CATEGORIES (${allCatIds.length})
         </div>
       `;
@@ -5961,12 +5893,12 @@
         const isActive = mbSelectedCategory === catId;
         const bg = isActive ? 'linear-gradient(135deg,#7A1414,#9C1818)' : '#FFFDF7';
         const color = isActive ? '#FFD700' : '#444';
-        const border = isActive ? '1.5px solid #A67C1E' : '1.5px solid #A67C1E';
+        const border = isActive ? '1.5px solid var(--floor-line)' : '1.5px solid var(--floor-line)';
         const boxShadow = isActive ? '0 3px 10px rgba(122,20,20,0.18)' : 'none';
         const escapedCat = catId.replace(/'/g, "\\'");
 
         html += `
-          <button onclick="setMbCategory('${escapedCat}')" style="background:${bg}; color:${color}; border:${border}; box-shadow:${boxShadow}; padding:9px 12px; border-radius:12px; font-weight:${isActive ? '600' : '500'}; font-size:0.83rem; cursor:pointer; width:100%; text-align:left; display:flex; justify-content:space-between; align-items:center; transition:all 0.15s ease;">
+          <button aria-pressed="${isActive}" onclick="setMbCategory('${escapedCat}')" style="background:${bg}; color:${color}; border:${border}; box-shadow:${boxShadow}; padding:9px 12px; border-radius:12px; font-weight:${isActive ? '600' : '500'}; font-size:0.83rem; cursor:pointer; width:100%; text-align:left; display:flex; justify-content:space-between; align-items:center; transition:all 0.15s ease;">
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:${isActive ? '600' : '500'};">${label}</span>
             <span style="font-size:0.72rem; padding:2px 7px; border-radius:10px; background:${isActive ? 'rgba(255,215,0,0.25)' : '#F0E6D2'}; color:${isActive ? '#FFD700' : '#666'}; font-weight:500; margin-left:6px; flex-shrink:0;">${count}</span>
           </button>
@@ -6025,7 +5957,7 @@
       }
 
       if (items.length === 0) {
-        container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:30px; color:#888; font-weight:600;">No matching food items found.</div>`;
+        container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:30px; color:var(--floor-muted); font-weight:600;">No matching food items found.</div>`;
         return;
       }
 
@@ -6048,31 +5980,31 @@
         const itemJson = JSON.stringify(itemToAdd).replace(/"/g, '&quot;');
 
         const isSelected = qty > 0;
-        const borderColor = isSelected ? (mbHallType === 'AC' ? '#1565C0' : '#7A1414') : '#A67C1E';
+        const borderColor = isSelected ? ('var(--floor-accent)') : 'var(--floor-line)';
         const shadow = isSelected 
           ? (mbHallType === 'AC' ? '0 4px 14px rgba(21,101,192,0.15)' : '0 4px 14px rgba(122,20,20,0.15)') 
           : '0 2px 6px rgba(0,0,0,0.02)';
 
         return `
-          <div class="mb-food-card" style="background:#ffffff; border:1.5px solid ${borderColor}; border-radius:12px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:${shadow}; position:relative; overflow:visible;">
-            ${isSelected ? `<div style="position:absolute; top:0; left:0; right:0; height:3px; border-radius:10px 10px 0 0; background:${mbHallType === 'AC' ? '#1565C0' : '#7A1414'};"></div>` : ''}
+          <div class="mb-food-card" style="background:var(--floor-bg); border:1.5px solid ${borderColor}; border-radius:12px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:${shadow}; position:relative; overflow:visible;">
+            ${isSelected ? `<div style="position:absolute; top:0; left:0; right:0; height:3px; border-radius:10px 10px 0 0; background:${'var(--floor-accent)'};"></div>` : ''}
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                 ${vegBadge}
-                <span style="color:#777; font-size:0.65rem; font-weight:400; background:#F8F4EA; border: 1.5px solid #A67C1E; padding:2px 6px; border-radius:6px;">${catName}</span>
+                <span style="color:var(--floor-muted); font-size:0.65rem; font-weight:400; background:var(--floor-panel); border: 1.5px solid var(--floor-line); padding:2px 6px; border-radius:6px;">${catName}</span>
               </div>
-              <div style="font-weight:600; color:#333; font-size:0.92rem; line-height:1.3; margin-bottom:8px; min-height:2.4em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+              <div style="font-weight:600; color:var(--floor-ink); font-size:0.92rem; line-height:1.3; margin-bottom:8px; min-height:2.4em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
                 ${item.name}
               </div>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; border-top:1.5px dashed rgba(166,124,30,0.3); padding-top:8px; margin-top:4px;">
-              <span style="font-weight:600; color:${mbHallType === 'AC' ? '#1565C0' : 'var(--maroon)'}; font-size:0.98rem;">
+              <span style="font-weight:600; color:${'var(--floor-ink)'}; font-size:0.98rem;">
                 ${priceDisplay}
               </span>
               ${qty > 0 ? `
-                <div style="display:flex; align-items:center; gap:6px; background:#F8F4EA; border:1.5px solid #A67C1E; border-radius:8px; padding:2px 6px;">
+                <div style="display:flex; align-items:center; gap:6px; background:var(--floor-panel); border:1.5px solid var(--floor-line); border-radius:8px; padding:2px 6px;">
                   <button onclick="updateMbQty('${item.id}', -1)" style="border:none; background:none; font-weight:600; color:#7A1414; cursor:pointer; font-size:0.95rem; padding:0 3px;">-</button>
-                  <span style="font-weight:600; font-size:0.85rem; color:#333; min-width:14px; text-align:center;">${qty}</span>
+                  <span style="font-weight:600; font-size:0.85rem; color:var(--floor-ink); min-width:14px; text-align:center;">${qty}</span>
                   <button onclick="updateMbQty('${item.id}', 1)" style="border:none; background:none; font-weight:600; color:#7A1414; cursor:pointer; font-size:0.95rem; padding:0 3px;">+</button>
                 </div>
               ` : `
@@ -6151,6 +6083,7 @@
     }
 
     function clearMbCart() {
+      mbLoadedTicket = null;
       mbCart = [];
       renderMbCart();
       renderMbMenuGrid();
@@ -6173,7 +6106,7 @@
 
       if (mbCart.length === 0) {
         container.innerHTML = `
-          <div style="text-align:center; padding:35px 10px; color:#888; font-size:0.88rem;">
+          <div style="text-align:center; padding:35px 10px; color:var(--floor-muted); font-size:0.88rem;">
             🛒 Cart is empty.<br/><span style="font-size:0.78rem;">Click "+ Add" on food items to build bill.</span>
           </div>
         `;
@@ -6183,15 +6116,15 @@
       container.innerHTML = mbCart.map(item => {
         const itemTotal = item.price * item.qty;
         return `
-          <div style="background:#fff; border:1.5px solid #A67C1E; border-radius:10px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">
+          <div style="background:var(--floor-bg); border:1.5px solid var(--floor-line); border-radius:10px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">
             <div style="flex:1; min-width:0; padding-right:8px;">
-              <div style="font-weight:600; color:#333; font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
-              <div style="font-size:0.75rem; color:#777; font-weight:400;">₹${item.price} × ${item.qty}</div>
+              <div style="font-weight:600; color:var(--floor-ink); font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
+              <div style="font-size:0.75rem; color:var(--floor-muted); font-weight:400;">₹${item.price} × ${item.qty}</div>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <div style="display:flex; align-items:center; gap:4px; background:#F8F4EA; border:1.5px solid #A67C1E; border-radius:6px; padding:1px 4px;">
+              <div style="display:flex; align-items:center; gap:4px; background:var(--floor-panel); border:1.5px solid var(--floor-line); border-radius:6px; padding:1px 4px;">
                 <button onclick="updateMbQty('${item.id}', -1)" style="border:none; background:none; font-weight:600; color:#7A1414; cursor:pointer; font-size:0.88rem; padding:0 2px;">-</button>
-                <span style="font-weight:600; font-size:0.8rem; color:#333;">${item.qty}</span>
+                <span style="font-weight:600; font-size:0.8rem; color:var(--floor-ink);">${item.qty}</span>
                 <button onclick="updateMbQty('${item.id}', 1)" style="border:none; background:none; font-weight:600; color:#7A1414; cursor:pointer; font-size:0.88rem; padding:0 2px;">+</button>
               </div>
               <span style="font-weight:600; color:var(--maroon); font-size:0.88rem; min-width:55px; text-align:right;">₹${itemTotal.toFixed(0)}</span>
@@ -6632,6 +6565,7 @@
       }
 
       // Reset Cart for next customer order
+      mbLoadedTicket = null;
       mbCart = [];
       if (custNameInput) custNameInput.value = '';
       renderMbCart();
@@ -6648,22 +6582,39 @@
       const custNameInput = document.getElementById('mb-customer-name');
       const customerName = custNameInput ? custNameInput.value.trim() : 'Walk-in Guest';
 
-      const batchCode = 'MB-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-      const subtotal = mbCart.reduce((sum, i) => sum + (i.price * i.qty), 0);
-
-      const newOrder = {
-        tableId: tableId,
-        customerName: customerName,
-        waiterName: 'Counter POS',
-        status: 'placed',
-        placedItems: mbCart.map(i => ({ ...i, batchCode })),
-        totalAmount: subtotal,
-        updatedAt: Date.now()
-      };
-
-      if (typeof saveOrder === 'function') {
-        await saveOrder(tableId, newOrder);
+      if (mbSendingTicket) return;
+      const baseline = mbLoadedTicket?.tableId === tableId ? mbLoadedTicket.items : [];
+      const key = item => String(item.id || item.name);
+      const remaining = new Map();
+      for (const item of baseline) remaining.set(key(item),(remaining.get(key(item)) || 0)+Number(item.qty));
+      const additions = [];
+      for (const item of mbCart) {
+        const id = key(item), original = remaining.get(id) || 0;
+        remaining.set(id,Math.max(0,original-item.qty));
+        if (item.qty > original) additions.push({...item,qty:item.qty-original});
       }
+      if ([...remaining.values()].some(qty=>qty>0)) return showToast('Use Edit order to remove items already sent to the kitchen.', 'info');
+      if (!additions.length) return showToast('These items have already been sent. Add another item for a new ticket.', 'info');
+      mbSendingTicket = true;
+      try {
+        const stored = getTableOrder(tableId);
+        const order = stored && !['empty','billed'].includes(stored.status) ? stored : {};
+        const previous = getOrderItemsList(order);
+        const batchCode = 'MB-' + crypto.randomUUID();
+        const timestamp = new Date().toISOString();
+        const batches = order.batches?.length ? [...order.batches] : previous.length ? [{batchId:1,orderCode:order.orderCode,items:previous,status:order.status}] : [];
+        batches.push({batchId:batches.length+1,orderCode:batchCode,items:additions,status:'placed',timestamp});
+        const items = [...previous,...additions];
+        await setTableOrder(tableId,{...order,tableId,customerName:customerName||order.customerName,waiterName:order.waiterName||'Counter POS',status:'placed',items,placedItems:items,batches,
+          orderCode:batchCode,lastOrderCode:batchCode,placedAt:order.placedAt||timestamp,lastPlacedAt:timestamp,updatedAt:Date.now(),totalAmount:items.reduce((sum,i)=>sum+i.price*i.qty,0)});
+      } catch (err) {
+        console.error('Kitchen ticket save failed',err);
+        showToast('Kitchen ticket could not be saved. Your cart is still open.', 'error');
+        return;
+      } finally {
+        mbSendingTicket = false;
+      }
+      mbLoadedTicket = null;
 
       if (typeof showToast === 'function') {
         showToast(`👨‍🍳 Manual Order sent to Kitchen / Table ${tableId}!`, 'success');
@@ -8478,14 +8429,14 @@
       const statsEl = document.getElementById('statsRow');
       if (statsEl) {
         statsEl.innerHTML = `
-    <div class="stat-card" style="border: 1.5px solid #A67C1E !important; border-top: 3.5px solid #2196F3 !important;"><div class="stat-num">${occupied}</div><div class="stat-label">OCCUPIED TABLES</div></div>
-    <div class="stat-card" style="border: 1.5px solid #A67C1E !important; border-top: 3.5px solid #FF9800 !important;"><div class="stat-num">${placed}</div><div class="stat-label">ORDERS PENDING</div></div>
-    <div class="stat-card" style="border: 1.5px solid #A67C1E !important; border-top: 3.5px solid #4CAF50 !important;"><div class="stat-num">${Math.max(0, total - occupied)}</div><div class="stat-label">AVAILABLE</div></div>
-    <div class="stat-card" style="border: 1.5px solid #A67C1E !important; border-top: 3.5px solid #8C6819 !important; cursor:pointer;background:linear-gradient(135deg,#FFFDF7,#FFF8E7);box-shadow:0 4px 16px rgba(166,124,30,0.12);transition:transform 0.2s ease;" onclick="openRevenueAnalyticsModal()" title="Click to view sales history & filters">
+    <div class="stat-card"><div class="stat-num">${occupied}</div><div class="stat-label">OCCUPIED TABLES</div></div>
+    <div class="stat-card"><div class="stat-num">${placed}</div><div class="stat-label">ORDERS PENDING</div></div>
+    <div class="stat-card"><div class="stat-num">${Math.max(0, total - occupied)}</div><div class="stat-label">AVAILABLE</div></div>
+    <button type="button" class="stat-card" onclick="openRevenueAnalyticsModal()" title="Click to view sales history & filters">
       <div class="stat-num" style="color:var(--maroon);font-weight:600;">₹${todayRevenue.toFixed(0)}</div>
       <div class="stat-label" style="font-weight:600;color:#8C6819;">TODAY REVENUE 📊</div>
-      <div style="font-size:0.68rem;color:#7A1414;font-weight:500;margin-top:2px;">(Click for Sales Report)</div>
-    </div>
+      <div style="font-size:0.68rem;color:#7A1414;font-weight:500;margin-top:2px;">View sales report &rarr;</div>
+    </button>
   `;
       }
 
@@ -8519,7 +8470,7 @@
         if (!order) order = { status: 'empty', items: [] };
 
         // Tombstone Check: If table has placed items, it is an active order
-        const placed = order.placedItems || order.items || [];
+        const placed = getOrderItemsList(order);
         const hasPlacedItems = Array.isArray(placed) && placed.length > 0;
         const tombstoned = !hasPlacedItems && ((typeof isTableTombstoned === 'function') ? isTableTombstoned(t.id, order) : false);
         const isBilledOrEmpty = tombstoned || (order.status === 'empty' || order.status === 'billed' || order.status === 'ordering');
@@ -8529,18 +8480,7 @@
         const subtotal = placed.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
         const total = (typeof order.totalAmount === 'number' && order.totalAmount > 0) ? order.totalAmount : subtotal;
 
-        const displayItemCount = hasOrder ? `${placed.length} item${placed.length > 1 ? 's' : ''}` : '';
-        const displayAmount = hasOrder ? `<div class="amount" style="font-weight:600;color:var(--maroon);font-size:1.05rem;margin-top:4px;">₹${total.toFixed(0)}</div>` : '<div style="color:var(--text-light);font-size:0.85rem;margin-top:8px;">Available</div>';
-
-        const card = document.createElement('div');
-        card.className = 'admin-table-card' + (hasOrder ? ' has-order' : '');
-        card.innerHTML = `
-      <div class="status-badge" style="background:${getStatusColor(effectiveStatus)};">${getStatusLabel(effectiveStatus)}</div>
-      <h3>${t.label}</h3>
-      <div class="item-count" style="font-size:0.8rem;color:#666;font-weight:500;">${displayItemCount}</div>
-      ${displayAmount}
-    `;
-        card.onclick = () => openTableModal(t.id, (order && order.status !== 'empty') ? order : null);
+        const card = floorManager.table(t, effectiveStatus, placed, total, order);
         container.appendChild(card);
       });
     }
@@ -9893,7 +9833,7 @@
     <!-- Default AC Section Block -->
     <div class="table-section-block" id="tableSectionBlock_ac">
       <div class="section-label ac-label" style="display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:10px;">
-        <div>❄️ AC Section <span class="badge">${acCount} Tables</span></div>
+        <div data-range="AC-01 &ndash; AC-${String(acCount).padStart(2,'0')}">AC Dining <span class="badge">${acCount} Tables</span></div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button class="table-action-btn btn-table-add" onclick="addTableToSection('ac')">
             ➕ Add Table
@@ -9909,7 +9849,7 @@
     <!-- Default Non-AC Section Block -->
     <div class="table-section-block" id="tableSectionBlock_nonac" style="margin-top:28px;">
       <div class="section-label nonac-label" style="display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:10px;">
-        <div>🌿 Non-AC Section <span class="badge" >${nonacCount} Tables</span></div>
+        <div data-range="T-01 &ndash; T-${String(nonacCount).padStart(2,'0')}">Non-AC Dining <span class="badge">${nonacCount} Tables</span></div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button class="table-action-btn btn-table-add" onclick="addTableToSection('nonac')">
             ➕ Add Table
@@ -10048,7 +9988,7 @@
       let html = '';
       customSections.forEach((sec) => {
         html += `
-      <div class="dining-hall-select-card" id="dhCard-${sec.id}" style="background: #fff; border: 2px solid #A67C1E; border-radius: 16px; padding: 16px; position: relative;">
+      <div class="dining-hall-select-card" id="dhCard-${sec.id}" style="background:var(--floor-bg); border: 2px solid var(--floor-line); border-radius: 16px; padding: 16px; position: relative;">
         <button onclick="event.stopPropagation(); deleteDiningSection('${sec.id}')" title="Delete Dining Hall" style="position:absolute;top:10px;right:10px;background:rgba(211,47,47,0.1);color:#D32F2F;border:1px solid rgba(211,47,47,0.3);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:0.85rem;display:flex;align-items:center;justify-content:center;z-index:10;transition:all 0.2s ease;">
           🗑️
         </button>
@@ -10351,7 +10291,7 @@
       const cats = menuData.categories || [];
 
       if (cats.length === 0) {
-        el.innerHTML = '<span style="color:#aaa;font-size:0.88rem;">No categories yet. Click ➕ Add Category to create one.</span>';
+        el.innerHTML = '<span style="color:var(--floor-muted);font-size:0.88rem;">No categories yet. Click ➕ Add Category to create one.</span>';
         return;
       }
 
@@ -10361,7 +10301,7 @@
       <span style="font-size:0.9rem;font-weight: 500;color:var(--maroon);">${c.name}</span>
       <button onclick="openDeleteCategoryModal('${c.id}','${(c.icon || '🍛') + ' ' + c.name.replace(/'/g, '&#39;')}')"
         title="Delete Category"
-        style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#FFEBEE;border:1.5px solid #A67C1E;color:#C62828;font-size:0.75rem;cursor:pointer;font-weight: 600;line-height:1;padding:0;margin-left:2px;transition:background 0.15s;">✕</button>
+        style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#FFEBEE;border:1.5px solid var(--floor-line);color:#C62828;font-size:0.75rem;cursor:pointer;font-weight: 600;line-height:1;padding:0;margin-left:2px;transition:background 0.15s;">✕</button>
     </div>
   `).join('');
     }
@@ -10960,7 +10900,7 @@
 
       if (items.length === 0) {
         gridEl.innerHTML = `
-      <div style="grid-column:1/-1;text-align:center;padding:40px;background:#fff;border-radius:16px;border:2px dashed #A67C1E;color:#666;">
+      <div style="grid-column:1/-1;text-align:center;padding:40px;background:var(--floor-bg);border-radius:16px;border:2px dashed var(--floor-line);color:var(--floor-muted);">
         <div style="font-size:2.5rem;margin-bottom:8px;">🍽️</div>
         <div style="font-weight: 500;font-size:1.1rem;color:var(--maroon);">No Menu Items Found</div>
         <div style="font-size:0.85rem;margin-top:4px;">Click "+ Add New Menu Item" button to create items</div>
@@ -10974,7 +10914,7 @@
         const isOut = !!item.outOfStock;
 
         return `
-      <div style="background:#fff;border-radius:16px;padding:18px;box-shadow:0 4px 16px rgba(0,0,0,0.05);border: 1.5px solid #A67C1E;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
+      <div style="background:var(--floor-bg);border-radius:16px;padding:18px;box-shadow:0 4px 16px rgba(0,0,0,0.05);border: 1.5px solid var(--floor-line);display:flex;flex-direction:column;justify-content:space-between;position:relative;">
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
             <span style="font-size:0.75rem;font-weight: 500;background:rgba(201,168,76,0.15);color:var(--maroon);padding:3px 10px;border-radius:20px;">
@@ -10989,12 +10929,12 @@
             ${item.name}
           </h3>
 
-          <div style="font-size:0.8rem;color:#666;margin-bottom:12px;min-height:32px;line-height:1.35;">
+          <div style="font-size:0.8rem;color:var(--floor-muted);margin-bottom:12px;min-height:32px;line-height:1.35;">
             ${item.desc || 'Freshly prepared pure vegetarian hotel specialty'}
           </div>
 
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;font-weight: 500;font-size:1.05rem;color:var(--maroon);">
-            <div>₹${item.price} <span style="font-size:0.75rem;color:#777;font-weight:600;">(Reg)</span></div>
+            <div>₹${item.price} <span style="font-size:0.75rem;color:var(--floor-muted);font-weight:600;">(Reg)</span></div>
             <div style="color:#1565C0;">₹${item.priceAC || item.price} <span style="font-size:0.75rem;color:#1565C0;font-weight:600;">(AC)</span></div>
           </div>
         </div>
@@ -11108,8 +11048,8 @@
 
       if (activeOrders.length === 0) {
         container.innerHTML = `
-          <div style="background:#FFF9F2;border:1.5px solid #A67C1E;border-radius:16px;padding:48px 24px;text-align:center;box-shadow:0 4px 16px rgba(166,124,30,0.06);margin:8px 0;">
-            <div style="width:72px;height:72px;border-radius:50%;background:#FFF0D6;border:1.5px solid #A67C1E;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:2rem;box-shadow:0 4px 12px rgba(166,124,30,0.12);">
+          <div style="background:#FFF9F2;border:1.5px solid var(--floor-line);border-radius:16px;padding:48px 24px;text-align:center;box-shadow:0 4px 16px rgba(166,124,30,0.06);margin:8px 0;">
+            <div style="width:72px;height:72px;border-radius:50%;background:#FFF0D6;border:1.5px solid var(--floor-line);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:2rem;box-shadow:0 4px 12px rgba(166,124,30,0.12);">
               🛎️
             </div>
             <h3 style="font-family:var(--font-display);color:var(--maroon);font-size:1.35rem;font-weight:600;margin:0 0 6px;">
@@ -11119,7 +11059,7 @@
               There are currently no active kitchen orders pending. When customers scan their table QR or staff place orders, they will appear here in real time.
             </p>
             <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline" style="padding:9px 20px;font-size:0.85rem;font-weight:600;border:1.5px solid #A67C1E;color:var(--maroon);background:#fff;border-radius:10px;cursor:pointer;"
+              <button type="button" class="btn btn-outline" style="padding:9px 20px;font-size:0.85rem;font-weight:600;border:1.5px solid var(--floor-line);color:var(--maroon);background:var(--floor-bg);border-radius:10px;cursor:pointer;"
                 onclick="showTab('manual-billing')">
                 ➕ Take Manual POS Order
               </button>
@@ -11140,7 +11080,7 @@
         const subtotal = placedList.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
         const total = (typeof order.totalAmount === 'number' && order.totalAmount > 0) ? order.totalAmount : subtotal;
         const card = document.createElement('div');
-        card.style.cssText = 'background:#FFFFFF;border-radius:18px;padding:20px;box-shadow:0 4px 20px rgba(120,40,0,0.07);border:1.5px solid #A67C1E;box-shadow:0 4px 16px rgba(166,124,30,0.08);margin-bottom:16px;color:#2C1400;border-left:5px solid ' + getStatusColor(order.status);
+        card.style.cssText = 'background:var(--floor-bg);border-radius:18px;padding:20px;box-shadow:0 4px 20px rgba(120,40,0,0.07);border:1.5px solid var(--floor-line);box-shadow:0 4px 16px rgba(166,124,30,0.08);margin-bottom:16px;color:#2C1400;border-left:5px solid ' + getStatusColor(order.status);
 
         let itemsDisplayHtml = '';
         if (order.batches && order.batches.length > 0) {
@@ -11150,8 +11090,8 @@
             const isExtra = b.batchId > 1;
             const isUnverified = !b.waiterVerified || bStatus === 'placed';
             const badgeStyle = isExtra
-              ? 'background:#FFF3E0;color:#E65100;border: 1.5px solid #A67C1E;'
-              : 'background:#E8F5E9;color:#2E7D32;border: 1.5px solid #A67C1E;';
+              ? 'background:#FFF3E0;color:#E65100;border: 1.5px solid var(--floor-line);'
+              : 'background:#E8F5E9;color:#2E7D32;border: 1.5px solid var(--floor-line);';
             const statusIcon = isUnverified ? '⏳' : '✅';
             const label = isExtra ? `🆕 Extra Batch #${b.batchId}` : `📦 Batch #${b.batchId}`;
 
@@ -11172,7 +11112,7 @@
               </span>
             </div>
             <div>
-              ${(b.items || []).map(i => `<span style="display:inline-block;background:#fff;color:#4A0808;padding:2px 8px;border-radius:6px;font-size:0.76rem;font-weight: 500;margin:2px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">${i.name} ×${i.qty || 1}</span>`).join('')}
+              ${(b.items || []).map(i => `<span style="display:inline-block;background:var(--floor-bg);color:#4A0808;padding:2px 8px;border-radius:6px;font-size:0.76rem;font-weight: 500;margin:2px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">${i.name} ×${i.qty || 1}</span>`).join('')}
             </div>
           </div>
         `;
@@ -12959,8 +12899,8 @@ function hideSaveSuccessPopup() {
 
         Object.values(staffData).forEach(s => {
           if (!s || !s.deviceId) return;
-          const decryptedName = PatelCrypto.decrypt(s.name || s.plainName || 'Waiter');
-          const decryptedRole = PatelCrypto.decrypt(s.role || s.plainRole || 'Waiter');
+          const decryptedName = adminFieldCrypto.decrypt(s.name || s.plainName || 'Waiter');
+          const decryptedRole = adminFieldCrypto.decrypt(s.role || s.plainRole || 'Waiter');
           const devId = String(s.deviceId).trim();
           const devName = String(decryptedName || '').toLowerCase().trim();
 
@@ -13022,7 +12962,7 @@ function hideSaveSuccessPopup() {
 
         if (approvedList.length === 0) {
           approvedGrid.innerHTML = `
-        <div style="text-align:center;padding:40px;background:#fff;border-radius:12px;box-shadow:var(--shadow);grid-column:1/-1;">
+        <div style="text-align:center;padding:40px;background:var(--floor-bg);border-radius:12px;box-shadow:var(--shadow);grid-column:1/-1;">
           <div style="font-size:2.5rem;margin-bottom:12px;">📵</div>
           <div style="font-weight:600;color:var(--text-light);">No approved staff online right now</div>
           <div style="font-size:0.8rem;color:var(--text-light);margin-top:6px;">Approved staff will appear here when they open the Patel Hotel Family app</div>
@@ -13038,7 +12978,7 @@ function hideSaveSuccessPopup() {
             : `<div style="background:rgba(211,47,47,0.12);color:#C62828;padding:4px 10px;border-radius:20px;font-size:0.75rem;font-weight: 500;display:flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:#D32F2F;display:inline-block;"></span> 🔴 Offline</div>`;
 
           return `
-      <div style="background:#fff;border-radius:16px;padding:18px;box-shadow:var(--shadow);border-top:4px solid ${isOnline ? 'var(--gold)' : '#B0BEC5'};position:relative;">
+      <div style="background:var(--floor-bg);border-radius:16px;padding:18px;box-shadow:var(--shadow);border-top:4px solid ${isOnline ? 'var(--gold)' : '#B0BEC5'};position:relative;">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
           <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--maroon),#4A0808);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight: 500;">
             👤
@@ -13059,7 +12999,7 @@ function hideSaveSuccessPopup() {
             <div style="font-weight: 500;color:#2E7D32;">${s.ordersToday || 0} orders</div>
           </div>
         </div>
-        <button onclick="setStaffApproval('${s.deviceId}', 'rejected', this, '${s.name}')" style="width:100%;background:none;border: 1.5px solid #A67C1E;color:var(--maroon);padding:6px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;">
+        <button onclick="setStaffApproval('${s.deviceId}', 'rejected', this, '${s.name}')" style="width:100%;background:none;border: 1.5px solid var(--floor-line);color:var(--maroon);padding:6px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;">
           🛑 Revoke / Block Access
         </button>
       </div>

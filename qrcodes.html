@@ -345,7 +345,7 @@
           <option value="secure" selected>🔒 In-App Website Scanner Only (Google Lens Blocked)</option>
           <option value="direct">🌐 Direct Web URL Link Mode</option>
         </select>
-        <input type="text" id="baseUrlInput" placeholder="e.g. https://patel-hotel.vercel.app" />
+        <input type="text" id="baseUrlInput" placeholder="e.g. https://frontend-six-kohl-44.vercel.app" />
         <button class="btn btn-gold" onclick="regenerateQR()">🔄 Update & Regenerate QR</button>
       </div>
     </div>
@@ -555,6 +555,10 @@ let origin = window.location.origin + window.location.pathname.substring(0, wind
 let rawBase = localStorage.getItem('patelhotel_baseurl') || origin;
 let baseUrl = rawBase.replace(/\/qrcodes(\.html)?\/?$/i, '/');
 if (!baseUrl.endsWith('/')) baseUrl += '/';
+if (baseUrl === 'https://patel-hotel.vercel.app/') {
+  baseUrl = 'https://frontend-six-kohl-44.vercel.app/';
+  localStorage.setItem('patelhotel_baseurl', baseUrl);
+}
 
 document.getElementById('baseUrlInput').value = baseUrl;
 

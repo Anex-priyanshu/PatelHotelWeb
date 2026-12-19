@@ -29,15 +29,18 @@ app.get('/admin-download', (req, res) => {
   res.sendFile(path.join(__dirname, 'admin-download.html'));
 });
 
+app.get(/^\/[A-Za-z0-9]{30}$/, (req, res) => {
+  res.sendFile(path.join(__dirname, 'order.html'));
+});
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'API route not found' });
+});
+
 // Serve Static Frontend Files
 app.use(express.static(__dirname));
 
-// Fallback Middleware
-app.use((req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
-});
-
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, () => {
   console.log(`====================================================`);
   console.log(`🏨 Patel Hotel Local Dev Server Running!`);
   console.log(`🌐 Website URL       : http://localhost:${PORT}/`);
@@ -47,3 +50,5 @@ app.listen(PORT, () => {
   console.log(`🧑‍🍳 Waiter Web App   : http://localhost:${PORT}/E9B4C1D6E7F8A2E9B4C1D6E3F7F83F`);
   console.log(`====================================================`);
 });
+
+module.exports = app;
